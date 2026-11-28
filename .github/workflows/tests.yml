@@ -29,27 +29,14 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -I -m unittest discover -s tests -v
-      - name: Windows PowerShell 7 与 C# 测试
+      - name: Windows PowerShell 7 完整回归
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          ./tests/Test-StructuralReplacements.ps1
-          ./tests/Test-SlashCommandMenu.ps1
-          ./tests/Test-UnregisterLanguage.ps1
-          ./tests/Test-AsarFrontend.ps1
-          ./tests/Test-AsarIntegrity.ps1
-          ./tests/Test-AsarFrontendWorkflow.ps1
-          ./tests/Test-DesktopShell.ps1
-          ./tests/Test-WriteAccess.ps1
-          ./tests/Test-ProcessStop.ps1
-          ./tests/Test-AsarReplace.ps1
-          ./tests/Test-CoworkPatch.ps1
-          ./tests/Test-AppxPathResolution.ps1
-          ./tests/Test-WindowsInstallerLauncher.ps1
-      - name: Windows PowerShell 5.1 入口兼容回归
+        run: ./tests/Run-WindowsTests.ps1
+      - name: Windows PowerShell 5.1 完整兼容回归
         if: runner.os == 'Windows'
         shell: powershell
-        run: ./tests/Test-WindowsInstallerLauncher.ps1
+        run: ./tests/Run-WindowsTests.ps1
       - name: PowerShell 7 跨平台测试
         if: runner.os == 'Linux'
         shell: pwsh
@@ -61,6 +48,7 @@ jobs:
           ./tests/Test-WriteAccess.ps1
           ./tests/Test-ProcessStop.ps1
           ./tests/Test-AsarReplace.ps1
+          ./tests/Test-AppxRestartTarget.ps1
           ./tests/Test-CoworkPatch.ps1
       - name: 差异空白检查
         run: git diff --check HEAD^ HEAD

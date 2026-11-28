@@ -719,7 +719,7 @@
         <article class="feature">
           <span class="fno">01</span>
           <h3>一键安装，三平台通吃</h3>
-          <p>macOS 双击 <code>install-mac.command</code>，Windows 在项目目录启动 <code>install-windows.ps1</code>，Linux 在终端运行 <code>./install-linux.sh</code>，跟着菜单走完即可，不用手动改文件。</p>
+          <p>macOS 双击 <code>install-mac.command</code>，Windows 双击 <code>install-windows.bat</code>，Linux 在终端运行 <code>./install-linux.sh</code>，跟着菜单走完即可，不用手动改文件。</p>
         </article>
         <article class="feature">
           <span class="fno">02</span>
@@ -808,15 +808,14 @@
         <article class="os-card" data-reveal style="--delay:80ms">
           <div class="os-head">
             <span class="os-glyph" aria-hidden="true">⊞</span>
-            <div><b>Windows</b><span>install-windows.ps1</span></div>
+            <div><b>Windows</b><span>install-windows.bat</span></div>
           </div>
           <ol class="steps">
             <li>退出 Claude Desktop，解压完整项目。</li>
-            <li>在项目目录打开 PowerShell，运行：<br><code class="launch-command">pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-windows.ps1</code></li>
-            <li>没有 PowerShell 7 时可用系统自带的 5.1：<br><code class="launch-command">powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install-windows.ps1</code></li>
-            <li>按 UAC 提示授权，再从菜单选择安装语言或恢复。取消授权不会修改 Claude。</li>
+            <li>双击 <code>install-windows.bat</code>，按 UAC 提示授权，再从菜单选择安装或恢复。取消授权不会修改 Claude。</li>
+            <li>也可在项目目录直接运行 PS1（需要 Windows Terminal 和 PowerShell 7.6 或更新稳定版）：<br><code class="launch-command">pwsh -NoProfile -ExecutionPolicy RemoteSigned -File .\install-windows.ps1</code></li>
           </ol>
-          <p class="os-note"><b>推荐环境：</b> Microsoft Store 的 <a href="https://www.microsoft.com/store/apps/9MZ1SNWT0N5D">PowerShell 7</a>（7.6 或更新的稳定版）和可选的 <a href="https://apps.microsoft.com/detail/9n0dx20hk701">Windows Terminal</a>。没有 Terminal 时直接运行 PowerShell；商店不可用时可从 <a href="https://github.com/PowerShell/PowerShell/releases/latest">PowerShell 官方 GitHub Releases</a> 下载，见 <a href="https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows">微软安装指南</a>。<code>Bypass</code> 不修改全局策略，也不能覆盖组织组策略；如仍被拦截，请联系管理员。</p>
+          <p class="os-note"><b>下载：</b> Microsoft Store 的 <a href="https://apps.microsoft.com/detail/9n0dx20hk701">Windows Terminal</a> 和 <a href="https://www.microsoft.com/store/apps/9MZ1SNWT0N5D">PowerShell 7</a>。商店不可用时可从 <a href="https://github.com/PowerShell/PowerShell/releases/latest">PowerShell 官方 GitHub Releases</a> 下载，见 <a href="https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows">微软安装指南</a>。仅 BAT 可在缺少 Terminal 时直接使用 PowerShell 7，或在缺少可用 7.6+ 时回退到系统 5.1；不会自动安装依赖。</p>
         </article>
 
         <article class="os-card" data-reveal style="--delay:160ms">

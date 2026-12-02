@@ -259,6 +259,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1
 - Linux 支持官方 deb 包与 claude-desktop-rpm（Fedora 等 RPM 发行版），并以 Claude Desktop 5.x 为基准；4.x 可安装中文前端，但菜单栏与官方账号页可能回落英文。AppImage、Flatpak、Snap 等安装方式的目录结构不同，暂不支持。
 - macOS 和 Windows 不再改写在线账号页面的 DOM 翻译；这部分已由 Claude 官方原生提供中文。Windows `4.29+` 只重建第三方模式所用前端所在的 `ion-dist.asar`，并就地改写 `app.asar` 补入桌面词库以汉化主进程菜单。Linux 重建第三方前端 `ion-dist.asar`，并在可用时补全 `app.asar` 内的官方中文壳层词表。官方账号的在线界面由 Claude 原生提供中文。
 
+### Claude Desktop 7.x 已知缺口
+
+以 `7.37095.0` 实测（安装器 1.4.28）：
+
+- 汉化机制正常：重建后的 `ion-dist.asar`、`app.asar` 逐条目 SHA-256 校验通过，`claude.exe` 内嵌 ASAR 头哈希已同步，应用可正常启动。
+- 前端词库覆盖 `44,754 / 47,730`（93.8%）。7.x 新增、词表尚未收录 `2,301` 条（含插值占位 602 条、技术标识 166 条、可读文案 1,533 条），这些条目按设计保留英文。
+- 桌面壳层词库覆盖 `4,869 / 4,880`（99.8%），另有 `732` 条新增键（菜单、按钮、权限对话框）尚未收录。
+- 斜杠菜单中文说明在 7.x 会被跳过：`SlashCommandMenuPopupBody` 改写为 memo 缓存形式，不再有唯一锚点，安装器输出 `WARNING` 后保持原文件不变。
+- 启动后的 `Claude for Windows` 欢迎面板不在两个 ASAR 的文本资源中（远程页面或图片），不在本项目可汉化范围。
+- 7.x 已不再包含 `cowork-svc.exe`，安装器会跳过对应的签名校验补丁。
+
+以上均为词表内容缺口，不是安装器缺陷；补齐词表后覆盖率会随之提升。
+
 ## Star History
 
 <a href="https://www.star-history.com/?type=date&repos=javaht%2Fclaude-desktop-zh-cn">

@@ -183,21 +183,10 @@ warn_unsupported_version() {
   fi
 }
 
-# 关闭正在运行的 Claude Desktop：只匹配安装目录下的进程（主程序、各子进程、
-# crashpad、cowork helper）。不能用 pkill -f "claude-desktop"：-f 匹配完整命令行，
-# 本项目目录名 claude-desktop-zh-cn 也会被命中，从绝对路径运行时会误杀本脚本自身
-# 或打开该目录的编辑器。
+# 只通知主进程，让 Electron 自己结束辅助进程。等待期间不改写资源。
 stop_claude() {
-  local pattern
-  pattern="^$(printf '%s' "$APP_DIR" | sed 's/[][\.*^$()+?{}|]/\\&/g')/"
-  if pgrep -f "$pattern" >/dev/null 2>&1; then
-    echo "Claude Desktop 正在运行，尝试关闭…"
-    pkill -f "$pattern" || true
-    sleep 2
-    if pgrep -f "$pattern" >/dev/null 2>&1; then
-      die "Claude Desktop 仍在运行，请完全退出后重试。"
-    fi
-  fi
+  python3 "$REPO_DIR/scripts/stop_linux_claude.py" "$APP_DIR" ||
+    die "无法确认 Claude Desktop 已退出，请通过应用菜单完全退出后重试。"
 }
 
 check_staged_update() {

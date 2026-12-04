@@ -2,7 +2,9 @@
 import importlib.util
 import json
 from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("patcher", ROOT / "scripts/patch_claude_zh_cn.py")
@@ -23,6 +25,18 @@ class StructuralReplacementTests(unittest.TestCase):
             with self.subTest(case=case["name"]):
                 actual, _ = patcher.replace_frontend_hardcoded_text(case["text"], case["source"], "测试译文")
                 self.assertEqual(actual, case["expected"])
+
+    def test_hardcoded_rules_can_match_text_from_an_earlier_rule(self):
+        rules = patcher._prepare_hardcoded_rules([
+            ("Original caption", "New caption"),
+            ("New caption", "测试译文"),
+        ])
+        with tempfile.TemporaryDirectory() as tmp, patch.object(patcher, "_WORKER_RULES", rules):
+            bundle = Path(tmp) / "test.js"
+            bundle.write_text('const caption = "Original caption";', encoding="utf-8")
+
+            self.assertEqual(patcher._patch_frontend_file(str(bundle)), (True, 2))
+            self.assertEqual(bundle.read_text(encoding="utf-8"), 'const caption = "测试译文";')
 
     def test_bare_and_quoted_protected_rules_are_ignored(self):
         for word in sorted(PROTECTED):

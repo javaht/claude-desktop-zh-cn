@@ -51,3 +51,8 @@ if (-not $stopped) {
     throw 'The graceful stop should report success once no process is left.'
 }
 Write-Host 'PASS: the graceful stop tolerates a process that exits between enumeration and taskkill.' -ForegroundColor Green
+
+# The real taskkill calls above leave a non-zero $LASTEXITCODE behind. CI runs these test
+# files one after another in one session and uses $LASTEXITCODE as the step result, so
+# reset it explicitly instead of relying on the next test to overwrite it.
+exit 0

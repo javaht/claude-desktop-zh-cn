@@ -121,6 +121,44 @@ class LinuxInstallerTests(unittest.TestCase):
         )
         return result
 
+    def start_desktop_process(self, app: Path, role: str) -> subprocess.Popen:
+        binary = app / "claude-desktop"
+        app.mkdir(exist_ok=True)
+        if not binary.exists():
+            shutil.copy2(Path(sys.executable).resolve(), binary)
+        marker = self.root / "main-signaled"
+        source = """
+import pathlib, signal, sys, time
+role, marker = sys.argv[1:]
+marker = pathlib.Path(marker)
+def on_term(*_):
+    print('term', flush=True)
+    if role == 'main':
+        marker.touch()
+        time.sleep(2.6)
+        sys.exit(0)
+signal.signal(signal.SIGTERM, on_term)
+print('ready', flush=True)
+if role == '--type=renderer':
+    while not marker.exists():
+        time.sleep(0.05)
+    time.sleep(3.2)
+else:
+    while True:
+        signal.pause()
+"""
+        process = subprocess.Popen([str(binary), "-c", source, role, str(marker)],
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+        def cleanup():
+            if process.poll() is None:
+                process.kill()
+            process.communicate(timeout=5)
+
+        self.addCleanup(cleanup)
+        self.assertEqual(process.stdout.readline().strip(), "ready")
+        return process
+
     def install(self, lang: str = "zh-CN") -> None:
         result = self.run_installer("install", lang)
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
@@ -153,6 +191,35 @@ class LinuxInstallerTests(unittest.TestCase):
         data = archive.read_bytes()
         size, _, header = patcher.read_asar_header(data, archive)
         return json.loads(patcher.read_asar_entry(data, size, header, f"resources/i18n/{lang}.json"))
+
+    def test_installer_signals_only_main_and_waits_for_renderer(self):
+        main = self.start_desktop_process(self.app, "main")
+        renderer = self.start_desktop_process(self.app, "--type=renderer")
+        other_installation = self.start_desktop_process(self.root / "other", "hold")
+
+        result = self.run_installer("install")
+
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        self.assertEqual(main.poll(), 0)
+        self.assertEqual(main.stdout.read().splitlines(), ["term"])
+        self.assertEqual(renderer.poll(), 0)
+        self.assertEqual(renderer.stdout.read(), "")
+        self.assertIsNone(other_installation.poll())
+        self.assertEqual(self.read_locale(), "zh-Hans")
+
+    def test_installer_refuses_if_shutdown_times_out(self):
+        main = self.start_desktop_process(self.app, "hold")
+
+        result = self.run_installer("install")
+
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("无法确认 Claude Desktop 已退出", result.stderr)
+        self.assertIsNone(main.poll())
+        main.kill()
+        self.assertEqual(main.communicate(timeout=5)[0].splitlines(), ["term"])
+        self.assertEqual(self.read_locale(), "en-US")
+        self.assertEqual((self.resources / "app.asar").read_bytes(), self.original_desktop)
+        self.assertEqual((self.resources / "ion-dist.asar").read_bytes(), self.original_frontend)
 
     def test_repeat_install_keeps_original_locale(self):
         """同一版本重复安装后卸载，locale 必须回到安装前的值。"""

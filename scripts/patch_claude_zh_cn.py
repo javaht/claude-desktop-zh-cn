@@ -432,6 +432,9 @@ def _patch_frontend_file(path_str: str) -> tuple[bool, int]:
     patched = text
     count = 0
     for source, target, pattern in _WORKER_RULES:
+        # 前一条规则可能生成下一条规则的原文，因此按当前文本粗筛。
+        if pattern is not None and source not in patched:
+            continue
         patched, occurrences = replace_frontend_hardcoded_text(patched, source, target, pattern)
         if occurrences:
             count += occurrences

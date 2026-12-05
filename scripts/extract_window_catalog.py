@@ -27,7 +27,10 @@ import patch_claude_zh_cn as patcher  # noqa: E402
 ROUTE = "setup-desktop-3p"
 LANGS = ("CN", "TW", "HK")
 STATIC_IMPORT_RE = re.compile(r'from"\./([^"]+)"')
-MESSAGE_RE = re.compile(r'defaultMessage:"((?:[^"\\]|\\.)*)",id:"([^"]+)"')
+MESSAGE_RE = re.compile(
+    r'''defaultMessage:(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'),id:"([^"]+)"'''
+)
+SINGLE_QUOTED_ESCAPE_RE = re.compile(r'\\.|"')
 ROUTE_IMPORT_RE = re.compile(
     r'path:"' + re.escape(ROUTE) + r'",component:[^}]*?import\("\./([^"]+)"\)'
 )
@@ -93,8 +96,15 @@ def collect_messages(source: Source, entry: str) -> dict[str, str]:
         text = source.read(name)
         if text is None:
             continue
-        for value, key in MESSAGE_RE.findall(text):
-            messages.setdefault(key, json.loads('"' + value + '"'))
+        for match in MESSAGE_RE.finditer(text):
+            double_quoted, single_quoted, key = match.groups()
+            if single_quoted is not None:
+                # Normalize single-quoted JS strings so JSON can decode them.
+                double_quoted = SINGLE_QUOTED_ESCAPE_RE.sub(
+                    lambda escape: {r"\'": "'", '"': r'\"'}.get(escape[0], escape[0]),
+                    single_quoted,
+                )
+            messages.setdefault(key, json.loads(f'"{double_quoted}"'))
         pending.extend(m for m in STATIC_IMPORT_RE.findall(text) if m not in seen)
     return messages
 

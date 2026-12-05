@@ -193,7 +193,7 @@ pwsh -NoProfile -File tests/Run-WindowsTests.ps1
 powershell.exe -NoProfile -File tests/Run-WindowsTests.ps1
 ```
 
-[CI 回归工作流](.github/workflows/tests.yml)覆盖启动参数、UAC 取消、UTF-8 无 BOM、Windows 真实 C# 快速路径、ASAR、AppX、菜单交互与权限。合成测试不能替代完整客户端的视觉验收。
+[CI 回归工作流](.github/workflows/tests.yml)只用 PowerShell 7 运行 Windows 回归，覆盖启动参数、UAC 取消、UTF-8 无 BOM、C# 快速路径、ASAR、AppX、菜单交互与权限。Windows PowerShell 5.1 可在本地做兼容检查。合成测试不能替代完整客户端的视觉验收。
 
 如需对已安装 Claude 的实际 `ion-dist.asar` 做逐文件无损往返验证，可传入包路径：
 

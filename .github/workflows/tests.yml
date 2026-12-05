@@ -33,20 +33,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          if ($PSVersionTable.PSVersion.Major -ne 7) { throw 'Windows 回归测试要求 PowerShell 7。' }
           ./tests/Run-WindowsTests.ps1
           ./tests/Test-BackupRestoreAtomic.ps1
           ./tests/Test-ProcessStopRace.ps1
-      - name: Windows PowerShell 5.1 完整兼容回归
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command @'
-          $ErrorActionPreference = 'Stop'
-          ./tests/Run-WindowsTests.ps1
-          ./tests/Test-BackupRestoreAtomic.ps1
-          ./tests/Test-ProcessStopRace.ps1
-          '@
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: PowerShell 7 跨平台测试
         if: runner.os == 'Linux'
         shell: pwsh

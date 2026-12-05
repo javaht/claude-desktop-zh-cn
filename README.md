@@ -216,6 +216,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1
 
 - 查找 Windows 版 Claude Desktop 安装目录。
 - 安装前会先尝试从 `resources\.zh-cn-backups` 恢复旧备份，清理上一轮汉化；没有旧备份时跳过并继续安装。
+- 备份与恢复都不直接覆盖文件：先复制到同目录的临时文件，逐字节确认与源一致后再原子替换；恢复前先校验整个备份集，恢复后再自检一次。中途关闭窗口、Ctrl+C 或安全软件拦截都不会留下 0 字节或半截的 `app.asar` / `ion-dist.asar` / `Claude.exe`，重新运行即可。
 - 复制本仓库现有中文资源，不使用其他语言包项目里的 JSON：
   - `resources/frontend-zh-CN.json` / `frontend-zh-TW.json` / `frontend-zh-HK.json` -> `ion-dist\i18n\` 对应语言代码 `.json`
   - `resources/desktop-zh-CN.json` / `desktop-zh-TW.json` / `desktop-zh-HK.json` -> `resources\` 对应语言代码 `.json`，同时补进 `app.asar` 的 `resources/i18n\` 供主进程菜单读取

@@ -898,7 +898,7 @@ function Backup-ModifiedFile {
 
     $parent = Split-Path -Parent $target
     New-Item -ItemType Directory -Path $parent -Force | Out-Null
-    Copy-Item $FilePath $target -Force
+    Copy-FileVerified -Source $FilePath -Destination $target
     Write-Host "  backed up: $relative" -ForegroundColor DarkGray
 }
 
@@ -928,8 +928,188 @@ function Backup-AppFile {
 
     $parent = Split-Path -Parent $target
     New-Item -ItemType Directory -Path $parent -Force | Out-Null
-    Copy-Item $FilePath $target -Force
+    Copy-FileVerified -Source $FilePath -Destination $target
     Write-Host "  backed up: app\$relative" -ForegroundColor DarkGray
+}
+
+function Get-FileSha256Hex {
+    param([string]$Path)
+
+    # 允许共享读写：Sync-ClaudeExeAsarIntegrity 会在自己持有 Claude.exe 读写句柄时调用备份，
+    # 与 Copy-Item 一致的共享模式才能在这种情况下打开源文件。
+    $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace "-", "").ToLowerInvariant()
+    }
+    finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
+
+function Test-FilesEqual {
+    param(
+        [string]$Left,
+        [string]$Right
+    )
+
+    # 逐字节比较两个文件。内嵌 C# 是快路径（顺序读约 1 GB/s）；没有 C# 编译器时退回
+    # SHA-256（.NET Framework 的托管实现约 150 MB/s，慢但语义等价）。纯 PowerShell 的
+    # 逐字节比较比 SHA-256 还慢，所以不作为回退方案。
+    if (-not ("ClaudeZhPatch.FileCompare" -as [type]) -and $script:FrontendPatcherCSharp) {
+        try { Add-Type -TypeDefinition $script:FrontendPatcherCSharp -ErrorAction Stop } catch {}
+    }
+    if ("ClaudeZhPatch.FileCompare" -as [type]) {
+        return [ClaudeZhPatch.FileCompare]::FilesEqual($Left, $Right)
+    }
+    if (-not (Test-Path -LiteralPath $Left -PathType Leaf) -or -not (Test-Path -LiteralPath $Right -PathType Leaf)) {
+        return $false
+    }
+    if ((Get-Item -LiteralPath $Left).Length -ne (Get-Item -LiteralPath $Right).Length) {
+        return $false
+    }
+    return ((Get-FileSha256Hex $Left) -eq (Get-FileSha256Hex $Right))
+}
+
+function Copy-FileVerified {
+    param(
+        [string]$Source,
+        [string]$Destination
+    )
+
+    # Copy-Item -Force 直接覆盖目标时，Windows 的 CopyFile 会先截断目标、把目标长度设成
+    # 源大小、最后才填充数据。中途被打断（关窗口 / Ctrl+C / 磁盘忙 / 安全软件拦截），
+    # 目标要么停在 0 字节，要么长度正常但尾部全是零 —— 后者连长度校验都发现不了（issue #265）。
+    # 这里一律先复制到目标同目录的临时文件，逐字节确认与源一致后再用 Move-Item 原子替换；
+    # 任何一步失败都不会触碰原始目标，临时文件在 finally 里清理。
+    $destinationFull = [System.IO.Path]::GetFullPath($Destination)
+    $parent = Split-Path -Parent $destinationFull
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $temporary = $destinationFull + ".zh-cn-copy-" + [guid]::NewGuid().ToString("N") + ".tmp"
+    try {
+        Copy-Item -LiteralPath $Source -Destination $temporary -Force
+        if (-not (Test-FilesEqual -Left $Source -Right $temporary)) {
+            throw "复制结果校验失败（复制不完整）: $(Split-Path -Leaf $Source)。原文件未被改动，请重新运行。"
+        }
+        Move-FileWithRetry -Source $temporary -Destination $destinationFull
+    }
+    finally {
+        Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Get-AsarLastEntry {
+    param($Header)
+
+    # 找出归档里 offset + size 最大的条目，即物理上位于归档末尾的那个。
+    $state = @{ End = [int64]-1; Node = $null; Path = $null }
+    $walk = {
+        param($Node, [string]$Prefix)
+
+        $files = $Node.PSObject.Properties["files"]
+        if ($null -eq $files) {
+            return
+        }
+        foreach ($property in $files.Value.PSObject.Properties) {
+            $child = $property.Value
+            $relative = if ($Prefix) { "$Prefix/$($property.Name)" } else { $property.Name }
+            if ($child.PSObject.Properties["files"]) {
+                & $walk $child $relative
+                continue
+            }
+            if ($child.PSObject.Properties["link"]) {
+                continue
+            }
+            if ($child.PSObject.Properties["unpacked"] -and [bool]$child.unpacked) {
+                continue
+            }
+            $end = [int64]$child.offset + [int64]$child.size
+            if ($end -gt $state.End) {
+                $state.End = $end
+                $state.Node = $child
+                $state.Path = $relative
+            }
+        }
+    }
+    & $walk $Header ""
+    return $state
+}
+
+function Get-AsarTailProbe {
+    param([string]$Path)
+
+    # 半截文件有两种形态：长度为 0，或长度正常但尾部全零（CopyFile 先设定长度再填充数据，
+    # 见 Copy-FileVerified 的注释）。ASAR 头部只覆盖归档开头，所以取物理上位于末尾的条目
+    # 作为探针：读取它并比对头部记录的 SHA-256，一次小读取就能识破“长度正常、内容没写完”
+    # 的归档。结果可以复用，恢复前后各校验一次时不必重复解析头部。
+    $parsed = Read-AsarHeaderFromFile $Path
+    $last = Get-AsarLastEntry $parsed["Header"]
+    if ($null -eq $last.Node) {
+        return $null
+    }
+    return [pscustomobject]@{
+        DataStart = [int64]8 + [int64]$parsed["HeaderSize"]
+        Offset = [int64]$last.Node.offset
+        Size = [int64]$last.Node.size
+        Hash = [string]$last.Node.integrity.hash
+    }
+}
+
+function Test-AsarTail {
+    param(
+        [string]$Path,
+        $Probe
+    )
+
+    # 用 Get-AsarTailProbe 的结果检查归档末尾条目是否完整。
+    if ($null -eq $Probe -or -not $Probe.Hash) {
+        return $true
+    }
+    $info = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+    if ($null -eq $info -or ($Probe.DataStart + $Probe.Offset + $Probe.Size) -gt $info.Length) {
+        return $false
+    }
+    $bytes = [byte[]]::new([int]$Probe.Size)
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try {
+        [void]$stream.Seek(($Probe.DataStart + $Probe.Offset), [System.IO.SeekOrigin]::Begin)
+        $read = 0
+        while ($read -lt $bytes.Length) {
+            $chunk = $stream.Read($bytes, $read, $bytes.Length - $read)
+            if ($chunk -le 0) {
+                break
+            }
+            $read += $chunk
+        }
+        if ($read -ne $bytes.Length) {
+            return $false
+        }
+        return ((Get-Sha256Hex $bytes) -eq $Probe.Hash.ToLowerInvariant())
+    }
+    finally {
+        $stream.Dispose()
+    }
+}
+
+function Test-FileIntact {
+    param([string]$Path)
+
+    # 判断一个文件是否完整：非空，且对 ASAR 来说末尾条目与头部记录的 SHA-256 一致。
+    $info = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+    if ($null -eq $info -or $info.Length -le 0) {
+        return $false
+    }
+    if ($Path -notlike "*.asar") {
+        return $true
+    }
+    try {
+        return (Test-AsarTail -Path $Path -Probe (Get-AsarTailProbe $Path))
+    }
+    catch {
+        return $false
+    }
 }
 
 function Restore-LatestBackup {
@@ -950,21 +1130,80 @@ function Restore-LatestBackup {
     }
 
     Write-Host "  restoring oldest backup set: $($backup.FullName)" -ForegroundColor DarkGray
+    Write-Host "  恢复期间请勿关闭窗口；即使中途中断，重新运行也不会留下不完整的文件。" -ForegroundColor DarkGray
     $backupRoot = $backup.FullName.TrimEnd('\', '/')
-    $files = @(Get-ChildItem $backup.FullName -File -Recurse -ErrorAction SilentlyContinue)
-    foreach ($file in $files) {
+
+    # 上一次备份或恢复被打断时可能留下临时文件，它们不是备份内容，不能被当成备份恢复回去。
+    foreach ($stale in @(Get-ChildItem $backup.FullName -File -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -like "*.zh-cn-copy-*.tmp" })) {
+        Remove-Item -LiteralPath $stale.FullName -Force -ErrorAction SilentlyContinue
+    }
+
+    $appPath = Get-ClaudeAppPathFromResources $ResourcesPath
+    $plan = New-Object System.Collections.Generic.List[object]
+    foreach ($file in @(Get-ChildItem $backup.FullName -File -Recurse -ErrorAction SilentlyContinue)) {
         $relative = $file.FullName.Substring($backupRoot.Length).TrimStart('\', '/')
         if ($relative.StartsWith("_app\", [System.StringComparison]::OrdinalIgnoreCase)) {
-            $appPath = Get-ClaudeAppPathFromResources $ResourcesPath
             $target = Join-Path $appPath $relative.Substring(5)
         }
         else {
             $target = Join-Path $ResourcesPath $relative
         }
-        $parent = Split-Path -Parent $target
+        $plan.Add([pscustomobject]@{ File = $file; Relative = $relative; Target = $target; Probe = $null })
+    }
+    # Claude.exe 内嵌了 ASAR 头哈希，放在两个 asar 之后恢复，缩短两者不一致的时间窗口。
+    $ordered = @($plan | Sort-Object { $_.Relative.StartsWith("_app\", [System.StringComparison]::OrdinalIgnoreCase) })
+
+    # 动任何目标之前先把整个备份集检查一遍：备份本身不完整时（旧版安装器被打断留下的
+    # 0 字节 / 尾部全零文件），恢复它只会把还能用的安装覆盖成坏掉的，所以直接中止。
+    foreach ($item in $ordered) {
+        $problem = $null
+        if ($item.File.Length -le 0) {
+            $problem = "大小为 0"
+        }
+        elseif ($item.File.FullName -like "*.asar") {
+            try {
+                $item.Probe = Get-AsarTailProbe $item.File.FullName
+                if (-not (Test-AsarTail -Path $item.File.FullName -Probe $item.Probe)) {
+                    $problem = "末尾条目与头部记录的 SHA-256 不一致"
+                }
+            }
+            catch {
+                $problem = "头部无法解析（$($_.Exception.Message)）"
+            }
+        }
+        if ($problem) {
+            throw "备份文件不完整（$problem），已中止恢复，当前安装未被改动: $($item.File.FullName)。请重新安装 Claude Desktop 后再运行本补丁。"
+        }
+    }
+
+    foreach ($item in $ordered) {
+        $parent = Split-Path -Parent $item.Target
         New-Item -ItemType Directory -Path $parent -Force | Out-Null
-        Copy-Item $file.FullName $target -Force
-        Write-Host "  restored: $relative" -ForegroundColor Green
+        # 清掉上次恢复被打断时留在目标旁边的临时文件。
+        foreach ($stale in @(Get-ChildItem -LiteralPath $parent -Filter ((Split-Path -Leaf $item.Target) + ".zh-cn-copy-*.tmp") -File -ErrorAction SilentlyContinue)) {
+            Remove-Item -LiteralPath $stale.FullName -Force -ErrorAction SilentlyContinue
+        }
+
+        # 已经与备份逐字节一致的文件不再重写（卸载后备份集保留，重装会再恢复一次）。
+        if ((Test-Path -LiteralPath $item.Target -PathType Leaf) -and
+            (Test-FilesEqual -Left $item.Target -Right $item.File.FullName)) {
+            Write-Host "  already original: $($item.Relative)" -ForegroundColor DarkGray
+            continue
+        }
+
+        Copy-FileVerified -Source $item.File.FullName -Destination $item.Target
+        # 自检：ASAR 的末尾条目要和备份头部记录的哈希一致，其它文件只需非空。
+        if ($item.File.FullName -like "*.asar") {
+            $healthy = Test-AsarTail -Path $item.Target -Probe $item.Probe
+        }
+        else {
+            $healthy = ((Get-Item -LiteralPath $item.Target).Length -gt 0)
+        }
+        if (-not $healthy) {
+            throw "恢复后的文件未通过自检: $($item.Target)。请重新运行卸载；若仍失败，请从 $($backup.FullName) 手动复制 app.asar、ion-dist.asar 和 _app\Claude.exe。"
+        }
+        Write-Host "  restored: $($item.Relative)" -ForegroundColor Green
     }
 }
 
@@ -5611,6 +5850,63 @@ namespace ClaudeZhPatch
                 }
             }
             return result;
+        }
+    }
+
+    public static class FileCompare
+    {
+        // 逐块比较两个文件是否逐字节相同。只读打开并允许共享读写：Sync-ClaudeExeAsarIntegrity
+        // 会在自己持有 Claude.exe 读写句柄时调用备份，独占打开会在那里失败。
+        public static bool FilesEqual(string pathA, string pathB)
+        {
+            if (!File.Exists(pathA) || !File.Exists(pathB))
+            {
+                return false;
+            }
+            FileShare share = FileShare.ReadWrite | FileShare.Delete;
+            using (FileStream a = File.Open(pathA, FileMode.Open, FileAccess.Read, share))
+            using (FileStream b = File.Open(pathB, FileMode.Open, FileAccess.Read, share))
+            {
+                if (a.Length != b.Length)
+                {
+                    return false;
+                }
+                byte[] bufferA = new byte[4 * 1024 * 1024];
+                byte[] bufferB = new byte[4 * 1024 * 1024];
+                long remaining = a.Length;
+                while (remaining > 0)
+                {
+                    int wanted = (int)Math.Min((long)bufferA.Length, remaining);
+                    if (ReadExactly(a, bufferA, wanted) != wanted || ReadExactly(b, bufferB, wanted) != wanted)
+                    {
+                        return false;
+                    }
+                    for (int i = 0; i < wanted; i++)
+                    {
+                        if (bufferA[i] != bufferB[i])
+                        {
+                            return false;
+                        }
+                    }
+                    remaining -= wanted;
+                }
+                return true;
+            }
+        }
+
+        private static int ReadExactly(FileStream stream, byte[] buffer, int count)
+        {
+            int total = 0;
+            while (total < count)
+            {
+                int read = stream.Read(buffer, total, count - total);
+                if (read <= 0)
+                {
+                    break;
+                }
+                total += read;
+            }
+            return total;
         }
     }
 }

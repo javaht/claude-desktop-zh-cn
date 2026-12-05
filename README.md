@@ -2,7 +2,7 @@
 
 一个用于 Claude Desktop 的本地中文界面补丁，支持简体中文、繁體中文（台灣）和繁體中文（香港）。
 
-macOS 双击 `install-mac.command`；Windows 双击 `install-windows.bat` 后按 UAC 提示授权；Linux（官方 deb 包，或 Fedora 等发行版用社区脚本 [claude-desktop-rpm](https://github.com/ajithakdev/claude-desktop-rpm/) 安装）在终端运行 `./install-linux.sh`。脚本会给 Claude Desktop 添加中文语言选项并安装中文界面资源。
+macOS 双击 `install-mac.command`；Windows 双击 [`install-windows.bat`](#windows) 后按 UAC 提示授权；Linux（官方 deb 包，或 Fedora 等发行版用社区脚本 [claude-desktop-rpm](https://github.com/ajithakdev/claude-desktop-rpm/) 安装）在终端运行 `./install-linux.sh`。脚本会给 Claude Desktop 添加中文语言选项并安装中文界面资源。
 
 本项目支持官方账号和第三方 API，但不同安装模式覆盖的界面与 Cowork 兼容性不同，请先阅读下方的模式说明。第三方 API 配置可参考 [这篇教程](https://linux.do/t/topic/2032192)。
 
@@ -54,7 +54,7 @@ macOS 双击 `install-mac.command`；Windows 双击 `install-windows.bat` 后按
 - macOS、Windows 或 Linux（官方 deb 包，或面向 Fedora 等 RPM 发行版的第三方脚本 claude-desktop-rpm）
 - 已安装 Claude Desktop
 - macOS 需要可用的 Python 3；脚本优先使用 `/usr/bin/python3`，不存在时从 `PATH` 查找 `python3`
-- Windows 需要系统自带的 Windows PowerShell（`powershell.exe`）；批处理入口会自动请求管理员权限
+- Windows 推荐安装 Windows Terminal 和 PowerShell 7.6 或更新的稳定版。双击 BAT 时可在缺少这些组件的系统上兼容运行；直接运行 PS1 则需要两者。
 - Linux 需要 Python 3 和 `flock`（util-linux），以 Claude Desktop 5.x 为基准（4.x 仍可安装中文前端，但菜单栏与官方账号页可能回落英文）。脚本会自动识别官方 deb 包（`/usr/lib/claude-desktop/resources`）与第三方脚本 claude-desktop-rpm（Fedora 等 RPM 发行版，将官方 deb 解包安装到 `~/.local/lib/claude-desktop`），也可用环境变量 `CLAUDE_RESOURCES` 直接指定资源目录、用 `CLAUDE_DESKTOP_PREFIX` 指定 claude-desktop-rpm 安装前缀。安装目录可写时不会调用 `sudo`，只有官方 deb 包等只读目录才需要。
 
 ## 使用方式
@@ -85,8 +85,16 @@ CC Switch skills 同步会扫描 `~/.cc-switch/skills` 下包含 `SKILL.md` 的�
 ### Windows
 
 1. 退出 Claude Desktop。
-2. 下载或克隆本项目。
-3. 双击 `install-windows.bat`；脚本会复制安装文件到当前用户的临时目录，并弹出 UAC 管理员授权窗口。
+2. 下载并解压完整项目，或克隆本项目。不要只复制单个脚本，保留同级的 `scripts/` 和 `resources/`。
+3. **双击 `install-windows.bat`**，按需在 UAC 弹窗里授权。BAT 调用 PowerShell 入口，优先使用 Windows Terminal + PowerShell 7.6 或更新稳定版；没有可用的 Terminal 时直接用 PowerShell 7，没有符合要求的 PowerShell 7 时回退到系统自带的 Windows PowerShell 5.1，并显示下载链接。
+
+   已安装 **Windows Terminal 和 PowerShell 7.6 或更新稳定版**时，也可以在项目目录直接运行下面的命令。PS1 入口要求两者都可用，不做兼容回退。
+
+   ```powershell
+   pwsh -NoProfile -ExecutionPolicy RemoteSigned -File .\install-windows.ps1
+   ```
+
+   可从 Microsoft Store 安装 [Windows Terminal](https://apps.microsoft.com/detail/9n0dx20hk701) 和 [PowerShell 7](https://www.microsoft.com/store/apps/9MZ1SNWT0N5D)。商店不可用，或商店版 PowerShell 无法用管理员凭据启动时，参照[微软安装指南](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows)，从 [PowerShell 官方 GitHub Releases](https://github.com/PowerShell/PowerShell/releases/latest) 安装稳定版。启动器不会自动安装依赖或修改系统级执行策略。若下载的文件被 Windows 标记为来自 Internet，请先核对来源，再按系统提示解除可信压缩包的锁定并重新解压；若受组织策略限制，请联系管理员。
 4. 先选择操作：
    - `1` 安装中文补丁（第三方 API 模式，例如 DeepSeek）：安装中文资源、注册中文语言并汉化前端 bundle 与主进程菜单。脚本会在必要时就地改写 `app.asar` 补入桌面词库；Claude `4.29+` 会重建 `ion-dist.asar` 并更新 `Claude.exe` 中对应的完整性哈希，原有 Authenticode 签名会失效；同时脚本会自动修补 `cowork-svc.exe` 的客户端签名校验分支，彻底解决 Cowork 工作区因签名失效报 `RPC pipe closed` 的问题（卸载时自动恢复官方原包）。安装后 `English` 界面同样会显示中文（词库被合并覆盖进 `en-US`），切换语言无法回到纯英文，需要卸载或恢复备份才能还原。若 Claude 装在 `WindowsApps` 下且管理员拿不到写权限，脚本会接管该目录的所有权（所有者从 TrustedInstaller 改为 Administrators，卸载后不自动恢复，详见下文注意事项）。第三方模型需在网关或 CC Switch 中映射为 Claude/Anthropic 风格名称。
    - `2` 恢复原样 / 卸载补丁。
@@ -96,9 +104,17 @@ CC Switch skills 同步会扫描 `~/.cc-switch/skills` 下包含 `SKILL.md` 的�
 6. 选择语言：`1`=简体中文，`2`=繁體中文（台灣），`3`=繁體中文（香港）。
 7. 脚本会备份被修改的文件、写入中文资源并重启 Claude Desktop。Claude `4.29+` 的 `ion-dist.asar` 会先解包到临时目录，完成汉化后再重打包并更新 `Claude.exe` 内的 ASAR 头哈希。如果没有自动切换，打开左下角账号菜单，选择 `Language` -> 对应的中文选项。
 
-支持官网安装包（包括历史 Squirrel 版本与官网 MSIX 包）以及 Scoop（`scoop install extras/claude`）安装。安装器会自动识别当前系统安装的最新版本并跳过历史升级残留的旧版本目录。若安装在非标准自定义路径，可设置环境变量 `CLAUDE_PATH`（或通过参数 `-ClaudePath`）指定目录后运行脚本。
+支持官网安装包（包括历史 Squirrel 版本与官网 MSIX 包）以及 Scoop（`scoop install extras/claude`）安装。安装器会自动识别当前系统安装的最新版本并跳过历史升级残留的旧版本目录。若安装在非标准自定义路径，可设置环境变量 `CLAUDE_PATH`（或通过参数 `-ClaudePath`）指定目录；相对路径以项目目录为准。
 
-> **关于 Microsoft Store 商店版**：从微软应用商店（Microsoft Store）安装的包受 Windows 内核防篡改保护（Process Trust Label），系统强制禁止改写程序目录文件（管理员提权与接管所有权均无法绕过），因此**不支持直接对微软商店版打补丁**。请卸载商店版，并前往官网下载安装包（`ClaudeSetup.exe`）进行安装，即可正常使用本补丁。
+带参数调用可跳过菜单，启动器会等待安装进程并返回实际退出码。可用操作为 `install`、`uninstall`、`disable-updates`、`enable-updates`、`sync-skills` 和 `unsync-skills`。BAT 也会转发参数，例如：
+
+```powershell
+.\install-windows.bat install zh-TW
+```
+
+启动器会显示日志目录。`install-windows-launch.log` 记录启动过程，`install-windows.log` 记录安装过程，两者均以 UTF-8 无 BOM 保存。取消 UAC 不会修改 Claude；启动状态不明时不会自动重试。
+
+> **关于 Claude Desktop 的 Microsoft Store 商店版**：从微软应用商店（Microsoft Store）安装的包受 Windows 内核防篡改保护（Process Trust Label），系统强制禁止改写程序目录文件（管理员提权与接管所有权均无法绕过），因此**不支持直接对微软商店版打补丁**。请卸载商店版，并前往官网下载安装包（`ClaudeSetup.exe`）进行安装，即可正常使用本补丁。
 
 ### Linux（官方 deb 包 / Fedora 等 RPM 发行版）
 
@@ -134,9 +150,10 @@ git pull
 ## 文件说明
 
 - `install-mac.command`：macOS 双击运行入口。
-- `install-windows.bat`：Windows 安装 / 恢复菜单入口。
+- `install-windows.bat`：Windows 双击入口；调用根目录 PS1，并启用兼容回退。
+- `install-windows.ps1`：Windows PowerShell 入口；负责暂存、启动和 UAC。直接运行要求 Windows Terminal 和 PowerShell 7。
 - `install-linux.sh`：Linux 安装 / 恢复菜单入口（自动识别 deb 包与 claude-desktop-rpm）。
-- `scripts/install_windows.ps1`：Windows 汉化安装和卸载脚本。
+- `scripts/install_windows.ps1`：Windows 安装与恢复的实现，由根目录入口调用。
 - `scripts/install_linux.sh`：Linux 汉化安装和卸载脚本；识别安装位置、按需提权，备份保存在 XDG 状态目录。`install-linux.sh` 的菜单会调用它，也可直接带参数调用。
 - `scripts/patch_linux_asar.py`：解包 `ion-dist.asar`（或复制 `ion-dist` 目录），把当前版本的英文词表与随包中文词表合并为 `zh-Hans` / `zh-Hant`，注册语言白名单后重新打包并校验结构。有官方中文壳层词表时，也会从原始 `app.asar` 生成壳层补丁。
 - `scripts/patch_claude_zh_cn.py`：真正执行补丁的 Python 脚本。
@@ -162,35 +179,26 @@ macOS / Windows 安装时，会尝试给本地 `SlashCommandMenuPopupBody` 中�
 
 ## 开发与回归测试
 
-测试只使用合成菜单和临时目录，不启动或修改已安装的 Claude，不需要管理员权限。运行需要 Python 3.10+、Node.js，以及用于检查 Windows 逻辑的 PowerShell 5.1 或 PowerShell 7：
+测试只使用合成菜单和临时目录，不启动或修改已安装的 Claude，不需要管理员权限。运行需要 Python 3.10+、Node.js。Windows 的 PowerShell 7.6+ 和 Windows PowerShell 5.1 使用同一套回归：
 
 ```bash
 python -I -m unittest discover -s tests -v
 ```
 
-```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-StructuralReplacements.ps1
+```powershell
+pwsh -NoProfile -File tests/Run-WindowsTests.ps1
 ```
 
-```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-SlashCommandMenu.ps1
+```powershell
+powershell.exe -NoProfile -File tests/Run-WindowsTests.ps1
 ```
 
-```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarFrontend.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarIntegrity.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarFrontendWorkflow.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-WriteAccess.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-ProcessStop.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarReplace.ps1
-```
-
-PowerShell 7 环境可将 `powershell` 替换为 `pwsh`。测试覆盖高风险词跳过、三地 i18n、Windows 真实 C# 快速路径与备用路径、菜单点击/高亮、语言切换、幂等、备份顺序、进程停止失败中止和 asar 锁文件预检。合成测试不能替代完整客户端的视觉验收。
+[CI 回归工作流](.github/workflows/tests.yml)只用 PowerShell 7 运行 Windows 回归，覆盖启动参数、UAC 取消、UTF-8 无 BOM、C# 快速路径、ASAR、AppX、菜单交互与权限。Windows PowerShell 5.1 可在本地做兼容检查。合成测试不能替代完整客户端的视觉验收。
 
 如需对已安装 Claude 的实际 `ion-dist.asar` 做逐文件无损往返验证，可传入包路径：
 
-```bash
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1 -ArchivePath "C:\Program Files\WindowsApps\Claude_4.29.0.0_x64__pzs8sxrjxfjjc\app\resources\ion-dist.asar"
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1 -ArchivePath "C:\Program Files\WindowsApps\Claude_4.29.0.0_x64__pzs8sxrjxfjjc\app\resources\ion-dist.asar"
 ```
 
 ## macOS 脚本会做什么

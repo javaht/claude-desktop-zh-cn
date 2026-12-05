@@ -29,25 +29,14 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python -I -m unittest discover -s tests -v
-      - name: Windows PowerShell 5.1 与 C# 测试
+      - name: Windows PowerShell 7 完整回归
         if: runner.os == 'Windows'
-        shell: powershell
+        shell: pwsh
         run: |
-          ./tests/Test-StructuralReplacements.ps1
-          ./tests/Test-SlashCommandMenu.ps1
-          ./tests/Test-UnregisterLanguage.ps1
-          ./tests/Test-AsarFrontend.ps1
-          ./tests/Test-AsarIntegrity.ps1
-          ./tests/Test-AsarFrontendWorkflow.ps1
-          ./tests/Test-DirectAsarFastPath.ps1
-          ./tests/Test-DesktopShell.ps1
-          ./tests/Test-WriteAccess.ps1
-          ./tests/Test-ProcessStop.ps1
-          ./tests/Test-AsarReplace.ps1
+          if ($PSVersionTable.PSVersion.Major -ne 7) { throw 'Windows 回归测试要求 PowerShell 7。' }
+          ./tests/Run-WindowsTests.ps1
           ./tests/Test-BackupRestoreAtomic.ps1
           ./tests/Test-ProcessStopRace.ps1
-          ./tests/Test-AppxRestartTarget.ps1
-          ./tests/Test-CoworkPatch.ps1
       - name: PowerShell 7 跨平台测试
         if: runner.os == 'Linux'
         shell: pwsh

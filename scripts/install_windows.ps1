@@ -1,4 +1,4 @@
-﻿# 本汉化包只处理第三方 API 模式。Claude 官方已原生支持简体/繁体中文界面，
+# 本汉化包只处理第三方 API 模式。Claude 官方已原生支持简体/繁体中文界面，
 # 在线账号模式的中文化交给官方实现。Claude 4.29+ 将前端放进 ion-dist.asar，
 # 4.29+ 的主进程壳层菜单只读取 app.asar 内的 resources/i18n 词库；安装器会重建
 # ion-dist.asar、就地改写 app.asar，并同步 Claude.exe 内嵌的 ASAR 头哈希，因此
@@ -23,7 +23,9 @@ param(
 
     # 非交互安装（脚本调用、自动化）默认不允许接管 WindowsApps 的所有权。
     # 需要显式授权，避免在没人确认的情况下静默改动系统保护目录的 ACL。
-    [switch]$AllowTakeOwnership
+    [switch]$AllowTakeOwnership,
+
+    [string]$OriginalScoop = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,12 +51,13 @@ if ($OriginalUserSid) { $env:CLAUDE_ZH_ORIGINAL_USER_SID = $OriginalUserSid }
 if ($OriginalUserProfile) { $env:CLAUDE_ZH_ORIGINAL_USER_PROFILE = $OriginalUserProfile }
 if ($OriginalAppData) { $env:CLAUDE_ZH_ORIGINAL_APPDATA = $OriginalAppData }
 if ($OriginalLocalAppData) { $env:CLAUDE_ZH_ORIGINAL_LOCALAPPDATA = $OriginalLocalAppData }
+if ($OriginalScoop) { $env:CLAUDE_ZH_ORIGINAL_SCOOP = $OriginalScoop }
 
 function Start-InstallLog {
     try {
         $root = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
         $script:InstallLogPath = Join-Path $root "install-windows.log"
-        Start-Transcript -Path $script:InstallLogPath -Force | Out-Null
+        Start-Transcript -LiteralPath $script:InstallLogPath -Force | Out-Null
         $script:InstallTranscriptStarted = $true
     }
     catch {
@@ -68,8 +71,14 @@ function Stop-InstallLog {
     }
     try {
         Stop-Transcript | Out-Null
+        if ($PSVersionTable.PSEdition -eq 'Desktop') {
+            # 5.1 用带 BOM 的 UTF-8 才能原样转录中文；转录结束后再规范化。
+            $transcript = [IO.File]::ReadAllText($script:InstallLogPath)
+            [IO.File]::WriteAllText($script:InstallLogPath, $transcript, $Utf8NoBom)
+        }
     }
     catch {
+        Write-Host "  [警告] 无法收尾安装日志：$($_.Exception.Message)" -ForegroundColor DarkYellow
     }
     $script:InstallTranscriptStarted = $false
 }
@@ -173,7 +182,7 @@ function Read-InteractiveSelection {
                     }
                 }
             }
-            '^[Qq]$' { exit 0 }
+            '^[Qq]$' { Stop-InstallLog; exit 0 }
             default { Write-Host "请输入 1、2、3、4 或 Q。" -ForegroundColor Yellow }
         }
     }
@@ -207,7 +216,7 @@ function Read-InteractiveSelection {
             '^[1]$' { return @{ Action = $selectedAction; Language = "zh-CN" } }
             '^[2]$' { return @{ Action = $selectedAction; Language = "zh-TW" } }
             '^[3]$' { return @{ Action = $selectedAction; Language = "zh-HK" } }
-            '^[Qq]$' { exit 0 }
+            '^[Qq]$' { Stop-InstallLog; exit 0 }
             default { Write-Host "请输入 1、2、3 或 Q。" -ForegroundColor Yellow }
         }
     }
@@ -299,11 +308,11 @@ function Get-CustomClaudePaths {
 
 function Get-ScoopClaudePaths {
     $scoopRoots = @()
-    if ($env:SCOOP) { $scoopRoots += $env:SCOOP }
     if ($env:CLAUDE_ZH_ORIGINAL_SCOOP) { $scoopRoots += $env:CLAUDE_ZH_ORIGINAL_SCOOP }
     if ($env:CLAUDE_ZH_ORIGINAL_USER_PROFILE) {
         $scoopRoots += Join-Path $env:CLAUDE_ZH_ORIGINAL_USER_PROFILE "scoop"
     }
+    if ($env:SCOOP) { $scoopRoots += $env:SCOOP }
     $userProfile = [Environment]::GetFolderPath('UserProfile')
     if ($userProfile) {
         $scoopRoots += Join-Path $userProfile "scoop"
@@ -1216,6 +1225,7 @@ function Get-LanguageResources {
     $resources = @{
         Frontend = Join-Path $resourcesDir "frontend-$Lang.json"
         FrontendHardcoded = Join-Path $resourcesDir "frontend-hardcoded-$Lang.json"
+        ContextTokenFormat = Join-Path $resourcesDir "context-token-format.json"
         Desktop = Join-Path $resourcesDir "desktop-$Lang.json"
         Statsig = Join-Path $resourcesDir "statsig-$Lang.json"
     }
@@ -3362,17 +3372,18 @@ function Get-FrontendHardcodedReplacements {
     param([string]$Language)
 
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-    $projectDir = Split-Path -Parent $scriptDir
-    $path = Join-Path $projectDir "resources\frontend-hardcoded-$Language.json"
-    Require-File $path
-
-    $items = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $resourcesDir = Join-Path (Split-Path -Parent $scriptDir) 'resources'
     $replacements = New-Object 'System.Collections.Generic.List[object[]]'
-    foreach ($item in $items) {
-        if ($item.Count -ne 2) {
-            throw "无效的前端硬编码替换项: $path"
+    foreach ($name in @("frontend-hardcoded-$Language.json", 'context-token-format.json')) {
+        $path = Join-Path $resourcesDir $name
+        Require-File $path
+        $items = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($item in $items) {
+            if ($item.Count -ne 2) {
+                throw "无效的前端硬编码替换项: $path"
+            }
+            $replacements.Add([object[]]@([string]$item[0], [string]$item[1]))
         }
-        $replacements.Add([object[]]@([string]$item[0], [string]$item[1]))
     }
     return @($replacements | Sort-Object -Property @{ Expression = { $_[0].Length }; Descending = $true })
 }
@@ -7517,7 +7528,7 @@ function Install-WindowsLanguagePack {
     catch {
         Write-Host ""
         Write-Host "安装过程中出现错误，Claude Desktop 可能处于不完整状态。" -ForegroundColor Red
-        Write-Host "  建议运行卸载命令恢复原始状态：install-windows.bat → 选择卸载。" -ForegroundColor DarkYellow
+        Write-Host "  建议双击 install-windows.bat（或从 PowerShell 7 运行 install-windows.ps1），选择「恢复原样 / 卸载补丁」。" -ForegroundColor DarkYellow
         Write-Host "  详细日志: $script:InstallLogPath" -ForegroundColor DarkGray
         if ($script:DetectedMultipleClaudeInstalls) {
             Write-MultipleClaudeFailureHint

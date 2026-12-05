@@ -1,0 +1,26 @@
+[
+  [
+    "let a=t=>Ie(e.locale,e.formatNumber(t,Nt));if(n===null||t>n&&!r)return{summary:a(t),contextPct:null}",
+    "let a=t=>{const text=e.formatNumber(t,Nt);return Ie(e.locale,/[万萬亿億]/.test(text)?new Intl.NumberFormat(\"en-US\",Nt).format(t):text)};if(n===null||t>n&&!r)return{summary:a(t),contextPct:null}"
+  ],
+  [
+    "let a=t=>E(e.locale,e.formatNumber(t,J));if(n===null||t>n&&!r)return{summary:a(t),contextPct:null}",
+    "let a=t=>{const text=e.formatNumber(t,J);return E(e.locale,/[万萬亿億]/.test(text)?new Intl.NumberFormat(\"en-US\",J).format(t):text)};if(n===null||t>n&&!r)return{summary:a(t),contextPct:null}"
+  ],
+  [
+    "function z(e,t){return e.formatMessage({defaultMessage:\"{over} over limit\",id:\"rjBdvy5scH\"},{over:T(e.locale,e.formatNumber(t,N))})}",
+    "function z(e,t){const text=e.formatNumber(t,N);return e.formatMessage({defaultMessage:\"{over} over limit\",id:\"rjBdvy5scH\"},{over:T(e.locale,/[万萬亿億]/.test(text)?new Intl.NumberFormat(\"en-US\",N).format(t):text)})}"
+  ],
+  [
+    "function ge(e,t){return e.formatMessage({defaultMessage:\"{over} over limit\",id:\"rjBdvy5scH\"},{over:E(e.locale,e.formatNumber(t,J))})}",
+    "function ge(e,t){const text=e.formatNumber(t,J);return e.formatMessage({defaultMessage:\"{over} over limit\",id:\"rjBdvy5scH\"},{over:E(e.locale,/[万萬亿億]/.test(text)?new Intl.NumberFormat(\"en-US\",J).format(t):text)})}"
+  ],
+  [
+    "import{ci as D,ri as te,si as O}from\"./vendor-all-0-BjcVqNcb.js\";import{Z_ as k,fh as A,uh as j}from\"./shared-8-D3Hz4OMv.js\";import{id as M}from\"./shared-22-C1otpUHd.js\";import{Do as N,Eo as ne}from\"./shared-36-Ca-J0nGa.js\";",
+    "import{ci as D,ri as te,si as O}from\"./vendor-all-0-BjcVqNcb.js\";import{Z_ as k,fh as A,uh as j}from\"./shared-8-D3Hz4OMv.js\";import{id as M}from\"./shared-22-C1otpUHd.js\";import{Eo as ne}from\"./shared-36-Ca-J0nGa.js\";let __claudeZhContextNumber;function N({value}){const text=D().formatNumber(value,ne);return /[万萬亿億]/.test(text)?(__claudeZhContextNumber??=new Intl.NumberFormat(\"en-US\",ne)).format(value):text}"
+  ],
+  [
+    "e=>A.formatNumber(e,ne)),Y=J1($,16,A)?K1($,16,A,A.formatMessage({defaultMessage:\"Context window\",id:\"4JvX9ZTEQB\"}))",
+    "e=>{const text=A.formatNumber(e,ne);return /[万萬亿億]/.test(text)?new Intl.NumberFormat(\"en-US\",ne).format(e):text}),Y=J1($,16,A)?K1($,16,A,A.formatMessage({defaultMessage:\"Context window\",id:\"4JvX9ZTEQB\"}))"
+  ]
+]

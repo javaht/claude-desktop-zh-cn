@@ -7180,6 +7180,23 @@ function Wait-ProcessesExit {
     return @($remaining)
 }
 
+function Stop-ProcessById {
+    param([int]$Id)
+
+    # 用 taskkill 结束单个进程，并容忍“进程已经不存在”。主进程被结束后子进程会跟着退出，
+    # 枚举进程到执行 taskkill 之间它刚好没了属于正常竞态；但 PS 5.1 在
+    # $ErrorActionPreference = "Stop" 下会把 `2>&1` 的 stderr 当成终止性错误，taskkill 的一句
+    # “没有找到进程”就能让整个安装器在关闭 Claude 这一步中止。
+    # 这里不输出任何内容：taskkill 的成败都不代表最终结果，是否真的停止以之后的进程枚举为准，
+    # 由 Stop-ClaudeProcesses 给出统一的提示。
+    try {
+        $null = & taskkill.exe /PID $Id 2>&1
+    }
+    catch {
+        # 进程已经不存在，或当前权限无法结束；两种情况都不该中止安装器。
+    }
+}
+
 function Stop-ClaudeProcessesGracefully {
     param(
         [int]$TimeoutSeconds = 10
@@ -7197,7 +7214,7 @@ function Stop-ClaudeProcessesGracefully {
             if ($proc.MainWindowHandle -ne 0) {
                 [void]$proc.CloseMainWindow()
             } else {
-                $null = & taskkill /PID $proc.Id 2>&1
+                Stop-ProcessById -Id $proc.Id
             }
         } catch {
             # 继续等待，必要时只终止 Claude Desktop 自身，不终止进程树。
@@ -7216,7 +7233,7 @@ function Stop-ClaudeProcessesGracefully {
         }
         # Stop-Process 对跨会话/受保护的 MSIX 进程可能静默失败，再用 taskkill /PID 兜底。
         foreach ($proc in @(Get-ClaudeDesktopProcesses)) {
-            $null = & taskkill.exe /PID $proc.Id 2>&1
+            Stop-ProcessById -Id $proc.Id
         }
         Start-Sleep -Seconds 1
     }
@@ -7236,7 +7253,7 @@ function Stop-ClaudeProcessesGracefully {
         $remainingCowork = @(Wait-ProcessesExit $coworkProcs 5)
         foreach ($proc in $remainingCowork) {
             # Stop-Process 可能被跨会话/服务保护挡住，用 taskkill 再试一次。
-            $null = & taskkill.exe /PID $proc.Id 2>&1
+            Stop-ProcessById -Id $proc.Id
         }
         Start-Sleep -Milliseconds 500
         foreach ($proc in @(Get-ClaudeCoworkProcesses)) {

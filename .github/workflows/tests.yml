@@ -45,6 +45,7 @@ jobs:
           ./tests/Test-ProcessStop.ps1
           ./tests/Test-AsarReplace.ps1
           ./tests/Test-BackupRestoreAtomic.ps1
+          ./tests/Test-ProcessStopRace.ps1
           ./tests/Test-AppxRestartTarget.ps1
           ./tests/Test-CoworkPatch.ps1
       - name: PowerShell 7 跨平台测试

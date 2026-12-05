@@ -34,6 +34,9 @@ $ErrorActionPreference = 'Stop'
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('claude-backup-restore-' + [guid]::NewGuid().ToString('N'))
 $AsarIntegrityBlockSize = 4MB
+# Restore-LatestBackup maps backup paths with Windows separators ("_app\..."), so the
+# restore scenarios below only run on Windows. The verified-copy check runs everywhere.
+$onWindows = $env:OS -eq 'Windows_NT'
 
 function Assert-SameFile([string]$Expected, [string]$Actual, [string]$Message) {
     if ((Get-FileSha256Hex $Expected) -ne (Get-FileSha256Hex $Actual)) {
@@ -104,6 +107,11 @@ try {
     Copy-FileVerified -Source $source -Destination $copyTarget
     Assert-SameFile $source $copyTarget 'Copy-FileVerified produced a different file.'
     Write-Host 'PASS: Copy-FileVerified writes a new file byte for byte.'
+
+    if (-not $onWindows) {
+        Write-Host 'SKIP: Restore-LatestBackup scenarios need Windows path semantics.'
+        return
+    }
 
     # --- 2. Normal restore replaces every live file byte for byte ---
     Set-PatchedState $app $resources

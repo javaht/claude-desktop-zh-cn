@@ -167,6 +167,7 @@ def get_language_config(lang_code: str) -> dict[str, Any]:
         "lang_code": lang_code,
         "frontend_translation": RESOURCES / f"frontend-{resource_code}.json",
         "frontend_hardcoded": RESOURCES / f"frontend-hardcoded-{resource_code}.json",
+        "context_token_format": RESOURCES / "context-token-format.json",
         "desktop_translation": RESOURCES / f"desktop-{resource_code}.json",
         "localizable_strings": RESOURCES / f"Localizable-{resource_code}.strings" if (RESOURCES / f"Localizable-{resource_code}.strings").exists() else RESOURCES / "Localizable.strings",
         "statsig_translation": RESOURCES / f"statsig-{resource_code}.json",
@@ -334,22 +335,23 @@ def patch_language_display_names(app: Path) -> None:
 
 
 def load_frontend_hardcoded_replacements(lang_code: str) -> list[tuple[str, str]]:
-    path = get_language_config(lang_code)["frontend_hardcoded"]
-    require_file(path)
-    data = load_json(path)
-    if not isinstance(data, list):
-        raise SystemExit(f"Unsupported hardcoded frontend replacement JSON shape: {path}")
-
+    config = get_language_config(lang_code)
     replacements: list[tuple[str, str]] = []
-    for item in data:
-        if not (
-            isinstance(item, list)
-            and len(item) == 2
-            and isinstance(item[0], str)
-            and isinstance(item[1], str)
-        ):
-            raise SystemExit(f"Invalid hardcoded frontend replacement entry in {path}: {item!r}")
-        replacements.append((item[0], item[1]))
+    # shortcut: 上下文补丁只匹配已核对的 bundle 片段；上游重编导致失配时更新锚点。
+    for path in (config["frontend_hardcoded"], config["context_token_format"]):
+        require_file(path)
+        data = load_json(path)
+        if not isinstance(data, list):
+            raise SystemExit(f"Unsupported hardcoded frontend replacement JSON shape: {path}")
+        for item in data:
+            if not (
+                isinstance(item, list)
+                and len(item) == 2
+                and isinstance(item[0], str)
+                and isinstance(item[1], str)
+            ):
+                raise SystemExit(f"Invalid hardcoded frontend replacement entry in {path}: {item!r}")
+            replacements.append((item[0], item[1]))
     return replacements
 
 
@@ -2075,6 +2077,7 @@ def main() -> int:
 
     require_file(config["frontend_translation"])
     require_file(config["frontend_hardcoded"])
+    require_file(config["context_token_format"])
     require_file(config["desktop_translation"])
     require_file(config["localizable_strings"])
     if not args.app.exists():

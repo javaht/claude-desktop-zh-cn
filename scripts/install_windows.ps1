@@ -986,6 +986,7 @@ function Get-LanguageResources {
     $resources = @{
         Frontend = Join-Path $resourcesDir "frontend-$Lang.json"
         FrontendHardcoded = Join-Path $resourcesDir "frontend-hardcoded-$Lang.json"
+        ContextTokenFormat = Join-Path $resourcesDir "context-token-format.json"
         Desktop = Join-Path $resourcesDir "desktop-$Lang.json"
         Statsig = Join-Path $resourcesDir "statsig-$Lang.json"
     }
@@ -3132,17 +3133,18 @@ function Get-FrontendHardcodedReplacements {
     param([string]$Language)
 
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-    $projectDir = Split-Path -Parent $scriptDir
-    $path = Join-Path $projectDir "resources\frontend-hardcoded-$Language.json"
-    Require-File $path
-
-    $items = Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    $resourcesDir = Join-Path (Split-Path -Parent $scriptDir) 'resources'
     $replacements = New-Object 'System.Collections.Generic.List[object[]]'
-    foreach ($item in $items) {
-        if ($item.Count -ne 2) {
-            throw "无效的前端硬编码替换项: $path"
+    foreach ($name in @("frontend-hardcoded-$Language.json", 'context-token-format.json')) {
+        $path = Join-Path $resourcesDir $name
+        Require-File $path
+        $items = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($item in $items) {
+            if ($item.Count -ne 2) {
+                throw "无效的前端硬编码替换项: $path"
+            }
+            $replacements.Add([object[]]@([string]$item[0], [string]$item[1]))
         }
-        $replacements.Add([object[]]@([string]$item[0], [string]$item[1]))
     }
     return @($replacements | Sort-Object -Property @{ Expression = { $_[0].Length }; Descending = $true })
 }

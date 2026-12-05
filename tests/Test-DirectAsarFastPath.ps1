@@ -81,8 +81,10 @@ try {
     $jsWhitelist = "const langs=[$BaseLanguageList];"
     $jsHardcoded = 'const a="Settings",b="Copy",c="not-a-match",d={case:"Settings"};'
     $jsDisplay = 'const dn=new Intl.DisplayNames(["en"],{type:"language"});'
+    $jsContext = 'function summary(e,t,n,r){let a=t=>Ie(e.locale,e.formatNumber(t,Nt));if(n===null||t>n&&!r)return{summary:a(t),contextPct:null};return{summary:a(t)+" / "+a(n)}}'
     [IO.File]::WriteAllText((Join-Path $assets 'index-main.js'), $jsWhitelist + "`n" + $jsHardcoded, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $assets 'chunk-intl.js'), $jsDisplay, $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $assets 'chunk-context.js'), $jsContext, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $i18n 'en-US.json'), '{"EfdnINFnIz":"File","artifactKey":"artifact","KeepMe":"Keep English"}', $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $dynamic 'en-US.json'), '{"dyn":"value"}', $utf8NoBom)
     $binaryBytes = [byte[]](0, 1, 2, 3, 255, 254, 128, 64, 42, 0, 99)
@@ -126,6 +128,10 @@ try {
     $patchedIntl = [IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $verifyDir 'assets') 'v1') 'chunk-intl.js'), [Text.Encoding]::UTF8)
     if (-not $patchedIntl.Contains('__claudeZhLabelPatch')) {
         throw 'Intl.DisplayNames patch was not applied by Patch-AsarFrontendDirect.'
+    }
+    $patchedContext = [IO.File]::ReadAllText((Join-Path $verifyDir 'assets\v1\chunk-context.js'), [Text.Encoding]::UTF8)
+    if (-not $patchedContext.Contains('new Intl.NumberFormat("en-US",Nt).format(t)')) {
+        throw '直接 ASAR 路径没有修正上下文 token 单位。'
     }
     $verifyI18n = Join-Path $verifyDir 'i18n'
     $mergedEnUs = [IO.File]::ReadAllText((Join-Path $verifyI18n 'en-US.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json

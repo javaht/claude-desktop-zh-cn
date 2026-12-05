@@ -2,6 +2,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -59,6 +60,24 @@ class StructuralReplacementTests(unittest.TestCase):
             self.assertGreater(len(rules), 100)
             self.assertFalse(any(source.strip('"') in PROTECTED for source, _, _ in rules))
             self.assertTrue(any(" " in source for source, _, _ in rules))
+
+    def test_context_token_format(self):
+        profile = patcher.load_json(patcher.RESOURCES / "context-token-format.json")
+        for lang in ("zh-CN", "zh-TW", "zh-HK"):
+            self.assertTrue(set(map(tuple, profile)).issubset(patcher.load_frontend_hardcoded_replacements(lang)))
+
+        snippets = []
+        unrelated = 'intl.formatNumber(tokens,{notation:"compact"})'
+        for source, target in profile:
+            actual, count = patcher.replace_frontend_hardcoded_text(source, source, target)
+            self.assertEqual((actual, count), (target, 1))
+            self.assertEqual(patcher.replace_frontend_hardcoded_text(actual, source, target), (actual, 0))
+            self.assertEqual(patcher.replace_frontend_hardcoded_text(unrelated, source, target), (unrelated, 0))
+            snippets.append(actual)
+        subprocess.run(
+            ["node", str(ROOT / "tests/test_context_token_format.cjs")],
+            input=json.dumps(snippets), encoding="utf-8", check=True,
+        )
 
     def test_native_ui_translations_remain_available(self):
         # IDs verified against Claude Desktop 3.1623.0.0 en-US.json; Motion is also

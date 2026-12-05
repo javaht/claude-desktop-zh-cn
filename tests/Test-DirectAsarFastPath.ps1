@@ -44,18 +44,11 @@ $ErrorActionPreference = 'Stop'
     'Patch-AsarFrontendDirect'
 )
 
-# Load constants and C# fast-path definition from install_windows.ps1
-$installerPath = Join-Path (Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts') 'install_windows.ps1'
-$tokens = $null
-$parseErrors = $null
-$ast = [System.Management.Automation.Language.Parser]::ParseFile($installerPath, [ref]$tokens, [ref]$parseErrors)
-if ($parseErrors.Count -gt 0) {
-    throw "Parse errors in install_windows.ps1: $($parseErrors[0].Message)"
-}
-foreach ($stmt in $ast.EndBlock.Statements) {
+# 复用共享加载器按 UTF-8 解析出的 AST，不按系统代码页重读安装脚本。
+foreach ($stmt in $installerAst.EndBlock.Statements) {
     if ($stmt -is [System.Management.Automation.Language.AssignmentStatementAst]) {
         $lhs = $stmt.Left.Extent.Text
-        if ($lhs -match 'Utf8NoBom|BaseLanguageList|LanguageListPattern|AsarIntegrityBlockSize|FrontendPatcherCSharp') {
+        if ($lhs -match 'Utf8NoBom|BaseLanguageList|LanguageListPattern|AsarIntegrityBlockSize') {
             . ([scriptblock]::Create($stmt.Extent.Text))
         }
     }

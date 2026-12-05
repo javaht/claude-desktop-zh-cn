@@ -18,6 +18,10 @@ $ErrorActionPreference = 'Stop'
     'New-BackupSet',
     'Get-BackupRoot',
     'Backup-AppFile',
+    'Copy-FileVerified',
+    'Test-FilesEqual',
+    'Get-FileSha256Hex',
+    'Move-FileWithRetry',
     'Sync-ClaudeExeAsarIntegrity'
 )
 

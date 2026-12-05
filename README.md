@@ -224,6 +224,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1 -Arch
 
 - 查找 Windows 版 Claude Desktop 安装目录。
 - 安装前会先尝试从 `resources\.zh-cn-backups` 恢复旧备份，清理上一轮汉化；没有旧备份时跳过并继续安装。
+- 备份与恢复都不直接覆盖文件：先复制到同目录的临时文件，逐字节确认与源一致后再原子替换；恢复前先校验整个备份集，恢复后再自检一次。中途关闭窗口、Ctrl+C 或安全软件拦截都不会留下 0 字节或半截的 `app.asar` / `ion-dist.asar` / `Claude.exe`，重新运行即可。
 - 复制本仓库现有中文资源，不使用其他语言包项目里的 JSON：
   - `resources/frontend-zh-CN.json` / `frontend-zh-TW.json` / `frontend-zh-HK.json` -> `ion-dist\i18n\` 对应语言代码 `.json`
   - `resources/desktop-zh-CN.json` / `desktop-zh-TW.json` / `desktop-zh-HK.json` -> `resources\` 对应语言代码 `.json`，同时补进 `app.asar` 的 `resources/i18n\` 供主进程菜单读取
@@ -266,6 +267,24 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tests/Test-AsarRoundTrip.ps1 -Arch
 - Claude Desktop 更新可能覆盖补丁。建议先恢复补丁，再更新 Claude Desktop，最后使用本项目最新版本重新安装。
 - Linux 支持官方 deb 包与 claude-desktop-rpm（Fedora 等 RPM 发行版），并以 Claude Desktop 5.x 为基准；4.x 可安装中文前端，但菜单栏与官方账号页可能回落英文。AppImage、Flatpak、Snap 等安装方式的目录结构不同，暂不支持。
 - macOS 和 Windows 不再改写在线账号页面的 DOM 翻译；这部分已由 Claude 官方原生提供中文。Windows `4.29+` 只重建第三方模式所用前端所在的 `ion-dist.asar`，并就地改写 `app.asar` 补入桌面词库以汉化主进程菜单。Linux 重建第三方前端 `ion-dist.asar`，并在可用时补全 `app.asar` 内的官方中文壳层词表。官方账号的在线界面由 Claude 原生提供中文。
+
+### 新版本 Claude Desktop 的已知缺口
+
+汉化机制在新版本上正常：重建后的 `ion-dist.asar`、`app.asar` 逐条目 SHA-256 校验通过，`claude.exe` 内嵌 ASAR 头哈希已同步，应用可正常启动。缺的是词表内容——Claude 新版本会新增、改写一批文案，仓库词表还没跟上。以原始英文词表为基准实测（安装器 1.4.29）：
+
+| Claude Desktop | 前端有中文 | 前端词表缺失 | 壳层有中文 | 壳层词表缺失 |
+| --- | --- | --- | --- | --- |
+| `7.37095.0` | 45,213 / 47,730（94.7%） | 1,847（3.9%） | 909 / 1,651（55.1%） | 732（44.3%） |
+| `18.35363.2` | 43,465 / 49,811（87.3%） | 5,702（11.5%） | 891 / 1,897（47.0%） | 996（52.5%） |
+
+- “有中文”按 i18n 词表条目统计，不含硬编码文案替换带来的汉化；未收录的条目按设计保留英文，不会出现空白。缺失项里既有可读文案，也有带 `{count}` 等插值的句子和不宜翻译的标识符。
+- 壳层指主进程菜单和权限对话框（如 `Allow` / `Restore` / `Maximize`），缺口比例明显高于前端。
+- 上游只要改动了英文原文，条目 id 就会变化，已有译文会对不上，所以升级后“有中文”的条数可能不升反降。
+- 斜杠菜单的中文说明在 `7.x` / `18.x` 会被跳过：`SlashCommandMenuPopupBody` 改写为 memo 缓存形式，不再有唯一锚点，安装器输出 `WARNING` 后保持原文件不变。
+- 欢迎窗口的标题 `Claude for Windows` 按设计保留英文（产品名），同一窗口的副标题和按钮已汉化。
+- `7.x` 起不再包含 `cowork-svc.exe`，安装器会跳过对应的签名校验补丁。
+
+以上均为词表内容缺口，不是安装器缺陷；补齐词表后覆盖率会随之提升。
 
 ## Star History
 

@@ -32,11 +32,17 @@ jobs:
       - name: Windows PowerShell 7 完整回归
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./tests/Run-WindowsTests.ps1
+        run: |
+          ./tests/Run-WindowsTests.ps1
+          ./tests/Test-BackupRestoreAtomic.ps1
+          ./tests/Test-ProcessStopRace.ps1
       - name: Windows PowerShell 5.1 完整兼容回归
         if: runner.os == 'Windows'
         shell: powershell
-        run: ./tests/Run-WindowsTests.ps1
+        run: |
+          ./tests/Run-WindowsTests.ps1
+          ./tests/Test-BackupRestoreAtomic.ps1
+          ./tests/Test-ProcessStopRace.ps1
       - name: PowerShell 7 跨平台测试
         if: runner.os == 'Linux'
         shell: pwsh

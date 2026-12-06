@@ -366,6 +366,61 @@ def is_structural_js_literal_context(text: str, literal_start: int) -> bool:
     return STRUCTURAL_JS_LITERAL_CONTEXT_RE.search(short_prefix) is not None
 
 
+def is_quoted_property_key(text: str, start: int, end: int) -> bool:
+    """判断带引号的命中是否是用作对象键或 switch 分支的标识。
+
+    这类字符串是查表用的键（例如模型选择器把服务端英文标签映射到消息 id），
+    替换成中文会让按英文键的查找失败、回退显示英文原文，也可能改变分支逻辑。
+    """
+    after = text[end : end + 8]
+    if re.match(r"\s*:", after) is None:
+        return False
+    index = start - 1
+    while index >= 0 and text[index] in " \t\r\n":
+        index -= 1
+    if index < 0:
+        return True
+    if text[index] in "{,":
+        return True
+    prefix = text[max(0, start - 16) : start]
+    return re.search(r"\bcase\s*$", prefix) is not None
+
+
+def is_quoted_lookup_operand(text: str, start: int, end: int) -> bool:
+    """判断带引号的命中是否在查表/比较位置，而不是展示文案。
+
+    形如 ``mapping["Software Engineer"]`` 的中括号取值、``x === "Untitled"``
+    的相等比较，以及 ``case "Theme"`` 的分支标签，都是数据标识；替换后会和
+    英文数据失配，可能让 ``formatMessage(undefined)`` 抛错或让分支失效。
+    """
+    before = text[:start]
+    stripped = before.rstrip(" \t\r\n")
+    if stripped.endswith("["):
+        index = len(stripped) - 2
+        while index >= 0 and stripped[index] in " \t\r\n":
+            index -= 1
+        if index >= 0 and (stripped[index].isalnum() or stripped[index] in "_$])'\"`."):
+            return True
+    tail = re.search(r"(===|!==|==|!=)\s*$", before)
+    if tail is not None:
+        return True
+    return re.search(r"\bcase\s*$", before) is not None
+
+
+_RELEASE_NOTES_ENTRY_RE = re.compile(
+    r'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:'
+)
+
+
+def is_release_notes_bundle(text: str) -> bool:
+    """判断 chunk 是否内嵌「更新日志」条目数据。
+
+    条目正文是发布说明原文，不是界面文案；静态替换会在正文里逐词命中
+    界面词表，产生中英混排的日志条目。界面标题仍由 i18n 词表提供译文。
+    """
+    return len(_RELEASE_NOTES_ENTRY_RE.findall(text)) >= 2
+
+
 def replace_frontend_hardcoded_text(
     text: str,
     source: str,
@@ -375,28 +430,147 @@ def replace_frontend_hardcoded_text(
     if STRUCTURAL_JS_IDENTIFIER_RE.fullmatch(source) or source in STRUCTURAL_JS_LITERAL_REPLACEMENTS:
         return text, 0
 
-    if not is_plain_ui_text_replacement(source):
-        count = text.count(source)
-        if count:
-            text = text.replace(source, target)
-        return text, count
-
-    if pattern is None:
-        pattern = re.compile(r'(?P<quote>["\'`])' + re.escape(source) + r"(?P=quote)")
+    quoted = re.fullmatch(r"""(["'])([^"'\n]+)\1""", source)
     replacement_count = 0
 
-    def replace_match(match: re.Match[str]) -> str:
+    def guarded_replace(match: re.Match[str], replacement: str) -> str:
         nonlocal replacement_count
         if is_structural_js_literal_context(text, match.start()):
             return match.group(0)
+        if is_quoted_property_key(text, match.start(), match.end()):
+            return match.group(0)
+        if is_quoted_lookup_operand(text, match.start(), match.end()):
+            return match.group(0)
+        if _is_translated_default_message(text, match.start(), match.end()):
+            return match.group(0)
+        if _is_translated_default_message_content(text, match.start(), match.end()):
+            return match.group(0)
         replacement_count += 1
+        return replacement
+
+    if quoted is not None and quoted.group(2).strip():
+        # 词表里带引号的条目用于精确匹配同引号的字面量（如 "Appearance"）；
+        # 逐处命中同样要避开对象键和已有译文的 defaultMessage。
+        quote, inner = quoted.group(1), quoted.group(2)
+        if len(target) >= 2 and target[0] == target[-1] and target[0] in "\"'`":
+            target_inner = target[1:-1]
+        else:
+            target_inner = target
+        literal_pattern = re.compile(re.escape(quote) + re.escape(inner) + re.escape(quote))
+        return (
+            literal_pattern.sub(
+                lambda match: guarded_replace(match, f"{quote}{target_inner}{quote}"),
+                text,
+            ),
+            replacement_count,
+        )
+
+    default_message = re.fullmatch(
+        r'defaultMessage:"((?:[^"\\]|\\.)*)"(?:,id:"([^"]+)")?', source
+    )
+    if default_message is not None:
+        source_id = default_message.group(2)
+        if source_id is not None:
+            if source_id in _WORKER_TRANSLATED_MESSAGE_IDS:
+                return text, 0
+            count = text.count(source)
+            if count:
+                text = text.replace(source, target)
+            return text, count
+        compound_pattern = re.compile(re.escape(source))
+        compound_count = 0
+
+        def replace_compound(match: re.Match[str]) -> str:
+            nonlocal compound_count
+            after = text[match.end() : match.end() + 96]
+            id_match = re.match(r'\s*,\s*id:"([^"]+)"', after)
+            if id_match and id_match.group(1) in _WORKER_TRANSLATED_MESSAGE_IDS:
+                return match.group(0)
+            compound_count += 1
+            return target
+
+        return compound_pattern.sub(replace_compound, text), compound_count
+
+    if not is_plain_ui_text_replacement(source):
+        if source not in text:
+            return text, 0
+        literal_pattern = re.compile(re.escape(source))
+        literal_count = 0
+
+        def replace_literal(match: re.Match[str]) -> str:
+            nonlocal literal_count
+            if _is_translated_default_message_content(text, match.start(), match.end()):
+                return match.group(0)
+            literal_count += 1
+            return target
+
+        return literal_pattern.sub(replace_literal, text), literal_count
+
+    if pattern is None:
+        pattern = re.compile(r'(?P<quote>["\'`])' + re.escape(source) + r"(?P=quote)")
+
+    def replace_match(match: re.Match[str]) -> str:
         quote = match.group("quote")
-        return f"{quote}{target}{quote}"
+        return guarded_replace(match, f"{quote}{target}{quote}")
 
     return pattern.sub(replace_match, text), replacement_count
 
 
+def _is_translated_default_message(text: str, start: int, end: int) -> bool:
+    """跳过已有 i18n 译文的 defaultMessage，让运行时切换语言仍能还原英文。"""
+    if not _WORKER_TRANSLATED_MESSAGE_IDS:
+        return False
+    before = text[max(0, start - 24) : start]
+    if re.search(r"defaultMessage:\s*$", before) is None:
+        return False
+    after = text[end : end + 96]
+    id_match = re.match(r'\s*,\s*id:"([^"]+)"', after)
+    return bool(id_match and id_match.group(1) in _WORKER_TRANSLATED_MESSAGE_IDS)
+
+
+def _default_message_id_at(text: str, position: int) -> str | None:
+    """返回 *position* 所在 defaultMessage 字面量的消息 id（含长文中间片段）。"""
+    marker = 'defaultMessage:"'
+    index = text.rfind(marker, max(0, position - 200_000), position + 1)
+    if index < 0:
+        return None
+    content_start = index + len(marker)
+    if position < content_start:
+        return None
+    cursor = content_start
+    while cursor < position:
+        if text[cursor] == "\\":
+            cursor += 2
+            continue
+        if text[cursor] == '"':
+            return None
+        cursor += 1
+    cursor = position
+    while cursor < len(text):
+        char = text[cursor]
+        if char == "\\":
+            cursor += 2
+            continue
+        if char == '"':
+            break
+        cursor += 1
+    if cursor >= len(text):
+        return None
+    after = text[cursor + 1 : cursor + 100]
+    id_match = re.match(r'\s*,\s*id:"([^"]+)"', after)
+    return id_match.group(1) if id_match else None
+
+
+def _is_translated_default_message_content(text: str, start: int, end: int) -> bool:
+    """长文档等按内容直接替换时，判断命中是否落在已有译文的 defaultMessage 内。"""
+    if not _WORKER_TRANSLATED_MESSAGE_IDS:
+        return False
+    message_id = _default_message_id_at(text, start)
+    return message_id is not None and message_id in _WORKER_TRANSLATED_MESSAGE_IDS
+
+
 _WORKER_RULES: list[tuple[str, str, "re.Pattern[str] | None"]] = []
+_WORKER_TRANSLATED_MESSAGE_IDS: set[str] = set()
 
 
 def _prepare_hardcoded_rules(
@@ -418,14 +592,21 @@ def _prepare_hardcoded_rules(
     ]
 
 
-def _init_patch_worker(replacement_items: list[tuple[str, str]]) -> None:
-    global _WORKER_RULES
+def _init_patch_worker(
+    replacement_items: list[tuple[str, str]],
+    translated_message_ids: set[str] | None = None,
+) -> None:
+    global _WORKER_RULES, _WORKER_TRANSLATED_MESSAGE_IDS
     _WORKER_RULES = _prepare_hardcoded_rules(replacement_items)
+    _WORKER_TRANSLATED_MESSAGE_IDS = translated_message_ids or set()
 
 
 def _patch_frontend_file(path_str: str) -> tuple[bool, int]:
     path = Path(path_str)
     text = path.read_text(encoding="utf-8")
+    # 更新日志条目正文保持原文，避免逐词替换成中英混排。
+    if is_release_notes_bundle(text):
+        return False, 0
     # 任何替换（引号包裹或直接替换）都要求原文至少出现一次，粗筛可跳过绝大多数无命中文件。
     if not any(source in text for source, _, _ in _WORKER_RULES):
         return False, 0
@@ -456,6 +637,24 @@ def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
         key=lambda item: len(item[0]),
         reverse=True,
     )
+    frontend_catalog = load_json(get_language_config(lang_code)["frontend_translation"])
+    translated_message_ids = {
+        key
+        for key, value in frontend_catalog.items()
+        if isinstance(value, str) and value.strip()
+    }
+    # dynamic / statsig 词表与前端主词表分开合并；其中的消息同样由 react-intl
+    # 按语言包提供译文，不需要静态替换。
+    resource_code = resource_language_code(lang_code)
+    for catalog_name in ("dynamic", "statsig"):
+        catalog_path = RESOURCES / f"{catalog_name}-{resource_code}.json"
+        if catalog_path.exists():
+            catalog = load_json(catalog_path)
+            translated_message_ids.update(
+                key
+                for key, value in catalog.items()
+                if isinstance(value, str) and value.strip()
+            )
     js_files = sorted(assets_dir.glob("*.js"))
     total_files = len(js_files)
 
@@ -489,7 +688,7 @@ def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
             pool = ProcessPoolExecutor(
                 max_workers=workers,
                 initializer=_init_patch_worker,
-                initargs=(replacement_items,),
+                initargs=(replacement_items, translated_message_ids),
             )
             results = pool.map(_patch_frontend_file, (str(p) for p in by_size), chunksize=1)
         except Exception as exc:
@@ -508,7 +707,7 @@ def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
         finally:
             pool.shutdown()
     else:
-        _init_patch_worker(replacement_items)
+        _init_patch_worker(replacement_items, translated_message_ids)
         for index, path in enumerate(js_files, start=1):
             file_patched, count = _patch_frontend_file(str(path))
             patched_files += int(file_patched)

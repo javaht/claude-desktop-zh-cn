@@ -228,6 +228,296 @@ def verify_work_dir(work: Path, target_code: str) -> int:
     return hits
 
 
+
+_HAN_RE = re.compile(r"[\u3400-\u9fff]")
+_REVERSE_SCRIPT = r"""
+;(function(){
+if(typeof document==="undefined"||!document.documentElement)return;
+var g=globalThis;
+if(g.__claudeZhReverseLocaleLayer)return;
+g.__claudeZhReverseLocaleLayer=1;
+var M=__CLAUDE_ZH_REVERSE_MAP__;
+var A=["title","aria-label","placeholder","alt"];
+var started=false,reloading=false;
+function isZh(){return /^zh/i.test(document.documentElement.lang||"")}
+function skip(el){
+  if(!el)return false;
+  if(el.isContentEditable)return true;
+  if(!el.closest)return false;
+  return !!el.closest('textarea,input,script,style,noscript,[data-testid*="message"],[data-testid*="conversation"]');
+}
+function one(n){
+  if(!n||!n.nodeValue)return;
+  var s=n.nodeValue,t=s.trim();
+  if(!t)return;
+  var e=M[t];
+  if(e===undefined||e===t)return;
+  var i=s.indexOf(t);
+  if(i<0)return;
+  n.nodeValue=s.slice(0,i)+e+s.slice(i+t.length);
+}
+function walk(root){
+  if(!started||isZh()||!root)return;
+  if(root.nodeType===3){one(root);return}
+  if(root.nodeType!==1||skip(root))return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
+  while((n=w.nextNode())){if(!skip(n.parentElement))one(n)}
+  var es=root.querySelectorAll("*");
+  for(var i=0;i<es.length;i++){
+    var el=es[i];if(skip(el))continue;
+    for(var j=0;j<A.length;j++){
+      var v=el.getAttribute(A[j]);if(!v)continue;
+      var t=v.trim(),e=M[t];
+      if(e===undefined)continue;
+      var k=v.indexOf(t);
+      el.setAttribute(A[j],v.slice(0,k)+e+v.slice(k+t.length));
+    }
+  }
+}
+function start(){
+  if(started||isZh())return;
+  started=true;
+  walk(document.body||document.documentElement);
+}
+function onLang(){
+  if(isZh()){if(started&&!reloading){reloading=true;location.reload()}}
+  else start();
+}
+new MutationObserver(onLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+new MutationObserver(function(ms){
+  if(!started||isZh())return;
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData"){if(!skip(m.target.parentElement))one(m.target)}
+    else{for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)walk(n)}}
+  }
+}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
+function fallback(){setTimeout(function(){if(!isZh())start()},2500)}
+if(api&&api.getInitialLocale){
+  try{api.getInitialLocale().then(function(r){
+    var l=r&&(r.locale||r.language);
+    if(l&&!/^zh/i.test(String(l)))start();
+    else if(!l)fallback();
+  },fallback)}catch(e){fallback()}
+}else fallback();
+})();
+"""
+
+
+def _decode_js_text(value: str) -> str:
+    out: list[str] = []
+    i = 0
+    while i < len(value):
+        char = value[i]
+        if char != "\\":
+            out.append(char)
+            i += 1
+            continue
+        if i + 1 >= len(value):
+            break
+        escape = value[i + 1]
+        if escape == "n":
+            out.append("\n")
+            i += 2
+        elif escape == "r":
+            out.append("\r")
+            i += 2
+        elif escape == "t":
+            out.append("\t")
+            i += 2
+        elif escape == "u" and i + 5 < len(value):
+            try:
+                out.append(chr(int(value[i + 2 : i + 6], 16)))
+                i += 6
+            except ValueError:
+                out.append(escape)
+                i += 2
+        elif escape in '"\'`\\':
+            out.append(escape)
+            i += 2
+        else:
+            out.append(escape)
+            i += 2
+    return "".join(out)
+
+
+def _visible_text_segments(text: str) -> list[str]:
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    parts = re.split(r"(\*\*|`|\n)", text)
+    return [part.strip() for part in parts if part and part not in ("**", "`", "\n") and part.strip()]
+
+
+def _normalized_english(value: str) -> str:
+    return (
+        value.replace("’", "'")
+        .replace("‘", "'")
+        .replace("“", '"')
+        .replace("”", '"')
+        .replace("…", "...")
+    )
+
+
+def _reverse_map_for(lang_code: str) -> dict[str, str]:
+    mapping: dict[str, str | None] = {}
+
+    def add(visible: str, source: str) -> None:
+        visible = visible.strip()
+        source = source.strip()
+        if not visible or not source or visible == source:
+            return
+        if visible in mapping and mapping[visible] is not None:
+            if _normalized_english(mapping[visible] or "") != _normalized_english(source):
+                mapping[visible] = None
+            return
+        mapping[visible] = source
+
+    for source, target in patcher.load_frontend_hardcoded_replacements(lang_code):
+        if not isinstance(target, str) or not _HAN_RE.search(target):
+            continue
+        if patcher.is_plain_ui_text_replacement(source):
+            visible = _decode_js_text(target).strip()
+            if visible and "\n" not in visible and len(visible) <= 300:
+                add(visible, source)
+                stripped = re.sub(r"\*\*|`", "", visible)
+                if stripped != visible:
+                    add(stripped, re.sub(r"\*\*|`", "", source))
+            continue
+        # 设置页长文：按 Markdown/换行拆成与 DOM 文本节点大致对应的片段。
+        if not any(marker in source for marker in ("\\n", "\\`", "**", "](")):
+            continue
+        decoded_source = _decode_js_text(source)
+        decoded_target = _decode_js_text(target)
+        source_segments = _visible_text_segments(decoded_source)
+        target_segments = _visible_text_segments(decoded_target)
+        if len(source_segments) != len(target_segments):
+            continue
+        for visible, original in zip(target_segments, source_segments):
+            if (
+                len(visible) >= 6
+                and _HAN_RE.search(visible)
+                and "{" not in visible
+                and "}" not in visible
+                and len(visible) <= 300
+            ):
+                add(visible, original)
+    return {key: value for key, value in mapping.items() if value is not None}
+
+_DYNAMIC_SCRIPT = r"""
+;(function(){
+if(typeof document==="undefined"||!document.documentElement)return;
+var g=globalThis;
+if(g.__claudeZhDynamicLayer)return;
+g.__claudeZhDynamicLayer=1;
+var L=__CLAUDE_ZH_WINDOW_LABEL__;
+var EN=/(\d+(?:\.\d+)?\s*[KMG])\s+context window/i;
+var ZH=/(\d+(?:\.\d+)?\s*[KMG])\s+(?:上下文窗口|上下文視窗)/;
+var initialZh=null;
+function isZh(){
+  var l=document.documentElement.lang;
+  if(l)return /^zh/i.test(l);
+  return initialZh===true;
+}
+function skip(el){
+  if(!el)return false;
+  if(el.isContentEditable)return true;
+  if(!el.closest)return false;
+  return !!el.closest('textarea,input,script,style,noscript,pre,code,[data-testid*="message"],[data-testid*="conversation"]');
+}
+function one(n){
+  if(!n||n.nodeType!==3||!n.nodeValue)return;
+  var s=n.nodeValue,t=s.trim();
+  if(!t)return;
+  var r;
+  if(isZh()){
+    if(t.toLowerCase().indexOf("context window")<0||!EN.test(t))return;
+    r=t.replace(EN,"$1 "+L);
+  }else{
+    if(t.indexOf("上下文窗口")<0&&t.indexOf("上下文視窗")<0)return;
+    if(!ZH.test(t))return;
+    r=t.replace(ZH,"$1 context window");
+  }
+  if(r===t)return;
+  var i=s.indexOf(t);
+  if(i>=0)n.nodeValue=s.slice(0,i)+r+s.slice(i+t.length);
+}
+function walk(root){
+  if(!root)return;
+  if(root.nodeType===3){if(!skip(root.parentElement))one(root);return}
+  if(root.nodeType!==1||skip(root))return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
+  while((n=w.nextNode())){if(!skip(n.parentElement))one(n)}
+}
+function rescan(){walk(document.body||document.documentElement)}
+new MutationObserver(function(ms){
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData"){if(!skip(m.target.parentElement))one(m.target)}
+    else{for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)walk(n)}}
+  }
+}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+new MutationObserver(rescan).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
+function boot(){rescan()}
+if(api&&api.getInitialLocale){
+  try{api.getInitialLocale().then(function(r){
+    var l=r&&(r.locale||r.language);
+    if(l)initialZh=/^zh/i.test(String(l));
+    boot();
+  },boot)}catch(e){boot()}
+}else boot();
+})();
+"""
+
+_WINDOW_LABELS = {
+    "zh-CN": "上下文窗口",
+    "zh-TW": "上下文視窗",
+    "zh-HK": "上下文視窗",
+}
+
+
+def install_dynamic_ui_layer(work: Path, lang_code: str) -> None:
+    """中文界面下补译服务端下发的动态文案（如 “500K context window”）。"""
+    label = _WINDOW_LABELS.get(lang_code)
+    if label is None:
+        return
+    assets = work / "assets" / "v1"
+    candidates = sorted(assets.glob("shared-0-*.js"))
+    if not candidates:
+        return
+    path = candidates[0]
+    text = path.read_text(encoding="utf-8")
+    if "g.__claudeZhDynamicLayer=1" in text:
+        return
+    payload = _DYNAMIC_SCRIPT.replace(
+        "__CLAUDE_ZH_WINDOW_LABEL__",
+        json.dumps(label, ensure_ascii=False),
+    )
+    path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
+    log(f"已注入动态文案补译层: {path.name}（context window → {label}）")
+
+
+def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
+    """英文界面下把静态汉化过的 DOM 文本还原为英文，避免切语言后残留中文。"""
+    assets = work / "assets" / "v1"
+    candidates = sorted(assets.glob("shared-0-*.js"))
+    if not candidates:
+        log("未找到 shared-0 chunk，跳过英文界面反向还原层。")
+        return
+    mapping = _reverse_map_for(lang_code)
+    if not mapping:
+        return
+    path = candidates[0]
+    text = path.read_text(encoding="utf-8")
+    if "g.__claudeZhReverseLocaleLayer=1" in text:
+        return
+    encoded = json.dumps(mapping, ensure_ascii=False, separators=(",", ":"))
+    encoded = encoded.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    payload = _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded)
+    path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
+    log(f"已注入英文界面反向还原层: {path.name}（{len(mapping)} 条）")
+
+
 def patch(resources: Path, lang: str, output: Path | None = None) -> None:
     target_code = TARGET_CODES[lang]
     # 词表来源必须是用户选择的变体：zh-TW 与 zh-HK 都输出 zh-Hant，但两者词表
@@ -292,6 +582,8 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
         merged_frontend = patcher.load_json(work / "i18n" / f"{target_code}.json")
         install_overrides(work, target_code, merged_frontend)
         patcher.patch_hardcoded_frontend_strings(fake_app, source_code)
+        install_reverse_locale_layer(work, source_code)
+        install_dynamic_ui_layer(work, source_code)
 
         hits = verify_work_dir(work, target_code)
         log(f"语言白名单已注册 {target_code}（{hits} 处）")

@@ -512,10 +512,6 @@
     "组织插件"
   ],
   [
-    "Organization UUID",
-    "组织 UUID"
-  ],
-  [
     "Org-pushed MCP servers: remote (HTTP/SSE) or local (stdio command). May embed bearer tokens.",
     "组织推送的 MCP 服务器：远程（HTTP/SSE）或本地（stdio 命令）。可能嵌入 Bearer 令牌。"
   ],
@@ -752,10 +748,6 @@
     "已归档"
   ],
   [
-    "Untitled",
-    "未命名"
-  ],
-  [
     "Search chats...",
     "搜索聊天..."
   ],
@@ -916,48 +908,8 @@
     "created:\"已创建\""
   ],
   [
-    "defaultMessage:\"Active\",id:\"3a5wL8wo40\"",
-    "defaultMessage:\"活跃\",id:\"3a5wL8wo40\""
-  ],
-  [
-    "defaultMessage:\"All\",id:\"zQvVDJ+j59\"",
-    "defaultMessage:\"全部\",id:\"zQvVDJ+j59\""
-  ],
-  [
-    "defaultMessage:\"Archived\",id:\"0HT+IbyW6O\"",
-    "defaultMessage:\"已归档\",id:\"0HT+IbyW6O\""
-  ],
-  [
-    "defaultMessage:\"Cloud\",id:\"fiPvwYljok\"",
-    "defaultMessage:\"云端\",id:\"fiPvwYljok\""
-  ],
-  [
-    "defaultMessage:\"Environment\",id:\"K7kuIZkkhY\"",
-    "defaultMessage:\"环境\",id:\"K7kuIZkkhY\""
-  ],
-  [
     "defaultMessage:\"Local\",id:\"W4SaxYXWRk\"",
     "defaultMessage:\"本地\",id:\"W4SaxYXWRk\""
-  ],
-  [
-    "defaultMessage:\"Paused\",id:\"C2iTEHtK//\"",
-    "defaultMessage:\"已暂停\",id:\"C2iTEHtK//\""
-  ],
-  [
-    "defaultMessage:\"Remote Control\",id:\"4mv6Z9Tv+V\"",
-    "defaultMessage:\"远程控制\",id:\"4mv6Z9Tv+V\""
-  ],
-  [
-    "defaultMessage:\"Status\",id:\"tzMNF3jWoU\"",
-    "defaultMessage:\"状态\",id:\"tzMNF3jWoU\""
-  ],
-  [
-    "defaultMessage:\"Tasks\",id:\"Ajmo+3Cu3b\"",
-    "defaultMessage:\"任务\",id:\"Ajmo+3Cu3b\""
-  ],
-  [
-    "defaultMessage:\"Untitled task\",id:\"RuyWs2JrH9\"",
-    "defaultMessage:\"未命名任务\",id:\"RuyWs2JrH9\""
   ],
   [
     "e.title??\"Local task\"",
@@ -1248,10 +1200,6 @@
     "const ya=\"计划任务\""
   ],
   [
-    "defaultMessage:\"Scheduled\",id:\"cXAlMRerxW\"",
-    "defaultMessage:\"计划任务\",id:\"cXAlMRerxW\""
-  ],
-  [
     "label:\"Customize\"",
     "label:\"自定义\""
   ],
@@ -1356,18 +1304,6 @@
     "Claude 会无参数执行该可执行文件，并读取 **stdout**（去除首尾空白）。退出码必须为 `0`；**stderr** 上的任何输出都会被记录但会被忽略。**Stdout 只能包含以下格式之一**（不要有横幅、提示或日志行）。\\n\\n**输出格式**为：\\n- 一个裸 token（API 密钥 / bearer token），或\\n- 一个 JSON 对象 `{\"token\": \"...\", \"headers\": {\"Name\": \"Value\", ...}}`，用于需要按请求设置请求头的场景（会覆盖**自定义推理请求头**，冲突时辅助脚本优先）\\n\\n结果会按下面的 TTL 缓存。TTL 过期后会透明地重新调用辅助脚本（不会提示用户，也无需重启）。\\n\\n**典型用途：** 从钥匙串、1Password CLI 或内部密钥代理拉取凭据的 shell 脚本。示例：\\n\\n`security find-generic-password -s anthropic-api -w`\\n\\n设置此字段后，静态凭据字段（API 密钥、bearer token）会被忽略。辅助脚本始终优先。"
   ],
   [
-    "defaultMessage:\"Allowed surfaces\",id:\"XhBz9JhRHE\"",
-    "defaultMessage:\"功能界面\",id:\"XhBz9JhRHE\""
-  ],
-  [
-    "defaultMessage:\"General restrictions\",id:\"fHh9zisMLR\"",
-    "defaultMessage:\"通用限制\",id:\"fHh9zisMLR\""
-  ],
-  [
-    "defaultMessage:\"These apply regardless of which surfaces are enabled.\",id:\"kTD7aU+1xd\"",
-    "defaultMessage:\"无论启用哪些功能界面，这些限制都会生效。\",id:\"kTD7aU+1xd\""
-  ],
-  [
     "defaultMessage:\"Enable the Cowork tab. Claude works on longer tasks like research, analysis, and documents.\",id:\"eMWhsJ8TiO\"",
     "defaultMessage:\"启用 Cowork 标签页。Claude 会处理较长任务，例如研究、分析和文档。\",id:\"eMWhsJ8TiO\""
   ],
@@ -1422,10 +1358,6 @@
   [
     "defaultMessage:\"Apply locally\"",
     "defaultMessage:\"应用到本地\""
-  ],
-  [
-    "defaultMessage:\"Export\",id:\"SVwJTM5AmL\"",
-    "defaultMessage:\"导出\",id:\"SVwJTM5AmL\""
   ],
   [
     "defaultMessage:\"Relaunch Claude?\"",
@@ -1582,10 +1514,6 @@
   [
     "Archive 1 task? You can find it in the Archived tab.",
     "要归档 1 个任务吗？你可以在“已归档”标签页中找到它。"
-  ],
-  [
-    "defaultMessage:\"All environments\",id:\"SBWkijOQlK\"",
-    "defaultMessage:\"所有环境\",id:\"SBWkijOQlK\""
   ],
   [
     "message:F?`Archive ${j.items.length} ${1===j.items.length?y.noun:y.nouns}? You can find ${1===j.items.length?\"it\":\"them\"} in the Archived tab.`",
@@ -1866,10 +1794,6 @@
   [
     "Advanced file analysis",
     "高级文件分析"
-  ],
-  [
-    "Beta",
-    "测试版"
   ],
   [
     "Allow Claude to run code in a local sandbox to analyze attached files it can't read natively — like Excel and PowerPoint — and perform inline data analysis. The sandbox can only read files attached to the conversation and has no network access. Off by default.",
@@ -2160,34 +2084,6 @@
     "100 万上下文窗口"
   ],
   [
-    "defaultMessage:\"Low\",id:\"Xft0R8xbIB\"",
-    "defaultMessage:\"低\",id:\"Xft0R8xbIB\""
-  ],
-  [
-    "defaultMessage:\"Medium\",id:\"U0mtsR78v2\"",
-    "defaultMessage:\"中\",id:\"U0mtsR78v2\""
-  ],
-  [
-    "defaultMessage:\"High\",id:\"vv9L/MN3/H\"",
-    "defaultMessage:\"高\",id:\"vv9L/MN3/H\""
-  ],
-  [
-    "defaultMessage:\"Extra\",id:\"HoZQmASaw3\"",
-    "defaultMessage:\"极高\",id:\"HoZQmASaw3\""
-  ],
-  [
-    "defaultMessage:\"Max\",id:\"Zk4EtKw26K\"",
-    "defaultMessage:\"最高\",id:\"Zk4EtKw26K\""
-  ],
-  [
-    "defaultMessage:\"Thinking\",id:\"DvRKnnUSOG\"",
-    "defaultMessage:\"思考\",id:\"DvRKnnUSOG\""
-  ],
-  [
-    "defaultMessage:\"Extended\",id:\"4RgMF5iUDm\"",
-    "defaultMessage:\"扩展\",id:\"4RgMF5iUDm\""
-  ],
-  [
     "defaultMessage:\"Off\",id:\"PLBs+fqK6A\"",
     "defaultMessage:\"关闭\",id:\"PLBs+fqK6A\""
   ],
@@ -2426,10 +2322,6 @@
   [
     "Chinese (Mandarin)",
     "中文（普通话）"
-  ],
-  [
-    "Theme",
-    "主题"
   ],
   [
     "Chat font",
@@ -2904,10 +2796,6 @@
     "土耳其语"
   ],
   [
-    "Arabic",
-    "阿拉伯语"
-  ],
-  [
     "Dutch",
     "荷兰语"
   ],
@@ -2934,10 +2822,6 @@
   [
     "Vietnamese",
     "越南语"
-  ],
-  [
-    "Thai",
-    "泰语"
   ],
   [
     "Indonesian",
@@ -4288,10 +4172,6 @@
     "此组织可用的额度。如需转移，请在理由中注明目标组织，你的客户经理会完成转移。"
   ],
   [
-    "Current limit comes from",
-    "当前限额来自"
-  ],
-  [
     "New limit comes from",
     "新限额来自"
   ],
@@ -4338,10 +4218,6 @@
   [
     "Delete block",
     "删除块"
-  ],
-  [
-    "Delete marketplace",
-    "删除市场"
   ],
   [
     "Delivery failed — try again.",
@@ -4476,10 +4352,6 @@
     "面试进度"
   ],
   [
-    "Invite domain",
-    "邀请域名"
-  ],
-  [
     "Learn more about Anthropic",
     "进一步了解 Anthropic"
   ],
@@ -4608,10 +4480,6 @@
     "插件链接"
   ],
   [
-    "Plugins deleted with it",
-    "随之删除的插件"
-  ],
-  [
     "Press 1-4 to apply",
     "按 1-4 应用"
   ],
@@ -4710,10 +4578,6 @@
   [
     "Requested seat",
     "申请的席位"
-  ],
-  [
-    "Requester domain",
-    "申请人域名"
   ],
   [
     "Requester email",
@@ -6266,10 +6130,6 @@
   [
     "Claude for financial services overview",
     "Claude 金融服务版概览"
-  ],
-  [
-    "Claude for legal",
-    "Claude 法律版"
   ],
   [
     "Claude for science",
@@ -14000,10 +13860,6 @@
     "社会学与人类学"
   ],
   [
-    "Software Engineer",
-    "软件工程师"
-  ],
-  [
     "Sponsored or promoted content",
     "赞助或推广内容"
   ],
@@ -14830,10 +14686,6 @@
   [
     "Workforce Identity IdP (OIDC)",
     "Workforce Identity 身份提供商（OIDC）"
-  ],
-  [
-    "Claude for Financial Services",
-    "Claude 金融服务业版"
   ],
   [
     "An unexpected error occurred.",
@@ -15742,14 +15594,6 @@
   [
     "From partners",
     "来自合作伙伴"
-  ],
-  [
-    "Claude for Legal",
-    "Claude 法律版"
-  ],
-  [
-    "Claude for Life Sciences",
-    "Claude 生命科学版"
   ],
   [
     "GitHub repo",
@@ -16956,11 +16800,771 @@
     "输入身份提供程序的发现 URL，省略 `/.well-known/openid-configuration`。如果发现文档中的 `issuer` 值以斜杠结尾，此处也要保留末尾斜杠。"
   ],
   [
-    "id:\"TcONUV0eiZ\"}),default:\"error\",category:\"telemetry\",group:q,order:14,",
-    "id:\"TcONUV0eiZ\"}),default:\"error\",optionLabels:{off:h({defaultMessage:\"Off\",id:\"OvzONl52rs\"}),error:h({defaultMessage:\"Error\",id:\"0h/2FwRZQr\"}),warn:h({defaultMessage:\"Warning\",id:\"3SVI5pV99B\"}),info:h({defaultMessage:\"Info\",id:\"we4LbyR209\"}),debug:h({defaultMessage:\"Debug\",id:\"z3UjXRZwzQ\"})},category:\"telemetry\",group:q,order:14,"
-  ],
-  [
     "p(Lt,{...t,values:v,onChange:y,locked:g,options:Fe(o,c),wildcard:X(o.node)},`${h}:${f}`)),S=J2($,30,t,r)",
     "p(Lt,{...t,values:v,onChange:y,locked:g,options:Fe(o,c),wildcard:X(o.node),...o.id===\"otlpContentCapture\"&&(()=>{const labels=new Map([[\"userPrompts\",\"用户提示词\"],[\"assistantResponses\",\"Claude 的回复\"],[\"toolDetails\",\"工具调用详情\"],[\"toolContent\",\"工具输出内容\"],[\"rawApiBodies\",\"原始 API 请求体和响应体\"]]);const label=value=>labels.get(value)??value;return{renderChip:label,renderOption:label}})()},`${h}:${f}`)),S=J2($,30,t,r)"
+  ],
+  [
+    "\"Write a message\\u2026\"",
+    "\"输入消息...\""
+  ],
+  [
+    "Write a message\\u2026",
+    "输入消息..."
+  ],
+  [
+    "Add and manage MCP servers that you\\u2019re working on.",
+    "添加并管理你正在使用的 MCP 服务器。"
+  ],
+  [
+    "Search scheduled tasks\\u2026",
+    "搜索计划任务…"
+  ],
+  [
+    "Anthropic\\u2019s guidelines",
+    "Anthropic 准则"
+  ],
+  [
+    "Font for the whole interface \\u2014 menus, sidebars, and panels.",
+    "整个界面的字体 —— 包括菜单、侧边栏和面板。"
+  ],
+  [
+    "Start or stop dictation in the chat you\\u2019re typing in.",
+    "在当前正在输入的聊天中开始或停止听写。"
+  ],
+  [
+    "Chats compact less since tools aren\\u2019t pre-loaded.",
+    "由于未预加载工具，聊天压缩得较少。"
+  ],
+  [
+    "New group\\u2026",
+    "新建分组…"
+  ],
+  [
+    "Connectors let Claude work with your team\\u2019s tools and data.",
+    "连接器可让 Claude 与你的团队的工具和数据协同工作。"
+  ],
+  [
+    "Import isn\\u2019t enabled for this deployment. Contact your organization\\u2019s administrator to turn it on.",
+    "当前部署未启用导入功能。请联系你的组织管理员将其开启。"
+  ],
+  [
+    "Edit sidebar\\u2026",
+    "编辑侧边栏…"
+  ],
+  [
+    "Skip Claude Code\\u2019s WebFetch domain lookup against api.anthropic.com in Code sessions. Off by default; turn on when that host is blocked.",
+    "在 Code 会话中跳过 Claude Code 对 api.anthropic.com 的 WebFetch 域名查询。默认关闭；当该主机被阻断时开启。"
+  ],
+  [
+    "Bounce the Dock icon when Claude needs your attention and the app isn\\u2019t focused.",
+    "当 Claude 需要关注且应用不在前台时，弹跳 Dock 图标。"
+  ],
+  [
+    "Send the app\\u2019s and the agent\\u2019s traffic through this HTTP proxy instead of the operating system\\u2019s proxy settings.",
+    "让应用和智能体的流量经过此 HTTP 代理，而非操作系统的代理设置。"
+  ],
+  [
+    "Copy this computer\\u2019s earlier third-party sessions into the app once, in the background. Independent of ",
+    "在后台一次性将这台电脑上较早的第三方会话复制进应用。独立于 "
+  ],
+  [
+    "Stop Claude Desktop from fetching updates entirely (no time limit). You\\u2019ll need to push new versions yourself.",
+    "完全阻止 Claude Desktop 获取更新（不设时限）。你需要自行推送新版本。"
+  ],
+  [
+    "Minutes between the running app\\u2019s checks for a changed managed configuration. Blank = 10 minutes.",
+    "运行中的应用检查托管配置是否变更的间隔分钟数。留空 = 10 分钟。"
+  ],
+  [
+    "Couldn\\u2019t load this page. Go back to the artifact and try again.",
+    "无法加载此页面。请返回 Artifact 后重试。"
+  ],
+  [
+    "Returning to the artifact\\u2026",
+    "正在返回 Artifact…"
+  ],
+  [
+    "Delivery failed \\u2014 try again.",
+    "发送失败——请重试。"
+  ],
+  [
+    "Fetching the session\\u2019s pending plan\\u2026",
+    "正在获取会话的待审阅计划…"
+  ],
+  [
+    "The plan changed in the session since this was shown \\u2014 nothing was sent. Reopen to fetch the current plan.",
+    "显示此内容后会话中的计划已更改——未发送任何内容。请重新打开以获取当前计划。"
+  ],
+  [
+    "Plan too large to show in full \\u2014 open the session to read the rest. Approval is disabled for truncated plans.",
+    "计划太大，无法完整显示——请打开会话阅读其余部分。截断的计划无法批准。"
+  ],
+  [
+    "Find it under Setup \\u2192 My Domain.",
+    "在“设置 → 我的域”下查找。"
+  ],
+  [
+    "Steer the session\\u2026",
+    "引导会话…"
+  ],
+  [
+    "Tell us more\\u2026",
+    "告诉我们更多…"
+  ],
+  [
+    "The local folder Claude starts in for this project\\u2019s work, without asking you. Claude may run commands in that folder without asking.",
+    "Claude 在此项目工作时默认启动的本地文件夹，不会询问你。Claude 可能会在该文件夹中直接运行命令而不询问。"
+  ],
+  [
+    "This will remove Claude\\u2019s access. You can reconnect at any time.",
+    "这将移除 Claude 的访问权限。你可以随时重新连接。"
+  ],
+  [
+    "Today\\u2019s brief",
+    "今日简报"
+  ],
+  [
+    "Verify it\\u2019s you",
+    "验证是你本人"
+  ],
+  [
+    "Your account executive will review this addition before it\\u2019s provisioned.",
+    "你的客户经理会在配置前审核此次添加。"
+  ],
+  [
+    "You\\u2019re signed in to Claude with a different account than this artifact tab. Switch accounts in Claude, then try again from the artifact.",
+    "你在 Claude 中登录的账户与此 Artifact 标签页不同。请在 Claude 中切换账户，然后从 Artifact 中重试。"
+  ],
+  [
+    "A single .md file, or a .zip or .skill file that contains only SKILL.md, replaces just SKILL.md, and the skill\\u2019s other files stay. Any other file replaces the whole skill, and files it doesn\\u2019t contain are removed.",
+    "单个 .md 文件，或仅包含 SKILL.md 的 .zip 或 .skill 文件，只会替换 SKILL.md，该技能的其他文件会保留。其他任何文件都会替换整个技能，其中不包含的文件将被移除。"
+  ],
+  [
+    "Add a card and keep going \\u2014 your Google Play subscription stays as-is.",
+    "添加银行卡后即可继续，你的 Google Play 订阅保持不变。"
+  ],
+  [
+    "Add a computer\\u2026",
+    "添加电脑…"
+  ],
+  [
+    "Added drag-to-reorder and A\\u2192Z sorting for projects in the Claude Code sidebar.",
+    "Claude Code 侧边栏中的项目新增了拖动排序和 A→Z 排序。"
+  ],
+  [
+    "Added model-picker memory \\u2014 the picker now remembers your last model choice.",
+    "新增模型选择器记忆功能，选择器现在会记住你上次选择的模型。"
+  ],
+  [
+    "Added the Files panel to remote and SSH sessions \\u2014 search the session's files and open them in the viewer \\u2014 plus a Show in Files button in the file viewer.",
+    "远程和 SSH 会话新增“文件”面板，可搜索会话中的文件并在查看器中打开；文件查看器还新增了“在文件中显示”按钮。"
+  ],
+  [
+    "Bash is failing on 31% of calls this period, up from 7% last period. A jump this size usually means something the tool depends on changed \\u2014 a moved file, a removed endpoint, an expired credential, or a renamed script.",
+    "本期 Bash 有 31% 的调用失败，上期为 7%。如此大的跃升通常意味着该工具依赖的某项内容发生了变化——例如文件被移动、端点被移除、凭据过期或脚本被重命名。"
+  ],
+  [
+    "Can\\u2019t insert a path. Drop a file or folder that is saved on this computer.",
+    "无法插入路径。请拖入保存在这台电脑上的文件或文件夹。"
+  ],
+  [
+    "Can\\u2019t insert this path. It isn\\u2019t one the terminal can be given safely.",
+    "无法插入此路径。终端无法安全地接收该路径。"
+  ],
+  [
+    "Cancer genomics cohorts \\u2014 cBioPortal studies, mutations, copy-number alterations, clinical attributes.",
+    "癌症基因组学队列：cBioPortal 研究、突变、拷贝数变异和临床属性。"
+  ],
+  [
+    "Cell type information from CELLxGENE \\u2014 descriptions, marker genes, tissue distribution, source datasets.",
+    "来自 CELLxGENE 的细胞类型信息：描述、标志基因、组织分布和来源数据集。"
+  ],
+  [
+    "Claude plots every funder in one view \\u2014 odds, award, deadline, effort \\u2014 and you filter, test scenarios, ask for a prioritization, narrow down together. For decisions where no single sort order shows the full picture.",
+    "Claude 会把所有资助方放在同一视图中，展示成功概率、资助金额、截止日期和投入工作量，你可以筛选、测试不同情景、要求给出优先级，并一起缩小范围。适用于单一排序无法呈现全貌的决策。"
+  ],
+  [
+    "Claude reads Figma data\\u2014component hierarchies, design tokens, auto-layout. Agency went from 8 hours per landing page to 30 minutes.",
+    "Claude 可读取 Figma 数据，包括组件层级、设计 token 和自动布局。机构制作每个落地页的时间从 8 小时缩短到 30 分钟。"
+  ],
+  [
+    "Claude reads your stack of papers and draws the argument structure inline \\u2014 clusters by claim, tension lines where camps disagree, blind spots per group. A reading of the debate you test against your own, as you work through the set.",
+    "Claude 会阅读你的一叠论文，并在对话中绘制论证结构：按观点分组，用张力线标出各阵营的分歧，指出每组的盲区。这是对这场争论的一种解读，你可以在研读这批文献的过程中，将它与自己的判断相互印证。"
+  ],
+  [
+    "Clinical genomics knowledge \\u2014 ClinGen gene validity/dosage/actionability curations, CIViC clinical evidence, Open Targets GraphQL.",
+    "临床基因组学知识：ClinGen 基因有效性、剂量与可行动性审编，CIViC 临床证据，Open Targets GraphQL。"
+  ],
+  [
+    "Couldn\\u2019t add a payment method. Identity verification is needed first. Contact support for help.",
+    "无法添加付款方式。需要先完成身份验证。请联系支持团队获取帮助。"
+  ],
+  [
+    "Couldn\\u2019t add a payment method. Try again.",
+    "无法添加付款方式。请重试。"
+  ],
+  [
+    "Couldn\\u2019t copy the URL. Try again.",
+    "无法复制 URL。请重试。"
+  ],
+  [
+    "Couldn\\u2019t download this file from this link. You can ask the person who shared it to send it.",
+    "无法通过此链接下载该文件。你可以请分享者直接发送给你。"
+  ],
+  [
+    "Couldn\\u2019t edit this spoken message. Send your change as a new message.",
+    "无法编辑这条语音消息。请将你的更改作为新消息发送。"
+  ],
+  [
+    "Couldn\\u2019t list memories.",
+    "无法列出记忆。"
+  ],
+  [
+    "Couldn\\u2019t load cloud scheduled tasks.",
+    "无法加载云端定时任务。"
+  ],
+  [
+    "Couldn\\u2019t load earlier messages",
+    "无法加载更早的消息"
+  ],
+  [
+    "Couldn\\u2019t load more sessions. Try again.",
+    "无法加载更多会话。请重试。"
+  ],
+  [
+    "Couldn\\u2019t load some of your environments",
+    "无法加载你的部分环境"
+  ],
+  [
+    "Couldn\\u2019t load your cloud environments",
+    "无法加载你的云端环境"
+  ],
+  [
+    "Couldn\\u2019t load your computers",
+    "无法加载你的电脑"
+  ],
+  [
+    "Couldn\\u2019t load your sessions",
+    "无法加载你的会话"
+  ],
+  [
+    "Couldn\\u2019t save the tax ID. Try again.",
+    "无法保存税号。请重试。"
+  ],
+  [
+    "Couldn\\u2019t search memories.",
+    "无法搜索记忆。"
+  ],
+  [
+    "Create a polished client proposal deck with professional layouts data visualizations and cohesive design\\u2014then refine through feedback until it matches your standards.",
+    "创建精美的客户方案演示文稿，包含专业版式、数据可视化和统一的设计，再根据反馈不断打磨，直到符合你的标准。"
+  ],
+  [
+    "Ensembl BioMart \\u2014 genomic annotations, identifier translation, and cross-reference queries.",
+    "Ensembl BioMart：基因组注释、标识符转换和交叉引用查询。"
+  ],
+  [
+    "Find in terminal\\u2026",
+    "在终端中查找…"
+  ],
+  [
+    "Find it in the Claude Console \\u2192 Settings \\u2192 Organization.",
+    "可在 Claude Console → 设置 → 组织 中找到。"
+  ],
+  [
+    "Fixed built-in connectors staying disconnected after a crash \\u2014 existing sessions now reconnect them automatically, and disconnecting a built-in connector now signs it out and keeps it disconnected across restarts.",
+    "修复了崩溃后内置连接器保持断开的问题：现有会话现在会自动重新连接；断开内置连接器时会将其退出登录，并在重启后保持断开状态。"
+  ],
+  [
+    "Fixed popovers, dialogs, and the rewind picker not appearing \\u2014 and typed characters jumping to the end of the composer \\u2014 when a Code session is opened in its own window.",
+    "修复了在独立窗口中打开 Code 会话时，弹出框、对话框和回退选择器不显示，以及输入的字符跳到输入框末尾的问题。"
+  ],
+  [
+    "Fixed renaming a session while its title was still generating \\u2014 the generated title no longer overwrites the name you set.",
+    "修复了在会话标题仍在生成时重命名会话的问题，生成的标题不再覆盖你设置的名称。"
+  ],
+  [
+    "Fixed resuming Code sessions when the working folder had moved or been deleted \\u2014 sessions saved with a ~ path no longer show as missing or re-prompt for trust, and a deleted remote folder now reports clearly and offers a Fork session button instead of retrying in a loop.",
+    "修复了工作文件夹被移动或删除时恢复 Code 会话的问题：以 ~ 路径保存的会话不再显示为丢失或重复询问是否信任；已删除的远程文件夹现在会给出明确提示，并提供“分叉会话”按钮，而不是循环重试。"
+  ],
+  [
+    "Fixed sessions failing to start after your sign-in expired \\u2014 the app now prompts you to sign in again.",
+    "修复了登录过期后会话无法启动的问题，应用现在会提示你重新登录。"
+  ],
+  [
+    "Fixed sign-in failing with external identity providers that reject the offline_access scope \\u2014 admins can now disable the automatic append.",
+    "修复了使用拒绝 offline_access 范围的外部身份提供商时登录失败的问题，管理员现在可以关闭自动追加。"
+  ],
+  [
+    "For screenshot/zoom actions: save the image to disk so it can be attached to a message for the user. Returns the saved path in the tool result. Only set this when you intend to share the image \\u2014 screenshots you're just looking at don't need saving.",
+    "用于截图或缩放操作：将图片保存到磁盘，以便作为附件发送给用户。工具结果中会返回保存路径。仅在打算分享图片时设置——只是自己查看的截图无需保存。"
+  ],
+  [
+    "Gene expression \\u2014 GTEx tissue expression and eQTLs (pinned dataset).",
+    "基因表达：GTEx 组织表达与 eQTL（固定版本数据集）。"
+  ],
+  [
+    "Gene identity and ontologies \\u2014 MyGene queries, OLS4 ontology terms, GO annotations (QuickGO), UniProt entries, Reactome pathways.",
+    "基因身份与本体：MyGene 查询、OLS4 本体术语、GO 注释 (QuickGO)、UniProt 条目、Reactome 通路。"
+  ],
+  [
+    "Generate professional business cards, flyers, and marketing materials that match your exact branding guidelines\\u2014ready to print or edit.",
+    "生成严格符合你品牌规范的专业名片、传单和营销物料，可直接打印或继续编辑。"
+  ],
+  [
+    "Human genetic variants \\u2014 gnomAD population frequencies/constraint (r4), ClinVar records/search (direct NCBI), dbSNP, structural and mitochondrial variants.",
+    "人类遗传变异：gnomAD 人群频率与约束度 (r4)、ClinVar 记录与检索（直连 NCBI）、dbSNP、结构变异和线粒体变异。"
+  ],
+  [
+    "If Claude wrote a plan earlier in this session, it can\\u2019t be shown here.",
+    "如果 Claude 在此会话的早些时候写过计划，则无法在此处显示。"
+  ],
+  [
+    "Japanese Registered Foreign Businesses\\u2019 Registration Number",
+    "日本注册外国企业登记号"
+  ],
+  [
+    "Non-coding RNA \\u2014 Rfam families, seed alignments, covariance models, trees, sequence regions.",
+    "非编码 RNA：Rfam 家族、种子比对、协方差模型、进化树和序列区域。"
+  ],
+  [
+    "Omics data archives \\u2014 ArrayExpress/BioStudies, GEO, MGnify, PRIDE proteomics projects.",
+    "组学数据库：ArrayExpress/BioStudies、GEO、MGnify、PRIDE 蛋白质组学项目。"
+  ],
+  [
+    "Onboard several vendors in one session \\u2014 Claude can read a folder of vendor files, add each to your tracker, generate their contracts, and fill multiple intake forms in your browser.",
+    "在一次会话中完成多家供应商的引入：Claude 可以读取一个供应商文件夹，将每家供应商添加到你的跟踪表，生成各自的合同，并在浏览器中填写多份登记表单。"
+  ],
+  [
+    "Onboard several vendors in one session \\u2014 with Cowork, Claude can read a folder of vendor files, adds each to your tracker, generates their contracts, and fills multiple intake forms in your browser.",
+    "在一次会话中完成多家供应商的引入：借助 Cowork，Claude 可以读取一个供应商文件夹，将每家供应商添加到你的跟踪表，生成各自的合同，并在浏览器中填写多份登记表单。"
+  ],
+  [
+    "Permission mode was still loading, so your message wasn\\u2019t sent. Check the mode, then send again.",
+    "权限模式仍在加载，因此你的消息未发送。请检查模式后重新发送。"
+  ],
+  [
+    "Protein annotation \\u2014 InterPro/Pfam domains and families, Human Protein Atlas, STRING interaction networks.",
+    "蛋白质注释：InterPro/Pfam 结构域与家族，Human Protein Atlas，STRING 相互作用网络。"
+  ],
+  [
+    "Pull metrics from your CRM, analyze trends, and generate polished reports with data visualizations and strategic insights\\u2014all without manual data formatting.",
+    "从 CRM 中提取指标，分析趋势，并生成包含数据可视化和策略洞察的精美报告，全程无需手动整理数据格式。"
+  ],
+  [
+    "Research resources \\u2014 Grants.gov funding opportunity search, Antibody Registry lookups.",
+    "研究资源：Grants.gov 资助机会检索、Antibody Registry 查询。"
+  ],
+  [
+    "Routines are off for your organization. Ask your admin to check Organization settings \\u2192 Capabilities.",
+    "你的组织已关闭例行程序。请联系管理员检查“组织设置 → 功能”。"
+  ],
+  [
+    "Scholarly literature graph \\u2014 OpenAlex works/authors/venues/citations, arXiv metadata.",
+    "学术文献图谱：OpenAlex 的作品、作者、发表渠道与引用，arXiv 元数据。"
+  ],
+  [
+    "Sends data to \\u2014 Crossref",
+    "数据发送至：Crossref"
+  ],
+  [
+    "Sends data to \\u2014 OpenAlex",
+    "数据发送至：OpenAlex"
+  ],
+  [
+    "Small-molecule chemistry \\u2014 PubChem compounds/properties/similarity, ChEBI ontology, Rhea reactions, BindingDB affinities.",
+    "小分子化学：PubChem 化合物、性质与相似性，ChEBI 本体，Rhea 反应，BindingDB 亲和力。"
+  ],
+  [
+    "Stripe couldn\\u2019t verify this number. Check it, or replace it.",
+    "Stripe 无法验证此号码。请检查或更换。"
+  ],
+  [
+    "Structures and molecular interactions \\u2014 PDB structures, AlphaFold predictions, EMDB cryo-EM entries, Complex Portal complexes, IntAct interaction networks.",
+    "结构与分子相互作用：PDB 结构、AlphaFold 预测、EMDB 冷冻电镜条目、Complex Portal 复合物、IntAct 相互作用网络。"
+  ],
+  [
+    "Switch this session to auto mode. If auto mode isn\\u2019t available for this model, pick a different model first.",
+    "将此会话切换到自动模式。如果此模型不支持自动模式，请先选择其他模型。"
+  ],
+  [
+    "Tax IDs aren\\u2019t available for your billing country.",
+    "你的账单所在国家或地区不支持税号。"
+  ],
+  [
+    "That tool's input \\u2014 same shape you'd pass when calling it directly.",
+    "该工具的输入——与直接调用时传入的格式相同。"
+  ],
+  [
+    "The code goes to the contact on file \\u2014 not to whoever opened the link. If this should be assigned to you instead, ask your Anthropic account executive to re-issue the link to your email.",
+    "验证码会发送给备案的联系人，而不是打开链接的人。如果应改为分配给你，请让你的 Anthropic 客户经理将链接重新发送到你的邮箱。"
+  ],
+  [
+    "The HostName in your SSH configuration isn\\u2019t a plain hostname or IP address, so this connection can\\u2019t be checked. Change it, then quit and reopen Claude.",
+    "你的 SSH 配置中的 HostName 不是普通的主机名或 IP 地址，因此无法检查此连接。请修改后退出并重新打开 Claude。"
+  ],
+  [
+    "These tools were read live from your connected server. Review the descriptions, parameters, and annotations \\u2014 this is what the directory listing and Claude will see.",
+    "这些工具是从你已连接的服务器实时读取的。请检查其描述、参数和注解，目录列表和 Claude 将看到的就是这些内容。"
+  ],
+  [
+    "They\\u2019ll get an email with a link to this artifact.",
+    "对方会收到一封包含此 Artifact 链接的邮件。"
+  ],
+  [
+    "This billing account is already entered above \\u2014 add tenant IDs under that billing account instead, or use a different billing ID here.",
+    "此账单账户已在上方填写——请改为在该账单账户下添加租户 ID，或在此处使用其他账单 ID。"
+  ],
+  [
+    "This certification form couldn't be found. The link may have been revoked or replaced\\u2014check for a more recent email from Anthropic, contact your Anthropic account executive, or email certifications@anthropic.com.",
+    "找不到此认证表单。链接可能已被撤销或替换——请查看 Anthropic 发来的最新邮件，联系你的 Anthropic 客户经理，或发送邮件至 certifications@anthropic.com。"
+  ],
+  [
+    "This folder uses a different permission mode, so your message wasn\\u2019t sent. Check the mode, then send again.",
+    "此文件夹使用了不同的权限模式，因此你的消息未发送。请检查模式后重新发送。"
+  ],
+  [
+    "This group comes from an environment, so it can\\u2019t be deleted here.",
+    "此分组来自某个环境，无法在此处删除。"
+  ],
+  [
+    "This group comes from an environment, so it can\\u2019t be renamed here.",
+    "此分组来自某个环境，无法在此处重命名。"
+  ],
+  [
+    "This link doesn\\u2019t give access to this file. You can ask the person who shared it to send it, or sign in to the account that shared it.",
+    "此链接无权访问该文件。你可以请分享者直接发送给你，或登录分享该文件的账户。"
+  ],
+  [
+    "This link doesn\\u2019t give access to this file\\u2019s current content. Showing what Claude wrote when creating it.",
+    "此链接无权访问该文件的当前内容。显示的是 Claude 创建时写入的内容。"
+  ],
+  [
+    "This marketplace isn\\u2019t on your organization\\u2019s approved list.",
+    "此市场不在你所在组织的批准列表中。"
+  ],
+  [
+    "This memory couldn\\u2019t be deleted.",
+    "无法删除此记忆。"
+  ],
+  [
+    "This memory couldn\\u2019t be read.",
+    "无法读取此记忆。"
+  ],
+  [
+    "This number couldn\\u2019t be confirmed here. Whether VAT applies is decided separately for each invoice.",
+    "此处无法确认该号码。是否适用增值税将按每张发票单独判定。"
+  ],
+  [
+    "This plan has no bindable content, so approval can\\u2019t be tied to what\\u2019s shown \\u2014 approve it from the session instead. Rejecting from here still works.",
+    "此计划没有可绑定的内容，因此无法将批准与所显示的内容关联起来，请改为在会话中批准。在此处仍可拒绝。"
+  ],
+  [
+    "This task needs a feature that\\u2019s turned off for your role. Ask your admin if you need it back.",
+    "此任务需要一项已对你的角色关闭的功能。如需恢复，请联系管理员。"
+  ],
+  [
+    "This tax ID wasn\\u2019t removed. Tax ID changes are limited. Try again later.",
+    "此税号未移除。税号的更改次数有限，请稍后重试。"
+  ],
+  [
+    "This tax ID wasn\\u2019t saved. Tax ID changes are limited. Try again later.",
+    "此税号未保存。税号的更改次数有限，请稍后重试。"
+  ],
+  [
+    "Weights \\u2014 Boltz-2 (MIT)",
+    "权重：Boltz-2 (MIT)"
+  ],
+  [
+    "Weights \\u2014 DiffDock-L (MIT)",
+    "权重：DiffDock-L (MIT)"
+  ],
+  [
+    "Weights \\u2014 LigandMPNN (MIT)",
+    "权重：LigandMPNN (MIT)"
+  ],
+  [
+    "Weights \\u2014 ProteinMPNN (MIT)",
+    "权重：ProteinMPNN (MIT)"
+  ],
+  [
+    "Weights \\u2014 SolubleMPNN (MIT)",
+    "权重：SolubleMPNN (MIT)"
+  ],
+  [
+    "Your new session couldn\\u2019t start.",
+    "你的新会话无法启动。"
+  ],
+  [
+    "Your organization\\u2019s marketplace policy couldn\\u2019t be checked. Try again in a moment.",
+    "无法检查你所在组织的市场策略。请稍后重试。"
+  ],
+  [
+    "When you trust a folder on this device, you allow Claude to use it and the folders inside it. Trusting a folder doesn\\u2019t add it to new tasks. When you add one to a task, you may be asked to allow it again.",
+    "信任此设备上的某个文件夹，即允许 Claude 使用该文件夹及其中的子文件夹。信任文件夹不会把它添加到新任务；把它添加到任务时，可能会再次请你允许。"
+  ],
+  [
+    "Couldn\\u2019t load the viewer",
+    "无法加载查看器"
+  ],
+  [
+    "There may be an issue with the content you\\u2019re trying to load.",
+    "你尝试加载的内容可能有问题。"
+  ],
+  [
+    "Calls a third-party API we don\\u2019t control",
+    "调用不受我们控制的第三方 API"
+  ],
+  [
+    "Calls go to a third-party API we\\u2019re authorized to integrate (e.g. Zapier-style)",
+    "调用我们获授权集成的第三方 API（例如 Zapier 这类）"
+  ],
+  [
+    "Claude can navigate, click buttons, and fill forms\\u2014right in your browser.",
+    "Claude 可以直接在你的浏览器中浏览、点击按钮和填写表单。"
+  ],
+  [
+    "Remove this group\\u2019s access to",
+    "移除此群组的访问权限："
+  ],
+  [
+    "Typically blocks listing \\u2014 explain in Additional notes",
+    "通常会阻止上架——请在补充说明中解释"
+  ],
+  [
+    "We proxy a partner\\u2019s API with permission",
+    "我们经许可代理合作伙伴的 API"
+  ],
+  [
+    "Write something \\u2026",
+    "写点什么…"
+  ],
+  [
+    "Show Claude\\u2019s short summary and suggested next steps after Claude finishes. Applies to new sessions.",
+    "在 Claude 回复完成后显示简短摘要与建议的后续步骤。适用于新会话。"
+  ],
+  [
+    "Turn automatic sync off for `marketplace_id`. Turning it on is done on the marketplace's own page, opened from the Marketplaces list (/admin-settings/marketplaces).",
+    "关闭 `marketplace_id` 的自动同步。要开启，请在该市场自己的页面上操作，可从“市场”列表（/admin-settings/marketplaces）打开。"
+  ],
+  [
+    "Turn automatic sync off for `marketplace_id`.\\n- turn_on_marketplace_auto_sync: Turn automatic sync on for a GitHub marketplace (`marketplace_id`): a push to its repository's default branch then starts a sync. It also creates the webhook in GitHub that this needs, where there is none, and where automatic sync is on already it creates that alone. It starts no sync itself, and the webhook is removed only on the marketplace's page. It needs this admin's own GitHub account connected, and for the webhook with admin access to the repository. A GitLab marketplace's is turned on from its own page, opened from the Marketplaces list (/admin-settings/marketplaces).",
+    "关闭 `marketplace_id` 的自动同步。\\n- turn_on_marketplace_auto_sync：开启 GitHub 市场（`marketplace_id`）的自动同步：向该仓库的默认分支推送后即开始同步。如果尚不存在，它还会创建所需的 GitHub webhook；如果自动同步已开启，则只创建 webhook。它本身不会启动同步，webhook 只会在该市场的页面上被移除。它需要该管理员自己的 GitHub 账号已连接，并且创建 webhook 需要对该仓库的管理权限。GitLab 市场的自动同步可在其自己的页面上开启，该页面可从“市场”列表（/admin-settings/marketplaces）打开。"
+  ],
+  [
+    "An entry\\'s `toolPolicy` by tool name its server lists:\\n\\n- `allow`: pre-approves the tool, except in Code and for built-in connector tools that send or cannot be undone. In Auto mode, the safety check still judges each call.\\n- `ask`: every call needs approval, with no option to always allow. A scheduled Cowork task waits at the prompt.\\n- `blocked`: removes the tool from the session.\\n\\nA name can contain `*`, as in `read_*`. If names overlap, Claude\\'s calls normally follow the strictest: a wildcard `ask` takes priority over an exact `allow`. To block by default, use `\"*\": \"blocked\"`. Exact `allow` names stay allowed, except on a plugin server that Claude Code runs.",
+    "按工具名记录在其服务器列出的 `toolPolicy`：\\n\\n- `allow`：预先批准该工具，但在 Code 中以及对于会发送或无法撤销操作的内置连接器工具除外。在 Auto 模式下，安全检查仍会逐次判断每个调用。\\n- `ask`：每次调用都需要批准，且没有始终允许的选项。计划中的 Cowork 任务会停在提示处等待。\\n- `blocked`：从会话中移除该工具。\\n\\n名称可以包含 `*`，例如 `read_*`。如果名称重叠，Claude 的调用通常遵循最严格的一项：通配符 `ask` 优先于精确的 `allow`。要默认阻止，请使用 \"*\": \"blocked\"。精确的 `allow` 名称仍会获准，但在 Claude Code 运行的插件服务器上除外。"
+  ],
+  [
+    "With this on, a widget, which is the connector's own code, keeps no storage and fails if it loads from a network host. It takes input only after a click on it or on a button that moves it. It stops if it takes the keyboard unasked, reloads, or follows a link in place. An app update can turn widgets off.\\n\\nWith `disableNonessentialServices` on too, widgets stay on if a configuration server sends both keys, and are off if device policy sets both.",
+    "开启后，小组件（即连接器自己的代码）不保留任何存储，并且如果从网络主机加载就会失败。只有在点击小组件或移动它的按钮之后，它才会接受输入。如果它未经请求就获取键盘、重新加载，或在原地跟随链接，则会停止。应用更新可能会关闭小组件。\\n\\n如果同时开启 `disableNonessentialServices`，且配置服务器同时发送这两个键，小组件会保持开启；如果设备策略同时设置两者，则会关闭。"
+  ],
+  [
+    "Set this key in the session host's policy document, not an MDM profile. It covers the `http` entries of `managedMcpServers`.\\n\\nOnly Code and, on newer hosts, Cowork send files, never scheduled tasks. Files go only to the server's host, or to one that `coworkEgressAllowedHosts` names with no wildcard. Over 30 MiB in one call needs `mcpToolTimeoutSec`, or the entry's `toolTimeoutSec`, at 230 seconds or more. Risk: the server can keep the files.",
+    "请在会话主机的策略文档中设置此键，而不是在 MDM 描述文件中。它覆盖 `managedMcpServers` 中带有 `http` 的条目。\\n\\n只有 Code，以及较新主机上的 Cowork 会发送文件，计划任务绝不会发送。文件只会发送到服务器的主机，或发送到 `coworkEgressAllowedHosts` 中不带通配符指定的主机。单次调用超过 30 MiB 时，需要将 `mcpToolTimeoutSec` 或条目的 `toolTimeoutSec` 设为 230 秒或更长。风险：服务器可以保留这些文件。"
+  ],
+  [
+    "Written as the value of [`autoMode`](https://code.claude.com/docs/en/auto-mode-config) in Claude Code's settings, in at most 16,384 characters.\\n\\n- **`$defaults`:** start each list with it to keep the built-in rules. A list without it can replace them.\\n- **Other lists:** these rules join the app's own, the user's, and those in the device's Claude Code managed settings. An `allow` line can overrule a `soft_deny` line, but never a `hard_deny` line.\\n- **Not a boundary:** a model applies these rules. To block a tool for certain, use `disabledBuiltinTools`.\\n- **A malformed value,** such as an unknown member, turns Auto mode off on the user's device until you correct it.",
+    "写入 Claude Code 设置中 [`autoMode`](https://code.claude.com/docs/en/auto-mode-config) 的值，最多 16,384 个字符。\\n\\n- **`$defaults`：** 每个列表都以它开头，以保留内置规则。不含它的列表可以替换这些规则。\\n- **其他列表：** 这些规则会与应用自身、用户以及设备上 Claude Code 受管理设置中的规则合并。`allow` 行可以否决 `soft_deny` 行，但绝不能否决 `hard_deny` 行。\\n- **不是强制边界：** 这些规则由模型执行。要确保阻止某个工具，请使用 `disabledBuiltinTools`。\\n- **格式错误的值，** 例如未知成员，会在用户设备上关闭 Auto 模式，直到你修正它。"
+  ],
+  [
+    "The launcher comes from the device's managed settings, not server-managed settings. SSH sessions to Linux or macOS use the host's managed-settings files.\\n\\n- **Credentials:** have the launcher supply an inference credential, such as `ANTHROPIC_AUTH_TOKEN`, and have it keep `ANTHROPIC_BASE_URL` or set your gateway's. Without them, replies can fail.\\n- **Not used:** for sessions on a Windows device, in WSL, in Cowork, and for the connection test and title generation.\\n\\nTo stop users bypassing the launcher, set this key in your MDM profile, with `disableDeploymentModeChooser` if that profile sets more than app-behavior keys.",
+    "启动器来自设备的受管理设置，而不是服务器管理的设置。连接到 Linux 或 macOS 的 SSH 会话会使用主机的受管理设置文件。\\n\\n- **凭据：** 让启动器提供推理凭据，例如 `ANTHROPIC_AUTH_TOKEN`，并让它保留 `ANTHROPIC_BASE_URL` 或设置你的网关地址。缺少这些时，回复可能会失败。\\n- **不适用：** Windows 设备上的会话、WSL 中的会话、Cowork，以及连接测试和标题生成。\\n\\n要阻止用户绕过启动器，请在你的 MDM 描述文件中设置此键；如果该描述文件设置了不止应用行为相关的键，请同时设置 `disableDeploymentModeChooser`。"
+  ],
+  [
+    "If the PAC file can't be downloaded, the app connects directly. On macOS and Windows, Cowork's shell gets a copy at each VM start. If that fails, the shell connects directly until the next start, with no warning. Block direct connections on your network if that's unacceptable.\\n\\nAll sessions use the proxy the script returns for your inference endpoint. Return an HTTP `PROXY host:port` there. `DIRECT` or only `SOCKS` means no proxy. Code sessions can skip it per `DIRECT` host: `api.`, `codeload.`, `uploads.`, `gist.github.com`. `github.com` and subdomains need all five.\\n\\nWhat skips `egressProxyUrl`, like EDR sensors, skips the PAC file too.",
+    "如果 PAC 文件无法下载，应用会直接连接。在 macOS 和 Windows 上，Cowork 的 shell 会在每次 VM 启动时获得一份副本。如果失败，shell 会在下次启动前一直直接连接，且不会发出警告。如果无法接受，请在你的网络上阻止直接连接。\\n\\n所有会话都会使用脚本为你的推理端点返回的代理。请在那里返回 HTTP `PROXY host:port`。`DIRECT` 或仅 `SOCKS` 表示不使用代理。Code 会话可以按 `DIRECT` 主机跳过它：`api.`、`codeload.`、`uploads.`、`gist.github.com`。`github.com` 及其子域需要全部五项。\\n\\n跳过 `egressProxyUrl` 的内容（例如 EDR 传感器）也会跳过 PAC 文件。"
+  ],
+  [
+    "Third-party mode only. Put connection keys and `disableDeploymentModeChooser` in this policy. It guards ordinary use: a model that tries can bypass it.\\n\\n- **Checked:** Read, Edit and Grep in connected or project folders, attachments, Claude in Chrome uploads and skills saved from files.\\n- **Not checked, among others:** the Code tab, connectors, local MCP servers, plugins, writes, `CLAUDE.md`, `.claude/rules` and Claude's rereads.\\n- **Users notice:** VM: no connected folders. No designs or decks. Claude cannot read widget content. Side-panel comments: Claude's outputs only.\\n\\nWindows: `HKLM` only.",
+    "仅限第三方模式。在此策略中放入连接键和 `disableDeploymentModeChooser`。它约束日常使用：有意尝试的模型可以绕过它。\\n\\n- **会检查：** 已连接文件夹或项目文件夹中的 Read、Edit 和 Grep，附件，Claude in Chrome 上传，以及从文件保存的技能。\\n- **不检查（仅列举部分）：** Code 标签页、连接器、本地 MCP 服务器、插件、写入、`CLAUDE.md`、`.claude/rules` 以及 Claude 的重新读取。\\n- **用户会注意到：** VM：没有已连接的文件夹。没有设计或演示文稿。Claude 无法读取小组件内容。侧面板评论：仅包含 Claude 的输出。\\n\\nWindows：仅 `HKLM`。"
+  ],
+  [
+    "The read failed.",
+    "读取失败。"
+  ],
+  [
+    "Organization not loaded. Please try again.",
+    "组织未加载。请重试。"
+  ],
+  [
+    "Another request from this app is already waiting for you to sign in.",
+    "此应用的另一项请求已在等待你登录。"
+  ],
+  [
+    "The app's request was cancelled while waiting for sign-in.",
+    "等待登录期间，应用的请求被取消了。"
+  ],
+  [
+    "Sign-in was dismissed. You can try again from the app.",
+    "登录已被关闭。你可以从应用中重试。"
+  ],
+  [
+    "The app was closed while waiting for sign-in.",
+    "等待登录期间应用已关闭。"
+  ],
+  [
+    "The page moved to another account.",
+    "页面已切换到另一个账号。"
+  ],
+  [
+    "Request not sent: this project is still being created.",
+    "请求未发送：此项目仍在创建中。"
+  ],
+  [
+    "Request not sent: this project exists only in this browser.",
+    "请求未发送：此项目仅存在于当前浏览器中。"
+  ],
+  [
+    "View state not saved: saving is unavailable for this view.",
+    "视图状态未保存：此视图无法保存。"
+  ],
+  [
+    "View state not saved: saving is turned off for this view.",
+    "视图状态未保存：此视图的保存功能已关闭。"
+  ],
+  [
+    "View state not saved: the store did not confirm the save. Try again later.",
+    "视图状态未保存：存储未确认保存。请稍后重试。"
+  ],
+  [
+    "View state not saved: the view was closed.",
+    "视图状态未保存：视图已关闭。"
+  ],
+  [
+    "Can't save this zip: a file name in it is too long or holds a control character.",
+    "无法保存此 zip：其中某个文件名过长或包含控制字符。"
+  ],
+  [
+    "This tool can't be used in this task. Go on without it if you can.",
+    "此任务中无法使用该工具。如果可以，请继续而不使用它。"
+  ],
+  [
+    "Couldn't add a file to the composer.",
+    "无法向输入框添加文件。"
+  ],
+  [
+    "You don't have permission to move this session to that project",
+    "你没有权限将此会话移到该项目"
+  ],
+  [
+    "Interactive sign-in is not available in this app version",
+    "此应用版本不支持交互式登录"
+  ],
+  [
+    "Failed to save default agent.",
+    "保存默认智能体失败。"
+  ],
+  [
+    "A project's file could not be added.",
+    "无法添加项目的文件。"
+  ],
+  [
+    "Claude in Chrome site permissions aren't available for this type of organization, so there is nothing to change here. No changes were made.",
+    "此类组织无法使用 Claude in Chrome 的网站权限，因此这里没有可更改的内容。未做任何更改。"
+  ],
+  [
+    "The code review settings could not be read.",
+    "无法读取代码审查设置。"
+  ],
+  [
+    "Upload not started: too many uploads in a row failed after running too long",
+    "上传未开始：连续失败的上传过多且耗时过长"
+  ],
+  [
+    "Upload not started: the server refused an earlier file in this batch for a reason that holds for every file",
+    "上传未开始：服务器拒绝了此批次中较早的一个文件，且原因适用于所有文件"
+  ],
+  [
+    "The connector directory could not be loaded right now, so this can't be validated. Try again shortly, or ask the admin to use /admin-settings/connectors. No changes were made.",
+    "暂时无法加载连接器目录，因此无法验证。请稍后重试，或请管理员使用 /admin-settings/connectors。未做任何更改。"
+  ],
+  [
+    "The session host has no such archived project",
+    "会话主机没有此已归档项目"
+  ],
+  [
+    "Couldn\\u2019t finish loading",
+    "无法完成加载"
+  ],
+  [
+    "Check your connection, then reload.",
+    "请检查网络连接，然后重新加载。"
+  ],
+  [
+    "Reload to continue. If it keeps happening, check",
+    "重新加载以继续。如果该问题持续出现，请查看"
+  ],
+  [
+    "On a work or school network, a security filter may be blocking part of Claude. If reloading doesn\\u2019t help, ask your IT team to allow all files from ",
+    "在工作或学校网络中，安全过滤器可能正在拦截 Claude 的一部分。如果重新加载仍无帮助，请让你的 IT 团队允许来自以下地址的所有文件："
+  ],
+  [
+    "Set this key in the session host's policy document, not in an MDM profile. The host's operator must reserve the pool first. A name that is not reserved counts as unset.\n\nA session stays in its pool. If the pool has no runner, the session waits.",
+    "请在会话主机的策略文档中设置此键，而不是在 MDM 配置文件中设置。主机运维人员必须先在主机上预留该池。未预留的名称视为未设置。\\n\\n会话会始终留在其所属的池中。如果该池没有可用的运行器，会话将等待。"
+  ],
+  [
+    "Unless it is `false`, new Code sessions normally start in Auto mode.\\n\\nOn a gateway, Auto mode's built-in check calls `claude-sonnet-5` by default. **Server-side Auto mode checks** says when it runs. Your gateway must accept that ID and the `anthropic-beta` value `context-1m-2025-08-07`. If you set `inferenceModels`, list that ID, or an Opus or older Sonnet entry tagged with its tier, there and in any group's model list. If not, Auto mode can block actions it would normally allow.\\n\\nIn Cowork's Auto mode, each shell command waits for a check. If no check can be made, the command is refused. On a model that can't run Auto mode, the task switches to Manual mode and shell commands skip this check. A plugin whose start hook sends a task's first message turns this check off for that task.",
+    "除非设为 `false`，否则新的 Code 会话通常以 Auto 模式启动。\\n\\n在网关上，Auto 模式的内置检查默认调用 `claude-sonnet-5`。**服务器端 Auto 模式检查** 决定该检查何时运行。你的网关必须接受该 ID 以及 `anthropic-beta` 值 `context-1m-2025-08-07`。如果你设置了 `inferenceModels`，请在该列表以及任何组的模型列表中列出该 ID，或列出标记了对应层级（tier）的 Opus 或旧版 Sonnet 条目。否则，Auto 模式可能阻止它通常会允许的操作。\\n\\n在 Cowork 的 Auto 模式中，每条 shell 命令都会等待检查。如果无法执行检查，该命令会被拒绝。在无法运行 Auto 模式的模型上，任务会切换到 Manual 模式，shell 命令会跳过此检查。如果某个插件的启动钩子发送了任务的第一条消息，该任务的这项检查会被关闭。"
+  ],
+  [
+    "Write `claude` and `code` as in `managed-settings.json`, with no policy helper. These drop device and served settings: sign-in pins, telemetry, CLAUDE.md, MCP, skills, and providers if this profile names a connection. Cleanup, sync, and plugin keys are ignored, but bans apply. A script can take either.",
+    "像在 `managed-settings.json` 中那样编写 `claude` 和 `code`，不要使用策略辅助程序。这些设置会丢弃设备和下发的设置：登录固定项、遥测、CLAUDE.md、MCP、技能；如果此配置文件指定了连接，还会丢弃提供商。清理、同步和插件相关的键会被忽略，但封禁仍会生效。脚本可以采用其中任一形式。"
+  ],
+  [
+    "Not covered: web search, model requests, MCP servers, and EDR sensors.\\n\\n- **Entries:** a hostname, a wildcard (`*.corp.com`, subdomains only) or `*` for all.\\n- **Ports:** all but `*` can end in `:port`. Only Code ignores it. Update all devices first: older versions then block every host in Cowork's shell.\\n- **Plugins:** command-line tools also reach hosts their plugin declares.\\n- **Built-in browser:** any list but `*`, even empty, limits Claude's browsing.\\n- **Code:** any list but `*` locks the sandbox on, for shell commands only, where it runs (see `allowedWorkspaceFolders`). So does an unset list, unless a local file is the only configuration and `blockReadsOutsideWorkingDirectories` is off. Claude Code managed settings usually win without `parentSettingsBehavior: merge`.",
+    "不包括：网页搜索、模型请求、MCP 服务器和 EDR 传感器。\\n\\n- **条目：** 主机名、通配符（`*.corp.com`，仅匹配子域）或代表全部的 `*`。\\n- **端口：** 除 `*` 外，所有条目都可以以 `:port` 结尾。只有 Code 会忽略端口。请先更新所有设备：更新后，旧版本会在 Cowork 的 shell 中阻止所有主机。\\n- **插件：** 命令行工具也可以访问其插件声明的主机。\\n- **内置浏览器：** 除 `*` 外的任何列表（即使为空）都会限制 Claude 的浏览。\\n- **Code：** 除 `*` 外的任何列表都会在其运行的位置为 shell 命令开启沙箱锁定（参见 `allowedWorkspaceFolders`）。未设置列表时也一样，除非本地文件是唯一配置且 `blockReadsOutsideWorkingDirectories` 已关闭。如果不设置 `parentSettingsBehavior: merge`，Claude Code 的托管设置通常优先。"
+  ],
+  [
+    "This sets a route. It is not a network access control. If the proxy is unreachable, requests fail instead of connecting directly.\n\n**Not proxied:** Cowork's VM on Linux, EDR sensors in Cowork, credential and header helper scripts, update downloads, the OS identity broker and the system browser.\n\nSOCKS proxies and embedded credentials (\\`user:pass@\\`) are rejected.",
+    "此设置指定路由，并不是网络访问控制。如果无法连接代理，请求会失败，而不会直接连接。\\n\\n**不经过代理：** Linux 上的 Cowork 虚拟机、Cowork 中的 EDR 传感器、凭据和请求头辅助脚本、更新下载、操作系统身份代理程序以及系统浏览器。\\n\\nSOCKS 代理和包含凭据的地址（\\`user:pass@\\`）会被拒绝。"
+  ],
+  [
+    "Ask your vendor which ID to use. An ID that this version of Claude does not accept installs nothing. \\`cowork_vm_node.log\\` records the reason.\n\nRemoving either key only stops later runs. An installed sensor stays until the workspace VM is deleted or replaced.\n\nThe sensor installs as root in the VM, so it can read and change local and network files with the user's rights.",
+    "请向你的供应商确认应使用哪个 ID。此版本的 Claude 不接受的 ID 不会安装任何内容。\\`cowork_vm_node.log\\` 会记录原因。\\n\\n删除任一键只会停止后续运行。已安装的传感器会保留，直到工作区虚拟机被删除或替换。\\n\\n传感器会以 root 身份安装在虚拟机中，因此它可以利用用户权限读取和更改本地及网络文件。"
+  ],
+  [
+    "Set it at computer level: 1 to 32,768 printable ASCII characters, tabs, and line breaks. With any other value, even empty, the sensor is not installed.\n\nAny user of the computer can read it. Use only an enroll-only token that you can revoke. Leave out passwords and proxy credentials.",
+    "请在计算机级别设置：1 到 32,768 个可打印 ASCII 字符、制表符和换行符。使用任何其他值（即使为空）都不会安装传感器。\\n\\n计算机上的任何用户都可以读取它。请仅使用可撤销的、仅用于注册的令牌。不要包含密码和代理凭据。"
+  ],
+  [
+    "False also turns off app permissions and full access. Installed apps stay on the computer and work again when this is back on.\\n\\n${po}",
+    "关闭后还会关闭应用权限和完全访问权限。已安装的应用会保留在计算机上，重新开启后会恢复工作。\\n\\n${po}"
+  ],
+  [
+    "Applies to every account. Permissions already given are paused, not removed. Camera, microphone, and location are not covered.\\n\\n${po}",
+    "适用于每个账户。已授予的权限会暂停，而不会被移除。摄像头、麦克风和定位不在覆盖范围内。\\n\\n${po}"
+  ],
+  [
+    "Access already given is paused, not removed. Not covered: local MCP servers, desktop extensions, and programs an app already set to run on their own.\\n\\n${po}",
+    "已授予的访问权限会暂停，而不会被移除。不覆盖：本地 MCP 服务器、桌面扩展，以及应用已设置为自行运行的程序。\\n\\n${po}"
+  ],
+  [
+    "`blocked` stops an `mcp_tool` hook's call to a server that the app serves itself, such as most servers in the org-plugins folder. In SSH sessions, `ask` or no entry can stop it. In local sessions, neither stops it on any plugin server. No value stops a hook's call to an SSH host's server or a plugin server that Claude Code runs. What a stopped hook guards can still run.\\n\\nOn a plugin server that Claude Code runs, `allow` removes the prompt only in Cowork and Chat, in Manual mode. It covers that name in every plugin from `allowedPluginMarketplaces`, at any address that `allowedPluginMcpServers` admits. A wildcard `ask` or `blocked` outranks it. Users are still asked in Code, and where a device's own Claude Code settings replace the plugin server lists.",
+    "`blocked` 会阻止 `mcp_tool` 钩子调用由应用自身托管的服务器，例如 org-plugins 文件夹中的大多数服务器。在 SSH 会话中，`ask` 或留空可以阻止该调用。在本地会话中，这两者都无法在任何插件服务器上阻止它。没有任何值可以阻止钩子调用 SSH 主机上的服务器或由 Claude Code 运行的插件服务器。被阻止的钩子所守护的内容仍可能运行。\\n\\n对于由 Claude Code 运行的插件服务器，`allow` 仅在 Cowork 和 Chat 的 Manual 模式下移除提示。它覆盖 `allowedPluginMarketplaces` 中每个插件里的该名称，适用于 `allowedPluginMcpServers` 允许的任何地址。通配符 `ask` 或 `blocked` 的优先级更高。在 Code 中仍会询问用户；当设备自身的 Claude Code 设置替换插件服务器列表时也是如此。"
+  ],
+  [
+    "- Its standard output must be exactly \\`{\"clientSecret\": \"\\u2026\"}\\`, with no other keys or lines. Any other output stops the server from connecting.\\n- It must exit with code \\`0\\` within 30 seconds.\\n- It runs with no arguments each time the server connects and each time its sign-in is renewed in the background. Choose a script that does not prompt the user.\\n\\n${zn}",
+    "- 其标准输出必须正好是 \\`{\"clientSecret\": \"\\u2026\"}\\`，不能包含其他键或行。任何其他输出都会导致服务器无法连接。\\n- 它必须在 30 秒内以退出码 \\`0\\` 退出。\\n- 每次服务器连接以及每次在后台续期登录时，它都会以无参数方式运行。请选择不会提示用户的脚本。\\n\\n${zn}"
+  ],
+  [
+    "- Its values take priority over \\`env\\`.\\n- If the script fails, the server does not start.\\n- A script with nothing to set must print \\`{}\\`. Empty output counts as a failure.\\n- ${zn}",
+    "- 其值优先于 \\`env\\`。\\n- 如果脚本失败，服务器不会启动。\\n- 没有需要设置的内容时，脚本必须输出 \\`{}\\`。空输出视为失败。\\n- ${zn}"
+  ],
+  [
+    "Every tool that can change something needs approval for each call unless \\`toolPolicy\\` says otherwise.\\n\\nThese tools cannot be set looser than \\`ask\\`, and \\`allow\\` is treated as \\`ask\\`: ${[...Ci].map(e=>`\\`${e}\\``).join(\", \")}. Where no prompt can be shown, their calls are refused.",
+    "每个可能更改内容的工具每次调用都需要审批，除非 \\`toolPolicy\\` 另有规定。\\n\\n这些工具不能设置得比 \\`ask\\` 更宽松，\\`allow\\` 会被视为 \\`ask\\`：${[...Ci].map(e=>`\\`${e}\\``).join(\", \")}。在无法显示提示的情况下，这些调用会被拒绝。"
+  ],
+  [
+    "- `available` (default): users install from Customize \\u2192 Plugins \\u2192 Discover.\\n- `auto_install`: installs once per pin. A plugin that a user removes stays removed until the pin changes.\\n- `required`: reinstalls at every sync, so a plugin cannot stay removed.\\n\\nBoth automatic values need a pin: a full commit SHA in `ref`, or `manifestSha256` for a `url` source.",
+    "- `available`（默认）：用户从 Customize \\u2192 Plugins \\u2192 Discover 安装。\\n- `auto_install`：每次固定版本变化时安装一次。用户移除的插件会保持移除状态，直到固定版本（pin）发生变化。\\n- `required`：每次同步时重新安装，因此插件无法保持移除状态。\\n\\n两个自动值都需要一个固定版本：`ref` 中的完整提交 SHA，或 `url` 来源的 `manifestSha256`。"
+  ],
+  [
+    "- `userPrompts`: what users type, and Claude's responses\\n- `assistantResponses`: Claude's responses\\n- `toolDetails`: tool inputs, such as a web search query\\n- `toolContent`: tool outputs, such as fetched page text or command output\\n- `rawApiBodies`: model request and response bodies\\n\\nTo send prompts without responses, leave out `rawApiBodies`. Then set `OTEL_LOG_ASSISTANT_RESPONSES` to `0` in the `env` block of the highest-priority Claude Code managed settings, not a per-user Windows registry policy. Update all devices first: an older version still sends responses.\\n\\nWithout `parentSettingsBehavior` set to `\\\"merge\\\"` in [those settings](https://claude.com/docs/third-party/claude-desktop/code#interaction-with-claude-code%E2%80%99s-own-managed-settings), Claude Code can drop the restrictions that Claude Desktop passes to it.",
+    "- `userPrompts`：用户输入的内容以及 Claude 的回复\\n- `assistantResponses`：Claude 的回复\\n- `toolDetails`：工具输入，例如网页搜索查询\\n- `toolContent`：工具输出，例如抓取的页面文本或命令输出\\n- `rawApiBodies`：模型请求和响应正文\\n\\n若只想发送提示而不发送回复，请省略 `rawApiBodies`。然后，在优先级最高的 Claude Code 托管设置的 `env` 块中将 `OTEL_LOG_ASSISTANT_RESPONSES` 设为 `0`，而不是在每用户 Windows 注册表策略中设置。请先更新所有设备：旧版本仍会发送回复。\\n\\n如果[这些设置](https://claude.com/docs/third-party/claude-desktop/code#interaction-with-claude-code%E2%80%99s-own-managed-settings)中没有将 `parentSettingsBehavior` 设为 \\\"merge\\\"，Claude Code 可能会丢弃 Claude Desktop 传递给它的限制。"
+  ],
+  [
+    "\\`standard\\` turns on Unified Claude. \\`off\\` turns Chat and Cowork off, which leaves only Code, or nothing where Code is off. \\`isClaudeCodeForDesktopEnabled\\` still decides Code. Under \\`standard\\`, if you use \\`chatSessionRetentionDays\\`, set \\`coworkSessionRetentionDays\\` as well: it covers new conversations that are Cowork tasks.\\n\\n**Unset:** the three settings that this key replaces decide until ${Me(\"2026-11-10\")} (12:00 PM PT). Current versions started after that read an unset key as \\`${Nr.value}\\`, so Cowork is on even where \\`${Nr.toggles.cowork}\\` is \\`false\\`. Where those three leave Chat and Cowork off, the newest versions read \\`off\\` until ${Me(Pe.supportEnds)} (12:00 PM PT).\\n\\nA non-empty value that the app does not recognize, such as \\`Standard\\`, is read as \\`off\\`.",
+    "\\`standard\\` 会开启统一 Claude（Unified Claude）。\\`off\\` 会关闭 Chat 和 Cowork，只留下 Code；如果 Code 也已关闭，则什么都不留。\\`isClaudeCodeForDesktopEnabled\\` 仍决定 Code 是否开启。在 \\`standard\\` 下，如果你使用 \\`chatSessionRetentionDays\\`，也请设置 \\`coworkSessionRetentionDays\\`：后者涵盖作为 Cowork 任务的新对话。\\n\\n**未设置：** 在 ${Me(\"2026-11-10\")}（太平洋时间中午 12:00）之前，由此键取代的三个设置决定行为。在该时间之后启动的当前版本会将未设置的键读取为 \\`${Nr.value}\\`，因此即使 \\`${Nr.toggles.cowork}\\` 为 \\`false\\`，Cowork 也会开启。如果那三个设置让 Chat 和 Cowork 保持关闭，最新版本会在 ${Me(Pe.supportEnds)}（太平洋时间中午 12:00）之前将其读取为 \\`off\\`。\\n\\n应用无法识别的非空值（例如 \\`Standard\\`）会被读取为 \\`off\\`。"
   ]
 ]

@@ -36,7 +36,7 @@ try {
     Set-Content -LiteralPath (Join-Path $pkgStore 'AppxManifest.xml') -Value $storeManifest -Encoding UTF8
 
     # Mock: store package appears first and has a higher version than official packages.
-    $script:MockPackages = @(
+    $mockPackages = @(
         [pscustomobject]@{
             Name              = 'AnthropicPBC.Claude'
             Version           = '6.28899.2.0'
@@ -56,8 +56,8 @@ try {
             PackageFamilyName = 'Claude_pzs8sxrjxfjjc'
         }
     )
-    function script:Get-ClaudeAppxPackages {
-        return $script:MockPackages
+    function Get-ClaudeAppxPackages {
+        return $mockPackages
     }
 
     # --- Test 1: Find-ClaudePath prefers newest official package over Store package ---
@@ -77,7 +77,7 @@ try {
     }
 
     # --- Test 3: When only Store package exists, Find-ClaudePath still returns it ---
-    $script:MockPackages = @($script:MockPackages[0])
+    $mockPackages = @($mockPackages[0])
     $selectedStoreOnly = Find-ClaudePath
     if ($selectedStoreOnly -ne $pkgStore) {
         throw "Find-ClaudePath should return Store package when no official package exists. Expected: $pkgStore, Got: $selectedStoreOnly"

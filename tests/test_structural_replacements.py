@@ -26,6 +26,129 @@ class StructuralReplacementTests(unittest.TestCase):
                 actual, _ = patcher.replace_frontend_hardcoded_text(case["text"], case["source"], "测试译文")
                 self.assertEqual(actual, case["expected"])
 
+    def test_object_keys_and_switch_labels_are_not_replaced(self):
+        unchanged = [
+            'const t={"Save As":1};',
+            'const t={a:1,"Save As":2};',
+            'switch(v){case "Save As":break}',
+        ]
+        for text in unchanged:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    patcher.replace_frontend_hardcoded_text(text, "Save As", "另存为"),
+                    (text, 0),
+                )
+        # 三元表达式里的可见文案不是对象键，仍应替换。
+        text = 'const t=x?"Save As":"Other";'
+        self.assertEqual(
+            patcher.replace_frontend_hardcoded_text(text, "Save As", "另存为"),
+            ('const t=x?"另存为":"Other";', 1),
+        )
+        # 带引号的词条同样按字面量逐处保护对象键。
+        keyed = 'const t={"Save As":1};'
+        self.assertEqual(
+            patcher.replace_frontend_hardcoded_text(keyed, '"Save As"', '"另存为"'),
+            (keyed, 0),
+        )
+
+    def test_lookup_and_comparison_operands_are_not_replaced(self):
+        unchanged = [
+            # 中括号查表：角色词典按英文键取消息描述，替换会让 formatMessage 收到 undefined。
+            'const i={Engineering:e(t,{...r["Software Engineer"]})};',
+            'const i={Engineering:e(t,{...r.Engineering})};',
+            # 与数据值比较：会话标题、表单行标签都用英文原值匹配。
+            'const t=x?.title==="Untitled"?void 0:x?.title;',
+            'const t=e.find(e=>e.label==="Current limit comes from");',
+            'switch(v){case "Theme":break}',
+        ]
+        for text in unchanged:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    patcher.replace_frontend_hardcoded_text(text, "Software Engineer", "软件工程师"),
+                    (text, 0),
+                )
+                self.assertEqual(
+                    patcher.replace_frontend_hardcoded_text(text, "Untitled", "未命名"),
+                    (text, 0),
+                )
+                self.assertEqual(
+                    patcher.replace_frontend_hardcoded_text(text, "Current limit comes from", "当前限额来自"),
+                    (text, 0),
+                )
+                self.assertEqual(
+                    patcher.replace_frontend_hardcoded_text(text, "Theme", "主题"),
+                    (text, 0),
+                )
+        # 数组字面量里的可见文案仍按原规则替换。
+        text = 'const a=["Theme","Other"];'
+        self.assertEqual(
+            patcher.replace_frontend_hardcoded_text(text, "Theme", "主题"),
+            ('const a=["主题","Other"];', 1),
+        )
+
+    def test_data_identifier_rules_are_absent(self):
+        identifiers = {
+            "Software Engineer", "Thai", "Delete marketplace", "Plugins deleted with it",
+            "Organization UUID", "Theme", "Applicant domain", "Invite domain",
+            "Requester domain", "Beta", "Untitled", "Current limit comes from", "Arabic",
+            "Claude for Life Sciences", "Claude for Financial Services", "Claude for Legal",
+            "Claude for legal",
+        }
+        for lang in ("zh-CN", "zh-TW", "zh-HK"):
+            rules = patcher.load_frontend_hardcoded_replacements(lang)
+            hits = sorted(source for source, _ in rules if source.strip('"') in identifiers)
+            with self.subTest(lang=lang):
+                self.assertEqual(hits, [])
+
+    def test_release_notes_entries_are_left_untouched(self):
+        rules = patcher._prepare_hardcoded_rules([("Continue", "继续")])
+        release = (
+            'const e=[{surface:"3p",kind:"fix",text:"Fixed Continue"},'
+            '{surface:"code",kind:"feat",text:"Continue"}];'
+        )
+        with tempfile.TemporaryDirectory() as tmp, patch.object(patcher, "_WORKER_RULES", rules):
+            bundle = Path(tmp) / "whats-new.js"
+            bundle.write_text(release, encoding="utf-8")
+            self.assertEqual(patcher._patch_frontend_file(str(bundle)), (False, 0))
+            self.assertEqual(bundle.read_text(encoding="utf-8"), release)
+
+            normal = Path(tmp) / "normal.js"
+            normal.write_text('const a="Continue";', encoding="utf-8")
+            self.assertEqual(patcher._patch_frontend_file(str(normal)), (True, 1))
+
+    def test_compound_default_message_rules_respect_catalog_translations(self):
+        source = 'defaultMessage:"Later"'
+        target = 'defaultMessage:"稍后"'
+        with patch.object(patcher, "_WORKER_TRANSLATED_MESSAGE_IDS", {"abc"}):
+            translated = 'defaultMessage:"Later",id:"abc"'
+            self.assertEqual(
+                patcher.replace_frontend_hardcoded_text(translated, source, target),
+                (translated, 0),
+            )
+            unknown = 'defaultMessage:"Later",id:"def"'
+            self.assertEqual(
+                patcher.replace_frontend_hardcoded_text(unknown, source, target),
+                ('defaultMessage:"稍后",id:"def"', 1),
+            )
+            bare = 'defaultMessage:"Later"'
+            self.assertEqual(
+                patcher.replace_frontend_hardcoded_text(bare, source, target),
+                ('defaultMessage:"稍后"', 1),
+            )
+
+    def test_default_message_fragments_follow_catalog_translations(self):
+        with patch.object(patcher, "_WORKER_TRANSLATED_MESSAGE_IDS", {"abc"}):
+            text = 'defaultMessage:"Couldn\\u2019t load this list",id:"abc"'
+            self.assertEqual(
+                patcher.replace_frontend_hardcoded_text(text, "Couldn\\u2019t load", "无法加载"),
+                (text, 0),
+            )
+            other = 'defaultMessage:"Couldn\\u2019t load this list",id:"def"'
+            self.assertEqual(
+                patcher.replace_frontend_hardcoded_text(other, "Couldn\\u2019t load", "无法加载"),
+                ('defaultMessage:"无法加载 this list",id:"def"', 1),
+            )
+
     def test_hardcoded_rules_can_match_text_from_an_earlier_rule(self):
         rules = patcher._prepare_hardcoded_rules([
             ("Original caption", "New caption"),

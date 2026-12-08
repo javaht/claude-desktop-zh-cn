@@ -3,6 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Load-InstallerFunctions.ps1') -FunctionNames @(
     'Require-File', 'Get-FrontendHardcodedReplacements', 'Test-PlainUiTextReplacement',
     'Test-StructuralJsReplacement', 'Test-StructuralJsLiteralContext',
+    'Test-QuotedPropertyKey', 'Test-QuotedLookupOperand', 'Test-ReleaseNotesBundle',
     'Replace-FrontendHardcodedText', 'Patch-HardcodedFrontendStrings'
 )
 $protected = @('Search', 'Add', 'Copy', 'Check', 'Tasks', 'Settings', 'Command', 'Cancel',

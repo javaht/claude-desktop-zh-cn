@@ -3684,7 +3684,7 @@ function Test-QuotedLookupOperand {
         }
         if ($idx -ge 0) {
             $ch = $stripped[$idx]
-            if ([char]::IsLetterOrDigit($ch) -or '_$])''"`.' .IndexOf($ch) -ge 0) {
+            if ([char]::IsLetterOrDigit($ch) -or ('_$])''"`.' ).IndexOf($ch) -ge 0) {
                 return $true
             }
         }

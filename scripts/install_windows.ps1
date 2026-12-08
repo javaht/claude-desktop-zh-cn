@@ -30,7 +30,7 @@ $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 $Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $BaseLanguageList = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"'
-$LanguageListPattern = [System.Text.RegularExpressions.Regex]::Escape($BaseLanguageList) + '(?:(?:,"zh-CN")|(?:,"zh-TW")|(?:,"zh-HK"))*\]'
+$LanguageListPattern = [System.Text.RegularExpressions.Regex]::Escape($BaseLanguageList) + '(?:(?:,"zh-CN")|(?:,"zh-TW")|(?:,"zh-HK")|(?:,"zh-Hans")|(?:,"zh-Hant"))*\]'
 $AsarIntegrityBlockSize = 4 * 1024 * 1024
 $script:CurrentBackupSetPath = $null
 $script:DetectedUnpackagedClaudePaths = @()
@@ -1291,13 +1291,88 @@ function Assert-WriteAccess {
     throw "无法获得 Claude 程序目录的写权限，已中止$Stage。请以管理员身份重试；若装的是 Microsoft Store 版，请改用官网安装包。"
 }
 
+function Resolve-RuntimeLocale {
+    param(
+        [string]$ResourcesPath,
+        [string]$Language
+    )
+
+    $mapped = switch ($Language) {
+        "zh-CN" { "zh-Hans" }
+        "zh-TW" { "zh-Hant" }
+        "zh-HK" { "zh-Hant" }
+        default { $Language }
+    }
+    if ($mapped -eq $Language) {
+        return $Language
+    }
+    $asarPath = Join-Path $ResourcesPath "app.asar"
+    if (-not (Test-Path -LiteralPath $asarPath -PathType Leaf)) {
+        return $Language
+    }
+    try {
+        $parsed = Read-AsarHeaderFromFile $asarPath
+        $entryPaths = @(Get-AsarEntryPaths $parsed["Header"])
+        if ($entryPaths -contains "resources/i18n/$mapped.json") {
+            return $mapped
+        }
+    }
+    catch {
+        return $Language
+    }
+    return $Language
+}
+
+function Convert-FrontendIndexHtml {
+    param(
+        [string]$HtmlText,
+        [string]$Language,
+        [string]$RuntimeLocale
+    )
+
+    $targetLocale = if ($RuntimeLocale) { $RuntimeLocale } else { $Language }
+    $regex = [System.Text.RegularExpressions.Regex]::new($LanguageListPattern)
+    $updated = $regex.Replace($HtmlText, ($BaseLanguageList + ',"' + $targetLocale + '"]'))
+
+    $targetJson = ConvertTo-Json -InputObject $targetLocale -Compress
+    $stampJson = ConvertTo-Json -InputObject ($targetLocale + ":" + $Language) -Compress
+    $body = '(()=>{try{var k="__claude_zh_patch_locale__",t=' + $targetJson + ',s=' + $stampJson + ',c=localStorage.getItem("spa:locale");if(localStorage.getItem(k)!==s||!c||(c!==t&&(c==="zh-CN"||c==="zh-TW"||c==="zh-HK"||c==="zh-Hans"||c==="zh-Hant"))){localStorage.setItem(k,s);localStorage.setItem("spa:locale",t);localStorage.removeItem("spa:locale-source")}}catch{}})()'
+    $scriptTag = '<script>/*__claudeZhDefaultLocaleStart*/' + $body + '/*__claudeZhDefaultLocaleEnd*/</script>'
+
+    $markerPattern = '<script>\s*/\*__claudeZhDefaultLocaleStart\*/[\s\S]*?/\*__claudeZhDefaultLocaleEnd\*/\s*</script>'
+    if ([System.Text.RegularExpressions.Regex]::IsMatch($updated, $markerPattern)) {
+        $updated = [System.Text.RegularExpressions.Regex]::Replace($updated, $markerPattern, $scriptTag, 1)
+    }
+    elseif ([System.Text.RegularExpressions.Regex]::IsMatch($updated, '<head\b|<script\b', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)) {
+        $charsetMatch = [System.Text.RegularExpressions.Regex]::Match($updated, '<meta\b[^>]*charset\s*=[^>]*>', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+        if ($charsetMatch.Success) {
+            $pos = $charsetMatch.Index + $charsetMatch.Length
+            $updated = $updated.Substring(0, $pos) + $scriptTag + $updated.Substring($pos)
+        }
+        else {
+            $headMatch = [System.Text.RegularExpressions.Regex]::Match($updated, '<head\b[^>]*>', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+            if ($headMatch.Success) {
+                $pos = $headMatch.Index + $headMatch.Length
+                $updated = $updated.Substring(0, $pos) + $scriptTag + $updated.Substring($pos)
+            }
+            else {
+                $updated = $scriptTag + $updated
+            }
+        }
+    }
+    return $updated
+}
+
 function Install-LanguageFiles {
     param(
         [string]$ResourcesPath,
         [hashtable]$Pack,
         [string]$Lang,
+        [string]$RuntimeLocale = "",
         [switch]$DesktopOnly
     )
+
+    $targetLocale = if ($RuntimeLocale) { $RuntimeLocale } else { $Lang }
 
     if (-not $DesktopOnly) {
         $i18nDir = Join-Path $ResourcesPath "ion-dist\i18n"
@@ -1305,8 +1380,8 @@ function Install-LanguageFiles {
         New-Item -ItemType Directory -Path $i18nDir -Force | Out-Null
         New-Item -ItemType Directory -Path $statsigDir -Force | Out-Null
 
-        Copy-Item $Pack["Frontend"] (Join-Path $i18nDir "$Lang.json") -Force
-        Write-Host "  installed ion-dist/i18n/$Lang.json" -ForegroundColor Green
+        Copy-Item $Pack["Frontend"] (Join-Path $i18nDir "$targetLocale.json") -Force
+        Write-Host "  installed ion-dist/i18n/$targetLocale.json" -ForegroundColor Green
     }
 
     Copy-Item $Pack["Desktop"] (Join-Path $ResourcesPath "$Lang.json") -Force
@@ -1334,8 +1409,8 @@ function Install-LanguageFiles {
         return
     }
 
-    Copy-Item $Pack["Statsig"] (Join-Path $statsigDir "$Lang.json") -Force
-    Write-Host "  installed ion-dist/i18n/statsig/$Lang.json" -ForegroundColor Green
+    Copy-Item $Pack["Statsig"] (Join-Path $statsigDir "$targetLocale.json") -Force
+    Write-Host "  installed ion-dist/i18n/statsig/$targetLocale.json" -ForegroundColor Green
 
     # Claude 2.9939.2 起前端强制加载 dynamic catalog，缺失会让整个语言包加载失败并
     # 回退英文。若项目自带对应的中文 dynamic 词表则优先使用，否则按官方 en-US 原文兜底。
@@ -1346,8 +1421,8 @@ function Install-LanguageFiles {
         $localizedDynamic = Join-Path (Split-Path -Parent $scriptDir) "resources\dynamic-$Lang.json"
         $dynamicSource = if (Test-Path $localizedDynamic) { $localizedDynamic } else { $dynamicEn }
         New-Item -ItemType Directory -Path $dynamicDir -Force | Out-Null
-        Copy-Item $dynamicSource (Join-Path $dynamicDir "$Lang.json") -Force
-        Write-Host "  installed ion-dist/i18n/dynamic/$Lang.json" -ForegroundColor Green
+        Copy-Item $dynamicSource (Join-Path $dynamicDir "$targetLocale.json") -Force
+        Write-Host "  installed ion-dist/i18n/dynamic/$targetLocale.json" -ForegroundColor Green
     }
 }
 
@@ -2170,9 +2245,16 @@ function Initialize-FrontendPatchTarget {
     $markerPath = Join-Path $ResourcesPath ".zh-cn-asar-extracted"
     if (Test-Path -LiteralPath $workspacePath) {
         if (-not (Test-Path -LiteralPath $markerPath -PathType Leaf)) {
-            throw "发现未标记的 ion-dist 目录，为避免删除用户文件已停止: $workspacePath"
+            $hasAnyJs = @(Get-ChildItem -LiteralPath $workspacePath -Filter "*.js" -File -Recurse -ErrorAction SilentlyContinue).Count -gt 0
+            if ($hasAnyJs) {
+                throw "发现未标记的 ion-dist 目录，为避免删除用户文件已停止: $workspacePath"
+            }
+            Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+            Write-Host "  removed placeholder ion-dist directory" -ForegroundColor DarkGray
         }
-        Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+        else {
+            Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+        }
     }
     Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue
 
@@ -2246,17 +2328,27 @@ function Patch-AsarFrontendDirect {
     param(
         [string]$ResourcesPath,
         [hashtable]$Pack,
-        [string]$Language
+        [string]$Language,
+        [string]$RuntimeLocale = ""
     )
+
+    $targetLocale = if ($RuntimeLocale) { $RuntimeLocale } else { $Language }
 
     $asarPath = Join-Path $ResourcesPath "ion-dist.asar"
     $workspacePath = Join-Path $ResourcesPath "ion-dist"
     $markerPath = Join-Path $ResourcesPath ".zh-cn-asar-extracted"
     if (Test-Path -LiteralPath $workspacePath) {
         if (-not (Test-Path -LiteralPath $markerPath -PathType Leaf)) {
-            throw "发现未标记的 ion-dist 目录，为避免删除用户文件已停止: $workspacePath"
+            $hasAnyJs = @(Get-ChildItem -LiteralPath $workspacePath -Filter "*.js" -File -Recurse -ErrorAction SilentlyContinue).Count -gt 0
+            if ($hasAnyJs) {
+                throw "发现未标记的 ion-dist 目录，为避免删除用户文件已停止: $workspacePath"
+            }
+            Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+            Write-Host "  removed placeholder ion-dist directory" -ForegroundColor DarkGray
         }
-        Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+        else {
+            Remove-GeneratedFrontendWorkspace $ResourcesPath $workspacePath
+        }
     }
     Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue
 
@@ -2274,13 +2366,13 @@ function Patch-AsarFrontendDirect {
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $displayMarker = "__claudeZhLabelPatch"
-    $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
+    $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
 
     Write-Host "  直接扫描 ion-dist.asar（免解包落盘，规则数: $($prepared.Count)）..." -ForegroundColor DarkGray
     $scan = [ClaudeZhPatch.AsarHelper]::ScanFrontendAsar(
         $asarPath,
-        $Language,
+        $targetLocale,
         $BaseLanguageList,
         $LanguageListPattern,
         $prepared.ToArray(),
@@ -2298,10 +2390,10 @@ function Patch-AsarFrontendDirect {
     }
     Write-Host "  located $($scan.WhitelistMatchedNames.Length)/$($scan.TotalJsFiles) frontend JS files containing target text" -ForegroundColor DarkGray
     foreach ($name in $scan.WhitelistAlreadyNames) {
-        Write-Host "  $Language already registered: $name" -ForegroundColor Green
+        Write-Host "  $targetLocale already registered: $name" -ForegroundColor Green
     }
     foreach ($name in $scan.WhitelistChangedNames) {
-        Write-Host "  patched language whitelist for ${Language}: $name" -ForegroundColor Green
+        Write-Host "  patched language whitelist for ${targetLocale}: $name" -ForegroundColor Green
     }
     if (($scan.WhitelistChangedNames.Length + $scan.WhitelistAlreadyNames.Length) -eq 0) {
         throw "未能注册中文语言，Claude 前端 bundle 格式可能已经变化。"
@@ -2358,25 +2450,40 @@ function Patch-AsarFrontendDirect {
         $overlays[$kv.Key] = $Utf8NoBom.GetBytes($kv.Value)
     }
 
-    $overlays["i18n/$Language.json"] = [IO.File]::ReadAllBytes($Pack["Frontend"])
-    Write-Host "  installed ion-dist/i18n/$Language.json" -ForegroundColor Green
-    $overlays["i18n/statsig/$Language.json"] = [IO.File]::ReadAllBytes($Pack["Statsig"])
-    Write-Host "  installed ion-dist/i18n/statsig/$Language.json" -ForegroundColor Green
+    if ($scan.HasIndexHtml) {
+        $patchedIndexHtml = Convert-FrontendIndexHtml $scan.IndexHtmlText $Language $targetLocale
+        if ($patchedIndexHtml -cne $scan.IndexHtmlText) {
+            $overlays["index.html"] = $Utf8NoBom.GetBytes($patchedIndexHtml)
+            Write-Host "  patched ion-dist/index.html default locale: $targetLocale" -ForegroundColor Green
+        }
+    }
+
+    $packFrontendText = [IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8)
+    if ($targetLocale -ne $Language -and $scan.HasEnUsJson) {
+        $mergedTarget = Merge-LocaleJson $scan.EnUsJsonText $packFrontendText
+        $overlays["i18n/$targetLocale.json"] = $Utf8NoBom.GetBytes($mergedTarget.Json)
+    }
+    else {
+        $overlays["i18n/$targetLocale.json"] = [IO.File]::ReadAllBytes($Pack["Frontend"])
+    }
+    Write-Host "  installed ion-dist/i18n/$targetLocale.json" -ForegroundColor Green
+    $overlays["i18n/statsig/$targetLocale.json"] = [IO.File]::ReadAllBytes($Pack["Statsig"])
+    Write-Host "  installed ion-dist/i18n/statsig/$targetLocale.json" -ForegroundColor Green
 
     if ($scan.HasDynamicEnUs) {
         $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
         $localizedDynamic = Join-Path (Split-Path -Parent $scriptDir) "resources\dynamic-$Language.json"
         if (Test-Path -LiteralPath $localizedDynamic -PathType Leaf) {
-            $overlays["i18n/dynamic/$Language.json"] = [IO.File]::ReadAllBytes($localizedDynamic)
+            $overlays["i18n/dynamic/$targetLocale.json"] = [IO.File]::ReadAllBytes($localizedDynamic)
         }
         else {
-            $overlays["i18n/dynamic/$Language.json"] = $scan.DynamicEnUsBytes
+            $overlays["i18n/dynamic/$targetLocale.json"] = $scan.DynamicEnUsBytes
         }
-        Write-Host "  installed ion-dist/i18n/dynamic/$Language.json" -ForegroundColor Green
+        Write-Host "  installed ion-dist/i18n/dynamic/$targetLocale.json" -ForegroundColor Green
     }
 
-    if ($scan.HasEnUsJson) {
-        $mergedEnUs = Merge-LocaleJson $scan.EnUsJsonText ([IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8))
+    if ($targetLocale -eq $Language -and $scan.HasEnUsJson) {
+        $mergedEnUs = Merge-LocaleJson $scan.EnUsJsonText $packFrontendText
         if ($mergedEnUs.Changed -gt 0) {
             $overlays["i18n/en-US.json"] = $Utf8NoBom.GetBytes($mergedEnUs.Json)
             Write-Host "  ion-dist.asar 已把 $Language 词库覆盖进 i18n/en-US.json（$($mergedEnUs.Changed) 条）" -ForegroundColor Green
@@ -2658,8 +2765,11 @@ function Patch-DesktopShellLocale {
     param(
         [string]$ResourcesPath,
         [string]$Lang,
+        [string]$RuntimeLocale = "",
         [switch]$SkipIntegritySync
     )
+
+    $targetLocale = if ($RuntimeLocale) { $RuntimeLocale } else { $Lang }
 
     # Claude 4.29+ 的主进程界面（原生菜单栏、任务栏右键菜单）只从 app.asar 内的
     # resources/i18n 词库取文案，但语言白名单不含中文、渲染进程还会把 locale 写回
@@ -2682,6 +2792,87 @@ function Patch-DesktopShellLocale {
     $basePath = "resources/i18n/en-US.json"
     if ($entryPaths -notcontains $basePath) {
         Write-Host "  [提示] app.asar 内未找到 $basePath，当前版本可能不读取壳层词库，跳过主进程菜单汉化。" -ForegroundColor DarkYellow
+        return
+    }
+
+    $nativeLocalePath = "resources/i18n/$targetLocale.json"
+    $hasNativeLocale = $entryPaths -contains $nativeLocalePath
+
+    if ($hasNativeLocale) {
+        try {
+            $baseObj = ([Text.Encoding]::UTF8.GetString((Read-AsarEntryBytes $asarPath $parsed $basePath))) | ConvertFrom-Json
+            $nativeJson = [Text.Encoding]::UTF8.GetString((Read-AsarEntryBytes $asarPath $parsed $nativeLocalePath))
+            $nativeObj = $nativeJson | ConvertFrom-Json
+            $overlayObj = ([IO.File]::ReadAllText($desktopPack, [Text.Encoding]::UTF8)) | ConvertFrom-Json
+            $additionsObj = New-Object psobject
+            $addCount = 0
+            foreach ($prop in $overlayObj.PSObject.Properties) {
+                if ($prop.Value -isnot [string] -or -not $prop.Value.Trim()) { continue }
+                $existingNative = $nativeObj.PSObject.Properties[$prop.Name]
+                if ($null -ne $existingNative -and $existingNative.Value -is [string] -and $existingNative.Value.Trim()) { continue }
+                $baseProp = $baseObj.PSObject.Properties[$prop.Name]
+                if ($null -ne $baseProp -and [string]$baseProp.Value -ceq [string]$prop.Value) { continue }
+                Add-Member -InputObject $additionsObj -NotePropertyName $prop.Name -NotePropertyValue $prop.Value
+                $addCount++
+            }
+            if ($addCount -eq 0) {
+                Write-Host "  app.asar 的 $nativeLocalePath 已是最新中文词库" -ForegroundColor Green
+                return
+            }
+            $additionsJson = $additionsObj | ConvertTo-Json -Depth 4 -Compress
+            $merged = Merge-LocaleJson $nativeJson $additionsJson
+        }
+        catch {
+            Write-Host "  [提示] 词库不是有效 JSON，跳过主进程菜单汉化: $($_.Exception.Message)" -ForegroundColor DarkYellow
+            return
+        }
+
+        if ($merged.Changed -le 0) {
+            Write-Host "  app.asar 的 $nativeLocalePath 已是最新中文词库" -ForegroundColor Green
+            return
+        }
+
+        if (-not ("ClaudeZhPatch.AsarHelper" -as [type]) -and $script:FrontendPatcherCSharp) {
+            try { Add-Type -TypeDefinition $script:FrontendPatcherCSharp -ErrorAction Stop } catch {}
+        }
+
+        if ("ClaudeZhPatch.AsarHelper" -as [type]) {
+            $setPaths = [string[]]@($nativeLocalePath)
+            $setContents = New-Object 'byte[][]' 1
+            $setContents[0] = [Text.Encoding]::UTF8.GetBytes($merged.Json)
+            $addPaths = [string[]]@()
+            $addContents = New-Object 'byte[][]' 0
+
+            Assert-AsarReplaceable -Path $asarPath
+            $temporary = "$asarPath.zh-cn-new"
+            Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+            Backup-ModifiedFile $ResourcesPath $asarPath
+            try {
+                $applied = [ClaudeZhPatch.AsarHelper]::UpdateAsarEntries(
+                    $asarPath,
+                    $temporary,
+                    $setPaths,
+                    $setContents,
+                    $addPaths,
+                    $addContents,
+                    [int]$AsarIntegrityBlockSize
+                )
+                if ($applied -gt 0) {
+                    Move-FileWithRetry -Source $temporary -Destination $asarPath
+                }
+            }
+            catch {
+                Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+                throw
+            }
+        }
+        else {
+            Set-AsarEntryContent -AsarPath $asarPath -ResourcesPath $ResourcesPath -EntryPath $nativeLocalePath -Content ([Text.Encoding]::UTF8.GetBytes($merged.Json))
+        }
+        Write-Host "  app.asar 已补全官方壳层词库 $nativeLocalePath（+$($merged.Changed) 条）" -ForegroundColor Green
+        if (-not $SkipIntegritySync) {
+            Sync-ClaudeExeAsarIntegrity $ResourcesPath
+        }
         return
     }
 
@@ -3316,7 +3507,7 @@ function Patch-LanguageDisplayNames {
         return
     }
 
-    $patch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
+    $patch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $patchedFiles = 0
     foreach ($file in $jsFiles) {
         $text = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
@@ -3447,6 +3638,69 @@ function Test-StructuralJsLiteralContext {
     )
 }
 
+function Test-QuotedPropertyKey {
+    param(
+        [string]$Text,
+        [int]$Start,
+        [int]$End
+    )
+
+    $afterLen = [Math]::Min(8, $Text.Length - $End)
+    if ($afterLen -le 0) {
+        return $false
+    }
+    $after = $Text.Substring($End, $afterLen)
+    if ($after -notmatch '^\s*:') {
+        return $false
+    }
+    $idx = $Start - 1
+    while ($idx -ge 0 -and ($Text[$idx] -eq ' ' -or $Text[$idx] -eq "`t" -or $Text[$idx] -eq "`r" -or $Text[$idx] -eq "`n")) {
+        $idx--
+    }
+    if ($idx -lt 0) {
+        return $true
+    }
+    if ($Text[$idx] -eq '{' -or $Text[$idx] -eq ',') {
+        return $true
+    }
+    $prefixStart = [Math]::Max(0, $Start - 16)
+    $prefix = $Text.Substring($prefixStart, $Start - $prefixStart)
+    return $prefix -cmatch '\bcase\s*$'
+}
+
+function Test-QuotedLookupOperand {
+    param(
+        [string]$Text,
+        [int]$Start
+    )
+
+    $prefixStart = [Math]::Max(0, $Start - 32)
+    $before = $Text.Substring($prefixStart, $Start - $prefixStart)
+    $stripped = $before.TrimEnd(' ', "`t", "`r", "`n")
+    if ($stripped.EndsWith('[')) {
+        $idx = $stripped.Length - 2
+        while ($idx -ge 0 -and ($stripped[$idx] -eq ' ' -or $stripped[$idx] -eq "`t" -or $stripped[$idx] -eq "`r" -or $stripped[$idx] -eq "`n")) {
+            $idx--
+        }
+        if ($idx -ge 0) {
+            $ch = $stripped[$idx]
+            if ([char]::IsLetterOrDigit($ch) -or '_$])''"`.' .IndexOf($ch) -ge 0) {
+                return $true
+            }
+        }
+    }
+    if ($before -match '(===|!==|==|!=)\s*$') {
+        return $true
+    }
+    return $before -cmatch '\bcase\s*$'
+}
+
+function Test-ReleaseNotesBundle {
+    param([string]$Text)
+
+    return ([System.Text.RegularExpressions.Regex]::Matches($Text, 'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:').Count -ge 2)
+}
+
 function Replace-FrontendHardcodedText {
     param(
         [string]$Text,
@@ -3455,6 +3709,10 @@ function Replace-FrontendHardcodedText {
     )
 
     if (Test-StructuralJsReplacement $Source) {
+        return @{ Text = $Text; Count = 0 }
+    }
+
+    if (Test-ReleaseNotesBundle $Text) {
         return @{ Text = $Text; Count = 0 }
     }
 
@@ -3483,6 +3741,13 @@ function Replace-FrontendHardcodedText {
         {
             param($match)
             if (Test-StructuralJsLiteralContext $Text $match.Index) {
+                return $match.Value
+            }
+            $end = $match.Index + $match.Length
+            if (Test-QuotedPropertyKey $Text $match.Index $end) {
+                return $match.Value
+            }
+            if (Test-QuotedLookupOperand $Text $match.Index) {
                 return $match.Value
             }
             $script:__frontendReplacementCount += 1
@@ -4152,6 +4417,66 @@ namespace ClaudeZhPatch
             "(?<![A-Za-z0-9_$-])[\\w$-]*[Ii]con(?:Name)?\\s*:\\s*(?<alias>[A-Za-z0-9_$]+)\\b.*?(?:=\\s*\\k<alias>\\s*===\\s*void 0\\s*\\?\\s*|=\\s*\\k<alias>\\s*!==\\s*void 0\\s*\\?\\s*\\k<alias>\\s*:\\s*|(?<![A-Za-z0-9_$-])\\k<alias>\\s*\\?\\?\\s*)$",
             RegexOptions.Compiled);
 
+        static readonly Regex ReleaseNotesEntryRe = new Regex(
+            "surface:\"[^\"]{1,24}\",kind:\"(?:feat|fix|improvement)\",text:",
+            RegexOptions.Compiled);
+
+        static readonly Regex ColonPrefixRe = new Regex("^\\s*:", RegexOptions.Compiled);
+        static readonly Regex CaseSuffixRe = new Regex("\\bcase\\s*$", RegexOptions.Compiled);
+        static readonly Regex CompareSuffixRe = new Regex("(===|!==|==|!=)\\s*$", RegexOptions.Compiled);
+
+        static bool IsReleaseNotesBundle(string text)
+        {
+            MatchCollection matches = ReleaseNotesEntryRe.Matches(text);
+            return matches.Count >= 2;
+        }
+
+        static bool IsQuotedPropertyKey(string text, int start, int end)
+        {
+            int afterLen = Math.Min(8, text.Length - end);
+            if (afterLen <= 0) return false;
+            if (!ColonPrefixRe.IsMatch(text.Substring(end, afterLen))) return false;
+            int idx = start - 1;
+            while (idx >= 0 && (text[idx] == ' ' || text[idx] == '\t' || text[idx] == '\r' || text[idx] == '\n'))
+            {
+                idx--;
+            }
+            if (idx < 0) return true;
+            if (text[idx] == '{' || text[idx] == ',') return true;
+            int prefixStart = Math.Max(0, start - 16);
+            string prefix = text.Substring(prefixStart, start - prefixStart);
+            return CaseSuffixRe.IsMatch(prefix);
+        }
+
+        static bool IsQuotedLookupOperand(string text, int start)
+        {
+            int prefixStart = Math.Max(0, start - 32);
+            string before = text.Substring(prefixStart, start - prefixStart);
+            int len = before.Length;
+            while (len > 0 && (before[len - 1] == ' ' || before[len - 1] == '\t' || before[len - 1] == '\r' || before[len - 1] == '\n'))
+            {
+                len--;
+            }
+            if (len > 0 && before[len - 1] == '[')
+            {
+                int idx = len - 2;
+                while (idx >= 0 && (before[idx] == ' ' || before[idx] == '\t' || before[idx] == '\r' || before[idx] == '\n'))
+                {
+                    idx--;
+                }
+                if (idx >= 0)
+                {
+                    char ch = before[idx];
+                    if (char.IsLetterOrDigit(ch) || ch == '_' || ch == '$' || ch == ']' || ch == ')' || ch == '\'' || ch == '"' || ch == '`' || ch == '.')
+                    {
+                        return true;
+                    }
+                }
+            }
+            if (CompareSuffixRe.IsMatch(before)) return true;
+            return CaseSuffixRe.IsMatch(before);
+        }
+
         static bool IsStructuralJsLiteralContext(string text, int literalStart)
         {
             int prefixStart = Math.Max(0, literalStart - 160);
@@ -4184,7 +4509,10 @@ namespace ClaudeZhPatch
                     if ((q == '"' || q == '\'' || q == '`') && current[idx + srcLen] == q)
                     {
                         int litStart = idx - 1;
-                        if (!IsStructuralJsLiteralContext(current, litStart))
+                        int litEnd = idx + srcLen + 1;
+                        if (!IsStructuralJsLiteralContext(current, litStart) &&
+                            !IsQuotedPropertyKey(current, litStart, litEnd) &&
+                            !IsQuotedLookupOperand(current, litStart))
                         {
                             if (sb == null) sb = new StringBuilder(len + 64);
                             sb.Append(current, lastCopy, litStart - lastCopy);
@@ -4238,6 +4566,10 @@ namespace ClaudeZhPatch
         {
             count = 0;
             if (string.IsNullOrEmpty(text) || compiled == null || compiled.RuleCount == 0)
+            {
+                return text;
+            }
+            if (IsReleaseNotesBundle(text))
             {
                 return text;
             }
@@ -4392,6 +4724,8 @@ namespace ClaudeZhPatch
         public string EnUsJsonText;
         public bool HasDynamicEnUs;
         public byte[] DynamicEnUsBytes;
+        public bool HasIndexHtml;
+        public string IndexHtmlText;
     }
 
     public static class AsarHelper
@@ -5270,6 +5604,12 @@ namespace ClaudeZhPatch
                 {
                     res.HasDynamicEnUs = true;
                     res.DynamicEnUsBytes = ReadEntryExact(i18nFs, dataStart, GetInt64Prop(dynNode, "offset"), GetInt64Prop(dynNode, "size"));
+                }
+                JsonObject indexHtmlNode = FindNode(header, "index.html");
+                if (indexHtmlNode != null && !indexHtmlNode.ContainsKey("files") && !GetBoolProp(indexHtmlNode, "unpacked"))
+                {
+                    res.HasIndexHtml = true;
+                    res.IndexHtmlText = DecodeUtf8StripBom(ReadEntryExact(i18nFs, dataStart, GetInt64Prop(indexHtmlNode, "offset"), GetInt64Prop(indexHtmlNode, "size")));
                 }
             }
 
@@ -6176,6 +6516,26 @@ function Set-ClaudeLocale {
         $config | Add-Member -NotePropertyName "locale" -NotePropertyValue $Locale -Force
         Save-JsonNoBom $configPath $config
         Write-Host "  locale=${Locale}: $configPath" -ForegroundColor Green
+
+        if ((Split-Path -Leaf $parent) -eq "Claude-3p" -and (Test-Path -LiteralPath $parent -PathType Container)) {
+            $accountFiles = @(Get-ChildItem -LiteralPath $parent -Filter "cowork_account_settings.json" -File -Recurse -ErrorAction SilentlyContinue)
+            foreach ($accFile in $accountFiles) {
+                try {
+                    $accObj = Get-Content $accFile.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+                    if ($null -ne $accObj -and
+                        $accObj.PSObject.Properties["__account_profile"] -and
+                        $accObj.__account_profile -is [pscustomobject] -and
+                        $accObj.__account_profile.PSObject.Properties["locale"] -and
+                        [string]$accObj.__account_profile.locale -cne $Locale) {
+                        $accObj.__account_profile.locale = $Locale
+                        Save-JsonNoBom $accFile.FullName $accObj
+                        Write-Host "  account_profile.locale=${Locale}: $($accFile.FullName)" -ForegroundColor Green
+                    }
+                }
+                catch {
+                }
+            }
+        }
     }
 }
 
@@ -7446,18 +7806,20 @@ function Install-WindowsLanguagePack {
                 try { Add-Type -TypeDefinition $script:FrontendPatcherCSharp -ErrorAction Stop } catch {}
             }
         }
+        $runtimeLocale = Resolve-RuntimeLocale $resourcesPath $LanguageCode
+        Write-Host "  runtime locale: $runtimeLocale (resource pack: $LanguageCode)" -ForegroundColor DarkGray
         $useDirectAsar = ($bundleMode -eq "Asar") -and [bool]("ClaudeZhPatch.AsarHelper" -as [type])
 
         if ($useDirectAsar) {
             Write-Step "[4/7] 写入 $label 桌面资源"
-            Install-LanguageFiles $resourcesPath $pack $LanguageCode -DesktopOnly
+            Install-LanguageFiles $resourcesPath $pack $LanguageCode -RuntimeLocale $runtimeLocale -DesktopOnly
 
             Write-Step "[5/7] 扫描并汉化前端资源 (ion-dist.asar)"
-            Patch-AsarFrontendDirect $resourcesPath $pack $LanguageCode
+            Patch-AsarFrontendDirect $resourcesPath $pack $LanguageCode -RuntimeLocale $runtimeLocale
 
             Write-Step "[6/7] 汉化主进程菜单并同步完整性哈希"
             $null = Stop-ClaudeProcesses -RequireStopped
-            Patch-DesktopShellLocale $resourcesPath $LanguageCode -SkipIntegritySync
+            Patch-DesktopShellLocale $resourcesPath $LanguageCode -RuntimeLocale $runtimeLocale -SkipIntegritySync
             Sync-ClaudeExeAsarIntegrity $resourcesPath
             $usedAsarFrontend = $true
         }
@@ -7465,28 +7827,49 @@ function Install-WindowsLanguagePack {
             $patchTarget = Initialize-FrontendPatchTarget $resourcesPath
 
             Write-Step "[4/7] 写入 $label 资源"
-            Install-LanguageFiles $resourcesPath $pack $LanguageCode
+            Install-LanguageFiles $resourcesPath $pack $LanguageCode -RuntimeLocale $runtimeLocale
 
             Write-Step "[5/7] 注册中文语言"
-            Register-Language $resourcesPath $LanguageCode
+            Register-Language $resourcesPath $runtimeLocale
+            $indexHtmlPath = Join-Path $resourcesPath "ion-dist\index.html"
+            if (Test-Path -LiteralPath $indexHtmlPath -PathType Leaf) {
+                $htmlBefore = [IO.File]::ReadAllText($indexHtmlPath, [Text.Encoding]::UTF8)
+                $htmlAfter = Convert-FrontendIndexHtml $htmlBefore $LanguageCode $runtimeLocale
+                if ($htmlAfter -cne $htmlBefore) {
+                    Backup-ModifiedFile $resourcesPath $indexHtmlPath
+                    [IO.File]::WriteAllText($indexHtmlPath, $htmlAfter, $Utf8NoBom)
+                    Write-Host "  patched ion-dist/index.html default locale: $runtimeLocale" -ForegroundColor Green
+                }
+            }
 
             Write-Step "[6/7] 汉化硬编码界面文本"
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-LanguageDisplayNames $resourcesPath
-            # 前端同样固定加载 en-US 词库，把中文词库合并进去才能覆盖仅存在于词库的文案。
-            $mergedFrontend = Merge-LocaleOverride (Join-Path $resourcesPath "ion-dist\i18n") $LanguageCode
-            if ($mergedFrontend -gt 0) {
-                Write-Host "  ion-dist.asar 已把 $LanguageCode 词库覆盖进 i18n/en-US.json（$mergedFrontend 条）" -ForegroundColor Green
+            $i18nDir = Join-Path $resourcesPath "ion-dist\i18n"
+            if ($runtimeLocale -eq $LanguageCode) {
+                # 前端同样固定加载 en-US 词库，把中文词库合并进去才能覆盖仅存在于词库的文案。
+                $mergedFrontend = Merge-LocaleOverride $i18nDir $LanguageCode
+                if ($mergedFrontend -gt 0) {
+                    Write-Host "  ion-dist.asar 已把 $LanguageCode 词库覆盖进 i18n/en-US.json（$mergedFrontend 条）" -ForegroundColor Green
+                }
+            }
+            else {
+                $enUsPath = Join-Path $i18nDir "en-US.json"
+                $targetJsonPath = Join-Path $i18nDir "$runtimeLocale.json"
+                if ((Test-Path -LiteralPath $enUsPath -PathType Leaf) -and (Test-Path -LiteralPath $targetJsonPath -PathType Leaf)) {
+                    $mergedTarget = Merge-LocaleJson ([IO.File]::ReadAllText($enUsPath, [Text.Encoding]::UTF8)) ([IO.File]::ReadAllText($targetJsonPath, [Text.Encoding]::UTF8))
+                    [IO.File]::WriteAllText($targetJsonPath, $mergedTarget.Json, $Utf8NoBom)
+                }
             }
             # 前端补丁阶段可能耗时数分钟，MSIX 版可能在期间被重新激活；写 app.asar 前再确认一次。
             $null = Stop-ClaudeProcesses -RequireStopped
             $usedAsarFrontend = $patchTarget.Mode -eq "Asar"
             if ($usedAsarFrontend) {
-                Patch-DesktopShellLocale $resourcesPath $LanguageCode -SkipIntegritySync
+                Patch-DesktopShellLocale $resourcesPath $LanguageCode -RuntimeLocale $runtimeLocale -SkipIntegritySync
             }
             else {
-                Patch-DesktopShellLocale $resourcesPath $LanguageCode
+                Patch-DesktopShellLocale $resourcesPath $LanguageCode -RuntimeLocale $runtimeLocale
             }
             Complete-FrontendPatchTarget $patchTarget
             Close-FrontendPatchTarget $patchTarget
@@ -7497,7 +7880,7 @@ function Install-WindowsLanguagePack {
         Patch-CoworkService $resourcesPath $appVersion
 
         Write-Step "[7/7] 写入用户语言配置"
-        Set-ClaudeLocale $LanguageCode
+        Set-ClaudeLocale $runtimeLocale
 
         Write-Step "重启 Claude Desktop"
         Restart-Claude $claudePath

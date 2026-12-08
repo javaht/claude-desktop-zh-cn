@@ -91,6 +91,30 @@ class UserLocaleTests(unittest.TestCase):
             self.assertIn(claude_dir, chowned_paths)
             self.assertIn(config_file, chowned_paths)
 
+    def test_updates_third_party_account_settings_locale_when_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            user_home = Path(tmp)
+            third_party_dir = user_home / "Library" / "Application Support" / "Claude-3p"
+            account_dir = third_party_dir / "org-1" / "acct-1"
+            account_dir.mkdir(parents=True, exist_ok=True)
+            (third_party_dir / "config.json").write_text('{"locale":"en-US"}', encoding="utf-8")
+            settings_file = account_dir / "cowork_account_settings.json"
+            settings_file.write_text(
+                '{"__account_profile":{"locale":"en-US","name":"User"},"other":1}',
+                encoding="utf-8",
+            )
+            no_locale_file = third_party_dir / "org-2" / "cowork_account_settings.json"
+            no_locale_file.parent.mkdir(parents=True, exist_ok=True)
+            no_locale_file.write_text('{"__account_profile":{"name":"NoLocale"}}', encoding="utf-8")
+
+            patcher.set_user_locale(user_home, "zh-Hans")
+
+            updated = json.loads(settings_file.read_text(encoding="utf-8"))
+            self.assertEqual(updated["__account_profile"]["locale"], "zh-Hans")
+            self.assertEqual(updated["other"], 1)
+            untouched = json.loads(no_locale_file.read_text(encoding="utf-8"))
+            self.assertNotIn("locale", untouched["__account_profile"])
+
 
 if __name__ == "__main__":
     unittest.main()

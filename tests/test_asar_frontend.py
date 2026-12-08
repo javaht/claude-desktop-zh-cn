@@ -263,6 +263,120 @@ class AsarFrontendTests(unittest.TestCase):
             (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
             self.assertFalse(patcher.update_electron_asar_integrity(app, "Resources/ion-dist.asar", asar))
 
+    def test_resolve_runtime_locale_prefers_native_bcp47_when_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            app = tmp / "Claude.app"
+            resources = app / "Contents/Resources"
+            resources.mkdir(parents=True)
+
+            # Older app.asar without zh-Hans/zh-Hant -> keeps zh-CN/zh-TW/zh-HK
+            old_src = tmp / "old-app"
+            (old_src / "resources/i18n").mkdir(parents=True)
+            (old_src / "resources/i18n/en-US.json").write_text('{"a":"A"}', encoding="utf-8")
+            patcher.build_asar(old_src, resources / "app.asar")
+            self.assertEqual(patcher.resolve_runtime_locale(app, "zh-CN"), "zh-CN")
+            self.assertEqual(patcher.resolve_runtime_locale(app, "zh-TW"), "zh-TW")
+
+            # Newer app.asar with zh-Hans/zh-Hant -> resolves to zh-Hans/zh-Hant
+            new_src = tmp / "new-app"
+            (new_src / "resources/i18n").mkdir(parents=True)
+            (new_src / "resources/i18n/en-US.json").write_text('{"a":"A"}', encoding="utf-8")
+            (new_src / "resources/i18n/zh-Hans.json").write_text('{"a":"甲"}', encoding="utf-8")
+            (new_src / "resources/i18n/zh-Hant.json").write_text('{"a":"甲"}', encoding="utf-8")
+            patcher.build_asar(new_src, resources / "app.asar")
+            self.assertEqual(patcher.resolve_runtime_locale(app, "zh-CN"), "zh-Hans")
+            self.assertEqual(patcher.resolve_runtime_locale(app, "zh-TW"), "zh-Hant")
+            self.assertEqual(patcher.resolve_runtime_locale(app, "zh-HK"), "zh-Hant")
+
+    def test_patch_frontend_index_html_file_is_idempotent_and_updates_whitelists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            index_html = Path(tmp) / "index.html"
+            raw = (
+                f'<!doctype html><html><head><meta charset="UTF-8">'
+                f'<script>var a={patcher.BASE_LANGUAGE_LIST}],b={patcher.BASE_LANGUAGE_LIST}];</script>'
+                f'</head><body></body></html>'
+            )
+            index_html.write_text(raw, encoding="utf-8")
+
+            self.assertTrue(patcher.patch_frontend_index_html_file(index_html, "zh-CN", "zh-Hans"))
+            once = index_html.read_text(encoding="utf-8")
+            self.assertEqual(once.count(f'{patcher.BASE_LANGUAGE_LIST},"zh-Hans"]'), 2)
+            self.assertIn('t="zh-Hans"', once)
+            self.assertIn(patcher.INDEX_HTML_DEFAULT_LOCALE_START, once)
+            self.assertIn('<meta charset="UTF-8"><script>/*__claudeZhDefaultLocaleStart*/', once)
+
+            # Re-running with same language is a no-op
+            self.assertFalse(patcher.patch_frontend_index_html_file(index_html, "zh-CN", "zh-Hans"))
+
+            # Switching language replaces the initializer and whitelists cleanly
+            self.assertTrue(patcher.patch_frontend_index_html_file(index_html, "zh-TW", "zh-Hant"))
+            switched = index_html.read_text(encoding="utf-8")
+            self.assertEqual(switched.count(patcher.INDEX_HTML_DEFAULT_LOCALE_START), 1)
+            self.assertEqual(switched.count(f'{patcher.BASE_LANGUAGE_LIST},"zh-Hant"]'), 2)
+            self.assertIn('t="zh-Hant"', switched)
+            self.assertNotIn(f'{patcher.BASE_LANGUAGE_LIST},"zh-Hans"]', switched)
+
+    def test_patch_desktop_shell_asar_supplements_native_catalog_and_updates_integrity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            app = tmp / "Claude.app"
+            resources = app / "Contents/Resources"
+            resources.mkdir(parents=True)
+
+            framework = app / patcher.ELECTRON_FRAMEWORK_REL
+            framework.parent.mkdir(parents=True)
+            sentinel = patcher.INTEGRITY_DIGEST_SENTINEL
+            framework.write_bytes(b"PAD" + sentinel + bytes([1, 1]) + bytes(32) + b"END")
+
+            app_src = tmp / "app-src"
+            (app_src / "resources/i18n").mkdir(parents=True)
+            (app_src / "node_modules").mkdir(parents=True)
+            (app_src / "resources/i18n/en-US.json").write_text(
+                json.dumps({"EfdnINFnIz": "File", "KeepOfficial": "Official"}), encoding="utf-8"
+            )
+            (app_src / "resources/i18n/zh-Hans.json").write_text(
+                json.dumps({"KeepOfficial": "官方译文"}), encoding="utf-8"
+            )
+            (app_src / "node_modules/native.node").write_text("native", encoding="utf-8")
+            app_asar = resources / "app.asar"
+            patcher.build_asar(app_src, app_asar)
+            app_unpacked = Path(str(app_asar) + ".unpacked/node_modules")
+            app_unpacked.mkdir(parents=True)
+            (app_unpacked / "native.node").write_text("native", encoding="utf-8")
+
+            # Mark native.node unpacked in app.asar header
+            data = app_asar.read_bytes()
+            hs, hstr, hdr = patcher.read_asar_header(data, app_asar)
+            hdr["files"]["node_modules"]["files"]["native.node"]["unpacked"] = True
+            with app_asar.open("wb") as f:
+                f.write(patcher.encode_asar_header(hdr))
+                f.write(data[8 + hs :])
+
+            app_hash = patcher.asar_header_hash(
+                patcher.read_asar_header(app_asar.read_bytes(), app_asar)[1]
+            )
+            info = {
+                "CFBundleIdentifier": "com.example.test",
+                "ElectronAsarIntegrity": {
+                    "Resources/app.asar": {"algorithm": "SHA256", "hash": app_hash},
+                },
+            }
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+            patcher.sync_integrity_digest_slot(app, info["ElectronAsarIntegrity"])
+
+            self.assertTrue(patcher.patch_desktop_shell_asar(app, "zh-CN", "zh-Hans"))
+            patcher.verify_electron_asar_integrity(app)
+
+            patched_data = app_asar.read_bytes()
+            p_hs, _p_hstr, p_hdr = patcher.read_asar_header(patched_data, app_asar)
+            self.assertTrue(p_hdr["files"]["node_modules"]["files"]["native.node"].get("unpacked"))
+            zh_hans = json.loads(
+                patcher.read_asar_entry(patched_data, p_hs, p_hdr, "resources/i18n/zh-Hans.json")
+            )
+            self.assertEqual(zh_hans["KeepOfficial"], "官方译文")
+            self.assertEqual(zh_hans["EfdnINFnIz"], "文件")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -544,6 +544,8 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
         (fake_resources / "ion-dist").symlink_to(work, target_is_directory=True)
 
         patcher.patch_language_whitelist(fake_app, target_code)
+        if patcher.patch_frontend_index_html_file(work / "index.html", lang, target_code):
+            log(f"已更新前端 index.html 默认语言: {target_code}")
         translated, fallback = merge_catalog(
             work / "i18n" / "en-US.json",
             patcher.RESOURCES / f"frontend-{source_code}.json",

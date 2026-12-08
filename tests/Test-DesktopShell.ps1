@@ -182,6 +182,35 @@ try {
         throw 'Merge-LocaleOverride should be idempotent.'
     }
 
+    # --- Claude 5.x/18.x native zh-Hans.json supplementation ---
+    $nativeFixture = Join-Path $temp 'native-fixture'
+    $nativeI18n = Join-Path (Join-Path $nativeFixture 'resources') 'i18n'
+    New-Item -ItemType Directory -Path $nativeI18n -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $nativeI18n 'en-US.json'), '{"OfficialKey":"Settings","MissingKey":"File"}', $utf8NoBom)
+    $zhOfficial = ([char]0x5B98) + ([char]0x65B9) + ([char]0x8BD1) + ([char]0x6587)
+    [IO.File]::WriteAllText((Join-Path $nativeI18n 'zh-Hans.json'), ('{"OfficialKey":"' + $zhOfficial + '"}'), $utf8NoBom)
+    $nativeAppAsar = Join-Path $temp 'native-app.asar'
+    New-AsarArchive $nativeFixture $nativeAppAsar
+    $nativeRes = Join-Path $temp 'native-res'
+    New-Item -ItemType Directory -Path $nativeRes -Force | Out-Null
+    Copy-Item $nativeAppAsar (Join-Path $nativeRes 'app.asar') -Force
+    $zhFile = ([char]0x6587) + ([char]0x4EF6)
+    [IO.File]::WriteAllText((Join-Path $nativeRes 'zh-CN.json'), ('{"OfficialKey":"ShouldNotOverwrite","MissingKey":"' + $zhFile + '"}'), $utf8NoBom)
+    $nativeExe = Join-Path $temp 'Claude.exe'
+    $nativeExeMarker = 'resources\\app.asar","alg":"SHA256","value":"'
+    [IO.File]::WriteAllText($nativeExe, ($nativeExeMarker + (Get-AsarHeaderHash (Join-Path $nativeRes 'app.asar')) + '"}PAD'), [Text.Encoding]::ASCII)
+
+    Patch-DesktopShellLocale $nativeRes 'zh-CN' -RuntimeLocale 'zh-Hans' -SkipIntegritySync
+
+    $nativeZhHans = [Text.Encoding]::UTF8.GetString((Get-EntryBytes (Join-Path $nativeRes 'app.asar') 'resources/i18n/zh-Hans.json')) | ConvertFrom-Json
+    if ($nativeZhHans.OfficialKey -ne $zhOfficial -or $nativeZhHans.MissingKey -ne $zhFile) {
+        throw 'Native zh-Hans.json supplementation overwrote official entry or missed addition.'
+    }
+    $nativeEnUs = [Text.Encoding]::UTF8.GetString((Get-EntryBytes (Join-Path $nativeRes 'app.asar') 'resources/i18n/en-US.json')) | ConvertFrom-Json
+    if ($nativeEnUs.OfficialKey -ne 'Settings' -or $nativeEnUs.MissingKey -ne 'File') {
+        throw 'Native zh-Hans.json supplementation must leave en-US.json untouched.'
+    }
+
     Write-Host 'PASS: desktop shell locale is applied in place without losing app.asar metadata.' -ForegroundColor Green
     Write-Host 'PASS: Claude.exe integrity hash is synchronized after patching app.asar.' -ForegroundColor Green
 }

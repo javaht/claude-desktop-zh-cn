@@ -41,6 +41,7 @@ $ErrorActionPreference = 'Stop'
     'Get-FrontendHardcodedReplacements',
     'Get-SlashCommandGlossConfig',
     'Convert-SlashCommandMenuText',
+    'Convert-FrontendIndexHtml',
     'Patch-AsarFrontendDirect'
 )
 
@@ -88,6 +89,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $assets 'chunk-intl.js'), $jsDisplay, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $i18n 'en-US.json'), '{"EfdnINFnIz":"File","artifactKey":"artifact","KeepMe":"Keep English"}', $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $dynamic 'en-US.json'), '{"dyn":"value"}', $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $source 'index.html'), ('<html><head><meta charset="UTF-8"><script>const l=' + $BaseLanguageList + '];</script></head></html>'), $utf8NoBom)
     $binaryBytes = [byte[]](0, 1, 2, 3, 255, 254, 128, 64, 42, 0, 99)
     [IO.File]::WriteAllBytes((Join-Path $source 'logo.bin'), $binaryBytes)
 
@@ -105,6 +107,11 @@ try {
         Frontend = $frontendPack
         Statsig = $statsigPack
     }
+
+    # Create an unmarked placeholder ion-dist directory without JS files (like Claude 18.x)
+    $placeholderDir = Join-Path $resources 'ion-dist'
+    New-Item -ItemType Directory -Path $placeholderDir -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $placeholderDir 'index.html'), '<html>placeholder</html>', $utf8NoBom)
 
     # First run: patches in-place without leaving ion-dist directory on disk
     Patch-AsarFrontendDirect $resources $pack 'zh-CN'
@@ -129,6 +136,10 @@ try {
     $patchedIntl = [IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $verifyDir 'assets') 'v1') 'chunk-intl.js'), [Text.Encoding]::UTF8)
     if (-not $patchedIntl.Contains('__claudeZhLabelPatch')) {
         throw 'Intl.DisplayNames patch was not applied by Patch-AsarFrontendDirect.'
+    }
+    $patchedIndexHtml = [IO.File]::ReadAllText((Join-Path $verifyDir 'index.html'), [Text.Encoding]::UTF8)
+    if ($patchedIndexHtml -notmatch '"zh-CN"' -or -not $patchedIndexHtml.Contains('__claudeZhDefaultLocaleStart')) {
+        throw 'index.html was not patched with whitelist and default locale initializer.'
     }
     $verifyI18n = Join-Path $verifyDir 'i18n'
     $mergedEnUs = [IO.File]::ReadAllText((Join-Path $verifyI18n 'en-US.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json

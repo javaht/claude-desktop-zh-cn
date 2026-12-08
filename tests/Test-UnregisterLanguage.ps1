@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 $Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $BaseLanguageList = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"'
-$LanguageListPattern = [regex]::Escape($BaseLanguageList) + '(?:(?:,"zh-CN")|(?:,"zh-TW")|(?:,"zh-HK"))*\]'
+$LanguageListPattern = [regex]::Escape($BaseLanguageList) + '(?:(?:,"zh-CN")|(?:,"zh-TW")|(?:,"zh-HK")|(?:,"zh-Hans")|(?:,"zh-Hant"))*\]'
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('claude-zh-unregister-test-' + [guid]::NewGuid())
 $assets = Join-Path $fixtureRoot 'ion-dist\assets\v1'
@@ -22,7 +22,7 @@ try {
     $nativeContent = ';const localeMap={"uk-UA":Zn,"zh-CN":Qn,"zh-TW":$n};const nativeList=["de","es","fr","it","ja","ko","pt","ru","zh-CN","zh-TW","id"];'
     [System.IO.File]::WriteAllText($nativeFile, $nativeContent, $Utf8NoBom)
 
-    foreach ($suffix in @(',"zh-CN"', ',"zh-TW","zh-HK"', ',"zh-CN","zh-TW","zh-CN"', '')) {
+    foreach ($suffix in @(',"zh-CN"', ',"zh-TW","zh-HK"', ',"zh-Hans"', ',"zh-Hant"', ',"zh-CN","zh-TW","zh-CN"', '')) {
         $inputText = 'const whitelist=' + $BaseLanguageList + $suffix + '];const secondWhitelist=' + $BaseLanguageList + $suffix + ']' + $nativeContent
         $expected = 'const whitelist=' + $BaseLanguageList + '];const secondWhitelist=' + $BaseLanguageList + ']' + $nativeContent
 

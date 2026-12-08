@@ -60,7 +60,7 @@ echo
 ACTION="${CLAUDE_ACTION:-}"
 if [ -z "$ACTION" ]; then
   echo "请选择操作："
-  echo "  [1] 安装中文补丁（第三方 API 模式；不改写 app.asar，Claude 官方账号界面已自带中文）"
+  echo "  [1] 安装中文补丁（第三方 API 模式；汉化前端并补全壳层中文词表，Claude 官方账号界面已自带中文）"
   echo "  [2] 恢复原样 / 卸载补丁"
   echo "  [3] 自动更新设置（y=禁止自动更新，n=允许自动更新）"
   echo "  [4] 同步CC Switch skills （y=同步，n=删除之前的同步）"
@@ -132,7 +132,7 @@ fi
 
 if [ "$ACTION" = "install" ]; then
   echo "选择的语言: $LANG_CODE"
-  echo "说明: 只安装中文资源与前端汉化，不改写 app.asar；官方账号界面请使用 Claude 自带语言设置。"
+  echo "说明: 安装前端中文资源并按需补全壳层词表；官方账号界面请使用 Claude 自带语言设置。"
   echo
 fi
 

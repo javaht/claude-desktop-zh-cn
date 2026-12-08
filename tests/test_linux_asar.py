@@ -37,7 +37,10 @@ def make_frontend(root: Path) -> None:
     (i18n / "en-US.json").write_text(json.dumps({"hello": "Hello", "extra": "Extra"}), encoding="utf-8")
     (i18n / "dynamic" / "en-US.json").write_text(json.dumps({"model": "Model"}), encoding="utf-8")
     (i18n / "statsig" / "en-US.json").write_text(json.dumps({"flag": "Flag"}), encoding="utf-8")
-    (root / "index.html").write_text("<html></html>", encoding="utf-8")
+    (root / "index.html").write_text(
+        f'<html><head><meta charset="UTF-8"><script>const l={WHITELIST_JS}</script></head></html>',
+        encoding="utf-8",
+    )
 
 
 def first_overlay_entry(name: str) -> tuple[str, str]:
@@ -94,6 +97,9 @@ class LinuxAsarPatcherTests(unittest.TestCase):
             script = patcher.read_asar_entry(data, header_size, header, "assets/index-abc.js").decode()
             self.assertIn('"zh-Hans"', script)
             self.assertEqual(script.count('"zh-Hans"'), 1)
+            index_html = patcher.read_asar_entry(data, header_size, header, "index.html").decode()
+            self.assertIn('"zh-Hans"', index_html)
+            self.assertIn(patcher.INDEX_HTML_DEFAULT_LOCALE_START, index_html)
             self.assertEqual(catalog["7m+xur1GM0"], "文件管理器")
             provider_script = patcher.read_asar_entry(data, header_size, header, "assets/shared-1.js").decode()
             self.assertIn('const labels={gateway:"网关"};const provider="gateway";', provider_script)

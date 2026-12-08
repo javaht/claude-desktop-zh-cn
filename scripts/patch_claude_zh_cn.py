@@ -154,6 +154,36 @@ RESOURCE_LANG_ALIASES = {
     "zh-Hant": "zh-TW",
 }
 
+RUNTIME_LOCALE_MAP = {
+    "zh-CN": "zh-Hans",
+    "zh-TW": "zh-Hant",
+    "zh-HK": "zh-Hant",
+}
+
+INDEX_HTML_DEFAULT_LOCALE_START = "/*__claudeZhDefaultLocaleStart*/"
+INDEX_HTML_DEFAULT_LOCALE_END = "/*__claudeZhDefaultLocaleEnd*/"
+INDEX_HTML_DEFAULT_LOCALE_RE = re.compile(
+    r"<script>\s*/\*__claudeZhDefaultLocaleStart\*/[\s\S]*?/\*__claudeZhDefaultLocaleEnd\*/\s*</script>",
+)
+
+
+def resolve_runtime_locale(app: Path, lang_code: str) -> str:
+    """Resolve the runtime locale code supported by *app* (zh-Hans/zh-Hant on 5.x+)."""
+    mapped = RUNTIME_LOCALE_MAP.get(lang_code, lang_code)
+    if mapped == lang_code:
+        return lang_code
+    app_asar = app / APP_ASAR_REL
+    if not app_asar.is_file():
+        return lang_code
+    try:
+        data = app_asar.read_bytes()
+        _header_size, _header_string, header = read_asar_header(data, app_asar)
+        if asar_entry(header, f"resources/i18n/{mapped}.json") is not None:
+            return mapped
+    except Exception:
+        return lang_code
+    return lang_code
+
 
 def resource_language_code(lang_code: str) -> str:
     """Map a runtime locale code to the repository resource suffix."""
@@ -323,7 +353,7 @@ def patch_language_display_names(app: Path) -> None:
         raise SystemExit(f"Cannot find frontend index bundle in {assets_dir}")
 
     marker = "__claudeZhLabelPatch"
-    patch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
+    patch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     for path in candidates:
         text = path.read_text(encoding="utf-8")
         if marker in text:
@@ -331,6 +361,60 @@ def patch_language_display_names(app: Path) -> None:
             continue
         path.write_text(text + patch, encoding="utf-8")
         print(f"Patched language display names: {path.name}")
+
+
+def build_index_html_default_locale_script(lang_code: str, runtime_locale: str) -> str:
+    target_json = json.dumps(runtime_locale, ensure_ascii=False)
+    stamp_json = json.dumps(f"{runtime_locale}:{lang_code}", ensure_ascii=False)
+    body = (
+        f"(()=>{{try{{var k=\"__claude_zh_patch_locale__\",t={target_json},s={stamp_json},"
+        "c=localStorage.getItem(\"spa:locale\");"
+        "if(localStorage.getItem(k)!==s||!c||(c!==t&&(c===\"zh-CN\"||c===\"zh-TW\"||c===\"zh-HK\"||c===\"zh-Hans\"||c===\"zh-Hant\"))){"
+        "localStorage.setItem(k,s);localStorage.setItem(\"spa:locale\",t);localStorage.removeItem(\"spa:locale-source\")}"
+        "}catch{}})()"
+    )
+    return f"<script>{INDEX_HTML_DEFAULT_LOCALE_START}{body}{INDEX_HTML_DEFAULT_LOCALE_END}</script>"
+
+
+def patch_frontend_index_html_file(
+    index_html: Path, lang_code: str, runtime_locale: str | None = None
+) -> bool:
+    if not index_html.is_file():
+        return False
+    target_locale = runtime_locale or lang_code
+    text = index_html.read_text(encoding="utf-8")
+    updated = LANG_LIST_RE.sub(f'{BASE_LANGUAGE_LIST},"{target_locale}"]', text)
+
+    script_tag = build_index_html_default_locale_script(lang_code, target_locale)
+    if INDEX_HTML_DEFAULT_LOCALE_RE.search(updated):
+        updated = INDEX_HTML_DEFAULT_LOCALE_RE.sub(lambda _m: script_tag, updated, count=1)
+    elif re.search(r"<head\b|<script\b", updated, re.IGNORECASE):
+        charset_match = re.search(r"<meta\b[^>]*charset\s*=[^>]*>", updated, re.IGNORECASE)
+        if charset_match is not None:
+            pos = charset_match.end()
+            updated = updated[:pos] + script_tag + updated[pos:]
+        else:
+            head_match = re.search(r"<head\b[^>]*>", updated, re.IGNORECASE)
+            if head_match is not None:
+                pos = head_match.end()
+                updated = updated[:pos] + script_tag + updated[pos:]
+            else:
+                updated = script_tag + updated
+
+    if updated == text:
+        return False
+    index_html.write_text(updated, encoding="utf-8")
+    return True
+
+
+def patch_frontend_index_html(
+    app: Path, lang_code: str, runtime_locale: str | None = None
+) -> bool:
+    index_html = app / FRONTEND_DIR_REL / "index.html"
+    changed = patch_frontend_index_html_file(index_html, lang_code, runtime_locale)
+    if changed:
+        print(f"Patched frontend index.html default locale: {runtime_locale or lang_code}")
+    return changed
 
 
 def load_frontend_hardcoded_replacements(lang_code: str) -> list[tuple[str, str]]:
@@ -1249,10 +1333,13 @@ def update_electron_asar_integrity(app: Path, key: str, asar_path: Path) -> bool
 
 
 
-def merge_frontend_locale(app: Path, lang_code: str) -> tuple[int, int, int]:
+def merge_frontend_locale(
+    app: Path, lang_code: str, runtime_locale: str | None = None
+) -> tuple[int, int, int]:
+    target_locale = runtime_locale or lang_code
     config = get_language_config(lang_code)
     source = app / FRONTEND_I18N_REL / "en-US.json"
-    target = app / FRONTEND_I18N_REL / f"{lang_code}.json"
+    target = app / FRONTEND_I18N_REL / f"{target_locale}.json"
     require_file(source)
     require_file(config["frontend_translation"])
 
@@ -1275,22 +1362,25 @@ def merge_frontend_locale(app: Path, lang_code: str) -> tuple[int, int, int]:
 
     save_json(target, merged)
     extra = len(set(zh_pack) - set(en))
-    print(f"Installed frontend {lang_code}: {translated} translated, {fallback} fallback, {extra} extra old keys ignored")
+    print(f"Installed frontend {target_locale}: {translated} translated, {fallback} fallback, {extra} extra old keys ignored")
     return translated, fallback, extra
 
 
-def install_desktop_locale(app: Path, lang_code: str) -> None:
+def install_desktop_locale(
+    app: Path, lang_code: str, runtime_locale: str | None = None
+) -> None:
+    target_locale = runtime_locale or lang_code
     config = get_language_config(lang_code)
     resources_dir = app / DESKTOP_RESOURCES_REL
     require_file(config["desktop_translation"])
     require_file(config["localizable_strings"])
 
-    shutil.copy2(config["desktop_translation"], resources_dir / f"{lang_code}.json")
+    desktop_target = resources_dir / f"{target_locale}.json"
+    shutil.copy2(config["desktop_translation"], desktop_target)
     # 独立窗口（如第三方推理配置）由前端 chunk 渲染，但文案取自壳层词表；
     # 这些条目沿用前端消息 id，壳层 en-US 词表里没有对应键，这里直接并入桌面词库。
     extra_path = RESOURCES / f"desktop-extra-{resource_language_code(lang_code)}.json"
     if extra_path.exists():
-        desktop_target = resources_dir / f"{lang_code}.json"
         merged = load_json(desktop_target)
         extra = load_json(extra_path)
         additions = {
@@ -1301,29 +1391,106 @@ def install_desktop_locale(app: Path, lang_code: str) -> None:
         if additions:
             merged.update(additions)
             save_json(desktop_target, merged)
-            print(f"Injected {len(additions)} window strings into desktop shell {lang_code}")
+            print(f"Injected {len(additions)} window strings into desktop shell {target_locale}")
     for folder in [f"{lang_code}.lproj", f"{lang_code.replace('-', '_')}.lproj"]:
         out_dir = resources_dir / folder
         out_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(config["localizable_strings"], out_dir / "Localizable.strings")
-    print(f"Installed desktop shell {lang_code} resources")
+    print(f"Installed desktop shell {target_locale} resources")
 
 
-def install_statsig_locale(app: Path, lang_code: str) -> None:
+def patch_desktop_shell_asar(app: Path, lang_code: str, runtime_locale: str) -> bool:
+    """Supplement app.asar's native zh-Hans/zh-Hant shell catalog when present."""
+    app_asar = app / APP_ASAR_REL
+    if not app_asar.is_file():
+        return False
+    data = app_asar.read_bytes()
+    header_size, _header_string, header = read_asar_header(data, app_asar)
+    base_entry = "resources/i18n/en-US.json"
+    locale_entry = f"resources/i18n/{runtime_locale}.json"
+    base_content = read_asar_entry(data, header_size, header, base_entry)
+    locale_content = read_asar_entry(data, header_size, header, locale_entry)
+    if base_content is None or locale_content is None:
+        return False
+
+    base = json.loads(base_content)
+    native = json.loads(locale_content)
+    resource_code = resource_language_code(lang_code)
+    overlay_path = RESOURCES / f"desktop-{resource_code}.json"
+    overlay = load_json(overlay_path) if overlay_path.exists() else {}
+    extra_path = RESOURCES / f"desktop-extra-{resource_code}.json"
+    extra = load_json(extra_path) if extra_path.exists() else {}
+    if not all(isinstance(catalog, dict) for catalog in (base, native, overlay, extra)):
+        raise SystemExit(f"Unsupported desktop shell catalog JSON shape in {app_asar}")
+
+    additions = {
+        key: value
+        for key, value in overlay.items()
+        if key in base
+        and not native.get(key)
+        and isinstance(value, str)
+        and value.strip()
+        and value != base[key]
+    }
+    extras = {
+        key: value
+        for key, value in extra.items()
+        if not native.get(key)
+        and isinstance(value, str)
+        and value.strip()
+        and value != base.get(key)
+    }
+    if not additions and not extras:
+        print(f"Desktop shell app.asar {runtime_locale} catalog already complete")
+        return False
+
+    content = json.dumps(native | additions | extras, ensure_ascii=False, indent=2).encode("utf-8")
+    payload_start = 8 + header_size
+    entry = asar_entry(header, locale_entry)
+    assert entry is not None
+    entry.update(
+        size=len(content),
+        offset=str(len(data) - payload_start),
+        integrity=asar_content_integrity(content),
+    )
+    temporary = app_asar.with_name(app_asar.name + ".zh-cn-new")
+    try:
+        with temporary.open("wb") as output:
+            output.write(encode_asar_header(header))
+            output.write(memoryview(data)[payload_start:])
+            output.write(content)
+        os.replace(temporary, app_asar)
+    finally:
+        temporary.unlink(missing_ok=True)
+    update_electron_asar_integrity(app, "Resources/app.asar", app_asar)
+    print(
+        f"Patched desktop shell app.asar {runtime_locale}: "
+        f"+{len(additions)} shell, +{len(extras)} window strings"
+    )
+    return True
+
+
+def install_statsig_locale(
+    app: Path, lang_code: str, runtime_locale: str | None = None
+) -> None:
+    target_locale = runtime_locale or lang_code
     config = get_language_config(lang_code)
     statsig_dir = app / FRONTEND_I18N_REL / "statsig"
     if not statsig_dir.exists():
         return
-    target = statsig_dir / f"{lang_code}.json"
+    target = statsig_dir / f"{target_locale}.json"
     bundled = config["statsig_translation"]
     if bundled.exists():
         shutil.copy2(bundled, target)
     elif (statsig_dir / "en-US.json").exists():
         shutil.copy2(statsig_dir / "en-US.json", target)
-    print(f"Installed statsig {lang_code} resource")
+    print(f"Installed statsig {target_locale} resource")
 
 
-def install_dynamic_locale(app: Path, lang_code: str) -> None:
+def install_dynamic_locale(
+    app: Path, lang_code: str, runtime_locale: str | None = None
+) -> None:
+    target_locale = runtime_locale or lang_code
     dynamic_dir = app / FRONTEND_I18N_REL / "dynamic"
     source = dynamic_dir / "en-US.json"
     if not source.exists():
@@ -1333,8 +1500,8 @@ def install_dynamic_locale(app: Path, lang_code: str) -> None:
     # 缺失会让整个 zh 语言包加载失败并回退英文。有随包中文 dynamic 词表时优先使用，
     # 否则按官方 en-US 原文兜底，保证加载不失败。
     localized = RESOURCES / f"dynamic-{resource_language_code(lang_code)}.json"
-    shutil.copy2(localized if localized.exists() else source, dynamic_dir / f"{lang_code}.json")
-    print(f"Installed frontend dynamic {lang_code} resource")
+    shutil.copy2(localized if localized.exists() else source, dynamic_dir / f"{target_locale}.json")
+    print(f"Installed frontend dynamic {target_locale} resource")
 
 
 def app_bundle_identifier(app: Path) -> str | None:
@@ -1545,6 +1712,32 @@ def set_user_locale(user_home: Path, lang_code: str) -> None:
         if sudo_uid and sudo_gid:
             safe_chown(config, int(sudo_uid), int(sudo_gid))
         print(f"Set Claude config locale: {config} -> {lang_code}")
+
+    third_party_dir = user_home / "Library/Application Support/Claude-3p"
+    if third_party_dir.is_dir():
+        for account_settings in sorted(third_party_dir.rglob("cowork_account_settings.json")):
+            if not account_settings.is_file():
+                continue
+            try:
+                settings_data = load_json(account_settings)
+            except Exception:
+                continue
+            if not isinstance(settings_data, dict):
+                continue
+            profile = settings_data.get("__account_profile")
+            if not isinstance(profile, dict) or "locale" not in profile:
+                continue
+            if profile.get("locale") == lang_code:
+                continue
+            profile["locale"] = lang_code
+            save_json(account_settings, settings_data)
+            try:
+                os.chmod(account_settings, 0o600)
+            except OSError:
+                pass
+            if sudo_uid and sudo_gid:
+                safe_chown(account_settings, int(sudo_uid), int(sudo_gid))
+            print(f"Set Claude-3p account locale: {account_settings} -> {lang_code}")
 
 
 
@@ -2288,26 +2481,30 @@ def main() -> int:
     patched_app = tmp_root / "Claude.app"
 
     copy_app(args.app, patched_app)
+    runtime_locale = resolve_runtime_locale(patched_app, lang_code)
+    log(f"Runtime locale: {runtime_locale} (resource pack: {lang_code})")
     frontend_target = prepare_frontend_target(patched_app)
     try:
-        patch_language_whitelist(patched_app, lang_code)
+        patch_language_whitelist(patched_app, runtime_locale)
+        patch_frontend_index_html(patched_app, lang_code, runtime_locale)
         patch_hardcoded_frontend_strings(patched_app, lang_code)
         patch_slash_command_menu(patched_app, lang_code)
         patch_language_display_names(patched_app)
-        merge_frontend_locale(patched_app, lang_code)
-        install_desktop_locale(patched_app, lang_code)
-        install_statsig_locale(patched_app, lang_code)
-        install_dynamic_locale(patched_app, lang_code)
+        merge_frontend_locale(patched_app, lang_code, runtime_locale)
+        install_desktop_locale(patched_app, lang_code, runtime_locale)
+        install_statsig_locale(patched_app, lang_code, runtime_locale)
+        install_dynamic_locale(patched_app, lang_code, runtime_locale)
         finalize_frontend_target(patched_app, frontend_target)
     finally:
         cleanup_frontend_target(frontend_target)
+    patch_desktop_shell_asar(patched_app, lang_code, runtime_locale)
     resign_app(patched_app)
     clear_quarantine(patched_app)
     if args.dry_run:
-        print(f"[dry-run] Would set Claude config locale under: {args.user_home}")
+        print(f"[dry-run] Would set Claude config locale under: {args.user_home} -> {runtime_locale}")
     else:
-        set_user_locale(args.user_home, lang_code)
-    verify(patched_app, lang_code)
+        set_user_locale(args.user_home, runtime_locale)
+    verify(patched_app, runtime_locale)
 
     backup = backup_and_replace(args.app, patched_app, args.dry_run)
     if not args.dry_run:

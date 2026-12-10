@@ -802,6 +802,111 @@ def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
         "Patched hardcoded frontend strings: "
         f"{patched_strings} replacements in {patched_files} files ({elapsed_since(start)})"
     )
+    patch_frontend_runtime(assets_dir, lang_code)
+
+
+FRONTEND_RUNTIME_FILE = "claude-zh-runtime.js"
+FRONTEND_RUNTIME_MARKER = "// Claude Desktop localization runtime"
+FRONTEND_RUNTIME_IMPORT = f'from "./{FRONTEND_RUNTIME_FILE}"'
+
+
+def compile_frontend_locale_pattern(pattern: str) -> re.Pattern[str]:
+    """Read the capture names and backreferences shared with the Windows patcher."""
+    pattern = pattern.replace("<id>", r"[$A-Za-z_][$0-9A-Za-z_]*")
+    pattern = re.sub(r"\(\?<([A-Za-z]\w*)>", r"(?P<\1>", pattern)
+    pattern = re.sub(r"\\k<([A-Za-z]\w*)>", r"(?P=\1)", pattern)
+    return re.compile(pattern, re.ASCII)
+
+
+def frontend_locale_hooks(bundles: dict[str, str], specs: list[dict]) -> list[tuple[str, str, str]]:
+    # The main window and isolated frame use different Intl contexts.
+    hooks = []
+    for spec in specs:
+        regex = compile_frontend_locale_pattern(spec["pattern"])
+        candidates = []
+        for name, text in bundles.items():
+            if spec["anchor"] not in text:
+                continue
+            hits = list(regex.finditer(text))
+            if len(hits) != 1:
+                continue
+            symbol = hits[0]["hook"]
+            exports = ",".join(re.findall(r"\bexport\s*\{([^{}]+)\}", text))
+            exported = re.findall(r"(?:^|,)\s*" + re.escape(symbol) + r"(?:\s+as\s+([\w$]+))?\s*(?=,|$)", exports)
+            if len(exported) == 1:
+                candidates.append((name, exported[0] or symbol, spec["locale"]))
+        if len(candidates) == 1:
+            hooks.append(candidates[0])
+    return hooks
+
+
+def frontend_locale_overlays(bundles: dict[str, str], profile: dict, lang_code: str) -> dict[str, str]:
+    runtime_template = (ROOT / "scripts" / "frontend-locale-runtime.js").read_text(encoding="utf-8")
+    texts = load_json(RESOURCES / "frontend-runtime-zh.json")[lang_code]
+    aliases = [lang_code.lower(), "zh-hant" if lang_code != "zh-CN" else "zh-hans"]
+    if lang_code == "zh-CN":
+        aliases.append("zh")
+    runtime = runtime_template.replace("__CLAUDE_ZH_TEXT__", json.dumps({**texts, "aliases": aliases}))
+    if FRONTEND_RUNTIME_FILE in bundles and not bundles[FRONTEND_RUNTIME_FILE].startswith(FRONTEND_RUNTIME_MARKER):
+        log(f"Dynamic frontend localization skipped: {FRONTEND_RUNTIME_FILE} already exists")
+        return {}
+
+    hooks = frontend_locale_hooks(bundles, profile["hooks"])
+    rules = [(rule, compile_frontend_locale_pattern(rule["pattern"])) for rule in profile["rules"]]
+    exported_helpers = re.findall(r"^export function (\w+)\(", runtime_template, re.MULTILINE)
+    overlays = {}
+    for name, original in bundles.items():
+        if name == FRONTEND_RUNTIME_FILE or FRONTEND_RUNTIME_IMPORT in original or is_release_notes_bundle(original):
+            continue
+        imports = set(re.findall(r'''\}\s*from\s*["']\./([\w.-]+\.js)["']''', original))
+        hook = next((entry for entry in hooks if entry[0] in imports), None)
+        text = original
+        replacements = []
+        needs_hook = False
+        for rule, regex in rules:
+            if rule["anchor"] not in text or (rule["hook"] and hook is None):
+                continue
+            hits = list(regex.finditer(text))
+            if len(hits) != 1:
+                continue
+            match = hits[0]
+            replacement = re.sub(r"@@(\w+)@@", lambda token: match[token[1]], rule["replacement"])
+            text = text[:match.start()] + replacement + text[match.end():]
+            replacements.append(rule["replacement"])
+            needs_hook |= rule["hook"]
+        if not replacements:
+            continue
+        prelude = ""
+        if needs_hook:
+            module, symbol, locale = hook
+            prelude += f'import {{{symbol} as claudeZhUpstreamLocale}} from "./{module}";\n'
+            prelude += (
+                f"function claudeZhReadLocale(){{return claudeZhUpstreamLocale(){locale}"
+                "??globalThis.document?.documentElement.lang;}\n"
+            )
+        if any("claudeZhGatewayLabel" in r for r in replacements):
+            prelude += 'function claudeZhGatewayLabel(){return claudeZhProviderName(claudeZhReadLocale(),"gateway");}\n'
+        used = prelude + "".join(replacements)
+        helpers = ",".join(helper for helper in exported_helpers if helper + "(" in used)
+        overlays[name] = f'import {{{helpers}}} {FRONTEND_RUNTIME_IMPORT};\n' + prelude + text
+
+    if (overlays or any(FRONTEND_RUNTIME_IMPORT in text for text in bundles.values())) and bundles.get(FRONTEND_RUNTIME_FILE) != runtime:
+        overlays[FRONTEND_RUNTIME_FILE] = runtime
+    return overlays
+
+
+def patch_frontend_runtime(assets_dir: Path, lang_code: str) -> None:
+    profile = load_json(ROOT / "scripts" / "frontend-locale-patches.json")
+    anchors = tuple(spec["anchor"] for spec in profile["hooks"] + profile["rules"]) + (FRONTEND_RUNTIME_IMPORT,)
+    bundles = {}
+    for path in assets_dir.glob("*.js"):
+        text = path.read_text(encoding="utf-8")
+        if path.name == FRONTEND_RUNTIME_FILE or any(anchor in text for anchor in anchors):
+            bundles[path.name] = text
+    overlays = frontend_locale_overlays(bundles, profile, resource_language_code(lang_code))
+    for name, text in overlays.items():
+        (assets_dir / name).write_text(text, encoding="utf-8")
+    log(f"Dynamic frontend localization: {len(overlays)} JS files updated")
 
 
 def load_slash_command_gloss_config(lang_code: str) -> tuple[dict[str, Any], dict[str, str]]:

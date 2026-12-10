@@ -1,0 +1,114 @@
+{
+  "hooks": [
+    {
+      "anchor": "\"FormattedDate\"",
+      "pattern": "\\.Provider;function (?<hook><id>)\\(\\)\\{let (?<value><id>)=<id>\\(<id>\\);return <id>\\(\\k<value>\\),\\k<value>\\}\\s*var <id>=function\\(<id>\\)\\{return <id>\\.formatDate=\"FormattedDate\"",
+      "locale": ".locale"
+    },
+    {
+      "anchor": "?.locale}",
+      "pattern": "function (?<hook><id>)\\(\\)\\{return <id>\\(<id>\\)\\?\\.locale\\}",
+      "locale": ""
+    }
+  ],
+  "rules": [
+    {
+      "name": "model description",
+      "anchor": "\"data-model-id\":",
+      "pattern": "(?<start>function <id>\\(<id>\\)\\{)(?<row>let <id>=<id>\\(\\d+\\),\\{model:(?<model><id>),behavior:<id>,showDescription:(?<visible><id>),digit:<id>,presentation:<id>\\}=<id>,[\\s\\S]{1,2800}?,(?<description><id>)=\\k<visible>\\?)\\k<model>\\.description(?=:void 0,[\\s\\S]{1,1200}description:\\k<description>,trailing:<id>,[^{}]{0,180}\"data-model-id\":)",
+      "replacement": "@@start@@const claudeZhModelLocale=claudeZhReadLocale();@@row@@claudeZhModelDescription(@@model@@.description,claudeZhModelLocale)",
+      "hook": true
+    },
+    {
+      "name": "bootstrap messages",
+      "anchor": "fallbackOnEmptyString:!1",
+      "pattern": "(?<start>\\(\\)=>\\{let (?<base><id>)=(?<messages><id>),(?<short><id>)=(?<locale><id>)===\"en-US\"\\?\\(\\)=>void 0:(?<shortkey><id>)=>\\{[^;]{1,180};let (?<secret><id>)=`secret:\\$\\{\\k<shortkey>\\}`;return )(?<lookup><id>)\\((?<state><id>),\\k<secret>\\)\\[\\k<secret>\\](?<middle>\\?\\?\\k<base>\\[\\k<secret>\\]\\},[^;]{1,120};return new Proxy\\(\\k<messages>,\\{get\\(<id>,(?<key><id>)\\)\\{[\\s\\S]{1,360}?let <id>=)\\k<lookup>\\(\\k<state>,\\k<key>\\)\\[\\k<key>\\](?<descriptor>;return [\\s\\S]{1,480}?,getOwnPropertyDescriptor\\(<id>,(?<descriptorKey><id>)\\)\\{let <id>=)\\k<lookup>\\(\\k<state>,\\k<descriptorKey>\\)\\[\\k<descriptorKey>\\](?=;if\\(<id>!==void 0\\)return\\{configurable:!0,enumerable:!0,value:<id>\\})",
+      "replacement": "@@start@@claudeZhBootstrapMessage(@@locale@@,@@secret@@,@@lookup@@(@@state@@,@@secret@@)[@@secret@@])@@middle@@claudeZhBootstrapMessage(@@locale@@,@@key@@,@@lookup@@(@@state@@,@@key@@)[@@key@@])@@descriptor@@claudeZhBootstrapMessage(@@locale@@,@@descriptorKey@@,@@lookup@@(@@state@@,@@descriptorKey@@)[@@descriptorKey@@])",
+      "hook": false
+    },
+    {
+      "name": "credential prompt",
+      "anchor": ".foundryResource",
+      "pattern": "(?<start>\\{provider:(?<provider><id>),onUseApiAccount:<id>\\}=<id>,(?<intl><id>)=<id>\\(\\),[\\s\\S]{1,1600}?,)(?<label><id>)=(?<lookup><id>)\\((?<input><id>\\?\\.provider\\?\\?\\k<provider>)\\)(?=,<id>=<id>\\?\\.provider===\"gateway\",)",
+      "replacement": "@@start@@@@label@@=claudeZhProviderName(@@intl@@.locale,@@input@@,@@lookup@@(@@input@@))",
+      "hook": false
+    },
+    {
+      "name": "login continuation",
+      "anchor": ".signInYourOrganization",
+      "pattern": "(?<start>\\{let <id>=)(?<lookup><id>)\\((?<provider><id>)\\)(?=;<id>=<id>\\?(?<intl><id>)\\.formatMessage\\(<id>\\?<id>\\.signInYourOrganization:)",
+      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))",
+      "hook": false
+    },
+    {
+      "name": "inference telemetry",
+      "anchor": "===\"telemetry\"",
+      "pattern": "(?<start>function <id>\\(\\)\\{let <id>=<id>\\(\\d+\\),(?<intl><id>)=<id>\\(\\),\\{addError:<id>\\}=<id>\\(\\),[\\s\\S]{1,16000}?,(?<state><id>)=<id>\\?\\.inference,)(?<label><id>)=(?<lookup><id>)\\(\\k<state>\\?\\.provider\\)(?=,<id>;if\\(<id>===\"telemetry\"\\))",
+      "replacement": "@@start@@@@label@@=claudeZhProviderName(@@intl@@.locale,@@state@@?.provider,@@lookup@@(@@state@@?.provider))",
+      "hook": false
+    },
+    {
+      "name": "provider settings heading",
+      "anchor": "6plXhsFGvT",
+      "pattern": "(?<start>\\}=(?<props><id>),(?<intl><id>)=<id>\\(\\),(?<provider><id>)=<id>\\.inference\\?\\.provider,<id>=<id>\\.inference\\?\\.credential\\?\\.kind,[\\s\\S]{1,1250}?,<id>=)<id>\\(<id>,\\d+,\\k<provider>,0\\)\\|\\|\\(<id>\\[\\d+\\]=(?<body>\\k<provider>===void 0\\?<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"ziMrGliL/r\"\\}\\):<id>\\(<id>,\\{defaultMessage:\"[^\"]+\",id:\"6plXhsFGvT\",values:\\{provider:)(?<lookup><id>)\\(\\k<provider>\\)\\}\\}\\)\\)",
+      "replacement": "@@start@@@@body@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))}})",
+      "hook": false
+    },
+    {
+      "name": "provider status",
+      "anchor": ".telemetryBlockedSinceLaunch",
+      "pattern": "(?<start>function <id>\\(\\)\\{let <id>=<id>\\(\\d+\\),(?<intl><id>)=<id>\\(\\),[^;]{1,600}\\.telemetryBlockedSinceLaunch===!0,(?<provider><id>)=<id>\\?\\.provider,<id>=)<id>\\((?<cache><id>),\\d+,\\k<provider>\\)\\?<id>\\(\\k<cache>,\\d+,\\k<provider>,(?<lookup><id>)\\(\\k<provider>\\)\\):\\k<cache>\\[\\d+\\](?=,<id>=<id>\\?\\.endpoint)",
+      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))",
+      "hook": false
+    },
+    {
+      "name": "configuration field provider",
+      "anchor": "probeMcpServer:",
+      "pattern": "(?<start>\\{field:<id>,state:(?<state><id>),[^{};]{1,500}?probeMcpServer:<id>,[^{};]{1,250}\\}=<id>,(?<intl><id>)=<id>\\(\\),[\\s\\S]{1,5500}?,(?<provider><id>)=\\k<state>\\.inference\\?\\.provider,<id>=)<id>\\((?<cache><id>),\\d+,\\k<provider>\\)\\?<id>\\(\\k<cache>,\\d+,\\k<provider>,(?<lookup><id>)\\(\\k<provider>\\)\\):\\k<cache>\\[\\d+\\](?=,<id>=<id>\\|\\|<id>===\"objectList\")",
+      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))",
+      "hook": false
+    },
+    {
+      "name": "provider picker",
+      "anchor": "8tJfYE1sr+",
+      "pattern": "(?<start>function <id>\\((?<value><id>)\\)\\{return typeof \\k<value>={2,3}\"string\"\\?)(?<labels><id>)\\[\\k<value>\\](?<middle>\\?\\?String\\(\\k<value>\\):(?<jsx><id>)\\(<id>,\\{defaultMessage:\"[^\"]+\",id:\"8tJfYE1sr\\+\"\\}\\)\\}function <id>\\((?<option><id>)\\)\\{return \\k<jsx>\\(<id>\\.Item,\\{value:\\k<option>,icon:\\k<jsx>\\(<id>,\\{provider:\\k<option>,size:\\d+\\}\\),description:<id>\\[\\k<option>\\],children:)\\k<labels>\\[\\k<option>\\](?=\\},\\k<option>\\)\\})",
+      "replacement": "@@start@@@@value@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@value@@]@@middle@@@@option@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@option@@]",
+      "hook": true
+    },
+    {
+      "name": "organization switcher",
+      "anchor": ".unnamedOrg",
+      "pattern": "(?<start>\\b(?<entry><id>)=>\\{let (?<label><id>)=)(?<lookup><id>)\\(\\k<entry>\\.provider\\)(?=\\|\\|void 0,<id>=\\k<entry>\\.name\\?\\?\\k<label>\\?\\?(?<intl><id>)\\.formatMessage\\(<id>\\.unnamedOrg\\))",
+      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@entry@@.provider,@@lookup@@(@@entry@@.provider))",
+      "hook": false
+    },
+    {
+      "name": "deployment identity",
+      "anchor": ".deploymentDisplaySubtitle",
+      "pattern": "(?<start>function <id>\\((?<provider><id>)\\)\\{let <id>=<id>\\(\\d+\\),(?<bootstrap><id>)=<id>\\(\\),(?<name><id>)=\\k<bootstrap>\\?\\.deploymentDisplayName\\?\\?void 0,<id>=)<id>\\((?<cache><id>),\\d+,\\k<name>,\\k<provider>\\)\\?<id>\\(\\k<cache>,\\d+,\\k<name>,\\k<provider>,\\k<name>\\?\\?(?<lookup><id>)\\(\\k<provider>\\)\\):\\k<cache>\\[\\d+\\](?=,<id>=\\k<name>\\?\\k<bootstrap>\\?\\.deploymentDisplaySubtitle)",
+      "replacement": "@@start@@claudeZhDeploymentName(claudeZhReadLocale(),@@name@@,@@provider@@,@@lookup@@)",
+      "hook": true
+    },
+    {
+      "name": "inference setup hint",
+      "anchor": "\"inference_setup_hint\"",
+      "pattern": "(?<start>function\\(<id>\\)\\{)(?<body>let <id>=<id>\\(\\d+\\),\\{compact:<id>,fallback:(?<fallback><id>)\\}=<id>,[^;]{1,1400}\"inference_setup_hint\"[^;]{1,140};if\\(!<id>\\|\\|!<id>\\)return \\k<fallback>\\?\\?null;let <id>=)<id>\\((?<cache><id>),\\d+,(?<entry><id>)\\.provider\\)\\?<id>\\(\\k<cache>,\\d+,\\k<entry>\\.provider\\?(?<lookup><id>)\\(\\k<entry>\\.provider\\):void 0,\\k<entry>\\.provider\\):\\k<cache>\\[\\d+\\]",
+      "replacement": "@@start@@const claudeZhHintLocale=claudeZhReadLocale();@@body@@@@entry@@.provider?claudeZhProviderName(claudeZhHintLocale,@@entry@@.provider,@@lookup@@(@@entry@@.provider)):void 0",
+      "hook": true
+    },
+    {
+      "name": "organization dialog",
+      "anchor": ".unnamedInBody",
+      "pattern": "(?<start>\\.bootstrapStateStore\\?\\.getStateSync\\(\\)\\?\\.login\\)\\}catch\\{return\\}if\\(!(?<entry><id>)\\)return;let <id>=)(?<lookup><id>)\\(\\k<entry>\\.provider\\)(?=\\|\\|void 0,<id>=<id>\\?\\.trim\\(\\)\\|\\|void 0,<id>=<id>\\?\\?(?<intl><id>)\\.formatMessage\\(<id>\\.unnamedInBody\\))",
+      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@entry@@.provider,@@lookup@@(@@entry@@.provider))",
+      "hook": false
+    },
+    {
+      "name": "configuration dropdown",
+      "anchor": "descriptionLines:1,trailing:",
+      "pattern": "(?<start>(?<intl><id>)\\.formatMessage\\(\\{defaultMessage:\"[^\"]+\",id:\"WXKqGkVhYw\"\\},\\{name:(?<state><id>)\\.currentName\\}\\)[^;]{1,780}?,<id>=)<id>\\((?<cache><id>),\\d+,\\k<state>\\)\\?<id>\\(\\k<cache>,\\d+,\\k<state>,(?<map>\\k<state>\\.entries\\.map\\((?<entry><id>)=>\\{let <id>=\\k<entry>\\.id===\\k<state>\\.currentId,<id>=\\k<entry>\\.id===\\k<state>\\.appliedId;return <id>\\(<id>\\.Item,\\{checkedRole:\"radio\",checked:<id>,onClick:\\(\\)=>void \\k<state>\\.switchTo\\(\\k<entry>\\.id\\),description:\\k<entry>\\.provider\\?`\\$\\{)\\k<entry>\\.provider(?<tail>\\}\\$\\{\\k<entry>\\.note\\?` [^`\\r\\n]{1,8} \\$\\{\\k<entry>\\.note\\}`:\"\"\\}`:null,descriptionLines:1,trailing:[\\s\\S]{1,240}?,children:\\k<entry>\\.name\\},\\k<entry>\\.id\\)\\}\\))\\):\\k<cache>\\[\\d+\\]",
+      "replacement": "@@start@@@@map@@claudeZhProfileProvider(@@intl@@.locale,@@entry@@.provider)@@tail@@",
+      "hook": false
+    }
+  ]
+}

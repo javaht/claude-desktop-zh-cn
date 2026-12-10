@@ -1,0 +1,2 @@
+import{localeBridge}from"./locale-adapter.js";
+function renderModel(props){let memo=reactCache(9),{model:option,behavior:behavior,showDescription:visible,digit:shortcut,presentation:appearance}=props,active=option.id===behavior.current,description=visible?option.description:void 0,name=option.name;return create(Menu.Item,{description:description,trailing:active,"data-model-id":option.id,children:name})}

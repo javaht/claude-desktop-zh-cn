@@ -2365,6 +2365,7 @@ function Patch-AsarFrontendDirect {
     }
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
+    $localePatch = Get-FrontendLocalePatchConfig $Language
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -2378,7 +2379,9 @@ function Patch-AsarFrontendDirect {
         $prepared.ToArray(),
         [string]$slashConfig.Profile.module_pattern,
         $displayMarker,
-        $workers
+        $workers,
+        $localePatch.Filter,
+        $localePatch.File
     )
 
     if (-not $scan.AssetsDir -or $scan.TotalJsFiles -eq 0) {
@@ -2444,6 +2447,17 @@ function Patch-AsarFrontendDirect {
             Write-Host "  no language display name changes needed" -ForegroundColor Green
         }
     }
+
+    $runtimeBundles = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
+    foreach ($candidate in $scan.RuntimeCandidates.GetEnumerator()) {
+        $path = "$($scan.AssetsDir)/$($candidate.Key)"
+        $runtimeBundles[$candidate.Key] = if ($scan.ModifiedTexts.ContainsKey($path)) { $scan.ModifiedTexts[$path] } else { $candidate.Value }
+    }
+    $runtimeOverlays = Get-FrontendLocaleOverlays $runtimeBundles $localePatch
+    foreach ($entry in $runtimeOverlays.GetEnumerator()) {
+        $scan.ModifiedTexts["$($scan.AssetsDir)/$($entry.Key)"] = $entry.Value
+    }
+    Write-Host "  Dynamic frontend localization: $($runtimeOverlays.Count) JS files updated" -ForegroundColor DarkGray
 
     $overlays = New-Object 'System.Collections.Generic.Dictionary[string, byte[]]' ([StringComparer]::Ordinal)
     foreach ($kv in $scan.ModifiedTexts.GetEnumerator()) {
@@ -4717,6 +4731,7 @@ namespace ClaudeZhPatch
         public string[] HardcodedLogEntries;
         public string[] SlashCandidatePaths;
         public string[] SlashCandidateTexts;
+        public Dictionary<string, string> RuntimeCandidates;
         public string[] DisplayNameTargetPaths;
         public string[] DisplayNameAlreadyPaths;
         public Dictionary<string, string> ModifiedTexts;
@@ -5522,7 +5537,9 @@ namespace ClaudeZhPatch
             object[][] hardcodedRules,
             string slashModulePattern,
             string displayNamesMarker,
-            int maxWorkers)
+            int maxWorkers,
+            string runtimePattern,
+            string runtimeFile)
         {
             int headerSize;
             long dataStart;
@@ -5590,6 +5607,7 @@ namespace ClaudeZhPatch
             res.AssetsDir = assetsDir;
             res.TotalJsFiles = jsEntries.Count;
             res.ModifiedTexts = new Dictionary<string, string>(StringComparer.Ordinal);
+            res.RuntimeCandidates = new Dictionary<string, string>(StringComparer.Ordinal);
 
             using (FileStream i18nFs = File.Open(asarPath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -5631,6 +5649,7 @@ namespace ClaudeZhPatch
             string langReplacement = baseLanguageList + ",\"" + language + "\"]";
             Regex slashRe = string.IsNullOrEmpty(slashModulePattern) ? null : new Regex(slashModulePattern, RegexOptions.Compiled);
 
+            Regex runtimeRe = new Regex(runtimePattern, RegexOptions.Compiled);
             int total = jsEntries.Count;
             bool[] wlMatched = new bool[total];
             bool[] wlChanged = new bool[total];
@@ -5641,6 +5660,7 @@ namespace ClaudeZhPatch
             bool[] dnAlready = new bool[total];
             string[] modifiedOut = new string[total];
             string[] slashTextOut = new string[total];
+            string[] runtimeTextOut = new string[total];
 
             int workers = total < 16 ? 1 : Math.Max(1, Math.Min(maxWorkers, 12));
             int nextIdx = -1;
@@ -5698,6 +5718,11 @@ namespace ClaudeZhPatch
                             {
                                 slashMatched[i] = true;
                                 slashTextOut[i] = cur;
+                            }
+
+                            if (entry.FileName == runtimeFile || runtimeRe.IsMatch(cur))
+                            {
+                                runtimeTextOut[i] = cur;
                             }
 
                             // 4. Patch-LanguageDisplayNames detection
@@ -5762,6 +5787,7 @@ namespace ClaudeZhPatch
                     slashPaths.Add(path);
                     slashTexts.Add(slashTextOut[i]);
                 }
+                if (runtimeTextOut[i] != null) res.RuntimeCandidates[name] = runtimeTextOut[i];
                 if (dnTarget[i]) dnTargets.Add(path);
                 if (dnAlready[i]) dnAlreadys.Add(path);
                 if (modifiedOut[i] != null)
@@ -6342,6 +6368,128 @@ function Patch-HardcodedFrontendStrings {
 
 
 
+
+function Get-FrontendLocalePatchConfig {
+    param([string]$Language)
+
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $resources = Join-Path (Split-Path -Parent $scriptDir) 'resources'
+    $profile = [IO.File]::ReadAllText((Join-Path $scriptDir 'frontend-locale-patches.json')) | ConvertFrom-Json
+    $catalogs = [IO.File]::ReadAllText((Join-Path $resources 'frontend-runtime-zh.json')) | ConvertFrom-Json
+    $texts = $catalogs.PSObject.Properties[$Language].Value
+    $aliases = @($Language.ToLowerInvariant())
+    if ($Language -eq 'zh-CN') { $aliases += @('zh-hans', 'zh') }
+    else { $aliases += 'zh-hant' }
+    $texts | Add-Member -NotePropertyName aliases -NotePropertyValue $aliases
+    $encoded = ConvertTo-Json -InputObject $texts -Compress -Depth 4
+    $encoded = $encoded.Replace([string][char]0x2028, ([string][char]92 + 'u2028')).Replace([string][char]0x2029, ([string][char]92 + 'u2029'))
+    $template = [IO.File]::ReadAllText((Join-Path $scriptDir 'frontend-locale-runtime.js'))
+    $import = 'from "./claude-zh-runtime.js"'
+    $anchors = @($profile.hooks) + @($profile.rules) | ForEach-Object { [regex]::Escape($_.anchor) }
+    return @{
+        Profile = $profile
+        File = 'claude-zh-runtime.js'
+        Import = $import
+        Filter = ($anchors + @([regex]::Escape($import))) -join '|'
+        Runtime = $template.Replace('__CLAUDE_ZH_TEXT__', $encoded)
+        Helpers = @([regex]::Matches($template, '(?m)^export function (\w+)\(') | ForEach-Object { $_.Groups[1].Value })
+    }
+}
+
+function Get-FrontendLocaleOverlays {
+    param([System.Collections.Generic.Dictionary[string,string]]$Bundles, [hashtable]$Config)
+
+    $overlays = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
+    $runtimeName = $Config.File
+    $marker = '// Claude Desktop localization runtime'
+    if ($Bundles.ContainsKey($runtimeName) -and -not $Bundles[$runtimeName].StartsWith($marker, [StringComparison]::Ordinal)) {
+        Write-Host "  [WARNING] Dynamic frontend localization skipped: $runtimeName already exists" -ForegroundColor DarkYellow
+        return $overlays
+    }
+
+    # Resolve the exports from the actual bundles. Main-window and frame Intl contexts differ.
+    $hooks = @()
+    foreach ($spec in $Config.Profile.hooks) {
+        $pattern = $spec.pattern.Replace('<id>', '[$A-Za-z_][$0-9A-Za-z_]*')
+        $candidates = @(foreach ($bundle in $Bundles.GetEnumerator()) {
+            if (-not $bundle.Value.Contains($spec.anchor)) { continue }
+            $hits = [regex]::Matches($bundle.Value, $pattern)
+            if ($hits.Count -ne 1) { continue }
+            $symbol = $hits[0].Groups['hook'].Value
+            $exports = @([regex]::Matches($bundle.Value, '\bexport\s*\{([^{}]+)\}') | ForEach-Object { $_.Groups[1].Value }) -join ','
+            $matches = [regex]::Matches($exports, '(?:^|,)\s*' + [regex]::Escape($symbol) + '(?:\s+as\s+([\w$]+))?\s*(?=,|$)')
+            if ($matches.Count -ne 1) { continue }
+            if ($matches[0].Groups[1].Success) { $symbol = $matches[0].Groups[1].Value }
+            @{ Module = $bundle.Key; Symbol = $symbol; Locale = [string]$spec.locale }
+        })
+        if ($candidates.Count -eq 1) { $hooks += $candidates[0] }
+    }
+
+    $rules = @(foreach ($rule in $Config.Profile.rules) {
+        @{ Spec = $rule; Regex = [regex]::new($rule.pattern.Replace('<id>', '[$A-Za-z_][$0-9A-Za-z_]*')) }
+    })
+    $hasRuntime = $false
+    foreach ($bundle in $Bundles.GetEnumerator()) {
+        $text = $bundle.Value
+        if ($text.Contains($Config.Import)) { $hasRuntime = $true; continue }
+        if ($bundle.Key -ceq $runtimeName -or (Test-ReleaseNotesBundle $text)) { continue }
+        $imports = [regex]::Matches($text, '\}\s*from\s*["'']\./([\w.-]+\.js)["'']')
+        $importNames = @($imports | ForEach-Object { $_.Groups[1].Value })
+        $hook = $hooks | Where-Object { $importNames -ccontains $_.Module } | Select-Object -First 1
+        $replacements = @()
+        $needsHook = $false
+        foreach ($rule in $rules) {
+            if (-not $text.Contains($rule.Spec.anchor) -or ($rule.Spec.hook -and -not $hook)) { continue }
+            $hits = $rule.Regex.Matches($text)
+            if ($hits.Count -ne 1) { continue }
+            $match = $hits[0]
+            $template = [string]$rule.Spec.replacement
+            $replacement = [regex]::Replace($template, '@@(\w+)@@', { param($token) $match.Groups[$token.Groups[1].Value].Value })
+            $text = $text.Substring(0, $match.Index) + $replacement + $text.Substring($match.Index + $match.Length)
+            $replacements += $template
+            $needsHook = $needsHook -or $rule.Spec.hook
+        }
+        if ($replacements.Count -eq 0) { continue }
+        $prelude = ''
+        if ($needsHook) {
+            $prelude += ('import {{{0} as claudeZhUpstreamLocale}} from "./{1}";' -f $hook.Symbol, $hook.Module) + "`n"
+            $prelude += "function claudeZhReadLocale(){return claudeZhUpstreamLocale()$($hook.Locale)??globalThis.document?.documentElement.lang;}`n"
+        }
+        $used = $replacements -join ''
+        if ($used.Contains('claudeZhGatewayLabel')) {
+            $prelude += 'function claudeZhGatewayLabel(){return claudeZhProviderName(claudeZhReadLocale(),"gateway");}' + "`n"
+        }
+        $used = $prelude + $used
+        $helpers = @($Config.Helpers | Where-Object { $used.Contains($_ + '(') }) -join ','
+        $overlays[$bundle.Key] = "import {$helpers} $($Config.Import);`n" + $prelude + $text
+        $hasRuntime = $true
+    }
+    if ($hasRuntime -and $Bundles[$runtimeName] -cne $Config.Runtime) {
+        $overlays[$runtimeName] = $Config.Runtime
+    }
+    return $overlays
+}
+
+function Patch-FrontendLocaleRuntime {
+    param([string]$ResourcesPath, [string]$Language)
+
+    $assetsDir = Resolve-FrontendAssetsDir $ResourcesPath
+    $config = Get-FrontendLocalePatchConfig $Language
+    $filter = [regex]::new($config.Filter)
+    $bundles = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
+    foreach ($file in Get-ChildItem -LiteralPath $assetsDir -Filter '*.js' -File) {
+        $text = [IO.File]::ReadAllText($file.FullName)
+        if ($file.Name -ceq $config.File -or $filter.IsMatch($text)) { $bundles[$file.Name] = $text }
+    }
+    $overlays = Get-FrontendLocaleOverlays $bundles $config
+    foreach ($name in (@($config.File) + @($overlays.Keys | Where-Object { $_ -cne $config.File }))) {
+        if (-not $overlays.ContainsKey($name)) { continue }
+        $path = Join-Path $assetsDir $name
+        if ($name -cne $config.File) { Backup-ModifiedFile $ResourcesPath $path }
+        [IO.File]::WriteAllText($path, $overlays[$name], $Utf8NoBom)
+    }
+    Write-Host "  Dynamic frontend localization: $($overlays.Count) JS files updated" -ForegroundColor DarkGray
+}
 
 function Get-SlashCommandGlossConfig {
     param([string]$Language)
@@ -7423,6 +7571,17 @@ function Remove-LanguageFiles {
         (Join-Path $ResourcesPath "ion-dist\i18n\statsig\zh-HK.json"),
         (Join-Path $ResourcesPath "ion-dist\i18n\dynamic\zh-HK.json")
     )
+    $assetsDir = Resolve-FrontendAssetsDir $ResourcesPath
+    if ($assetsDir) {
+        $runtime = Join-Path $assetsDir 'claude-zh-runtime.js'
+        if ((Test-Path -LiteralPath $runtime -PathType Leaf) -and
+            ([IO.File]::ReadAllText($runtime).StartsWith('// Claude Desktop localization runtime', [StringComparison]::Ordinal))) {
+            $reference = Get-ChildItem -LiteralPath $assetsDir -Filter '*.js' -File |
+                Select-String -Pattern 'from "./claude-zh-runtime.js"' -SimpleMatch -List |
+                Select-Object -First 1
+            if (-not $reference) { $targets += $runtime }
+        }
+    }
 
     $failed = @()
     foreach ($target in $targets) {
@@ -7845,6 +8004,7 @@ function Install-WindowsLanguagePack {
             Write-Step "[6/7] 汉化硬编码界面文本"
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
+            Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode
             Patch-LanguageDisplayNames $resourcesPath
             $i18nDir = Join-Path $resourcesPath "ion-dist\i18n"
             if ($runtimeLocale -eq $LanguageCode) {

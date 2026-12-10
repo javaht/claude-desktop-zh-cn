@@ -4,7 +4,8 @@ $root = Split-Path -Parent $PSScriptRoot
     'Require-File', 'Get-FrontendHardcodedReplacements', 'Test-PlainUiTextReplacement',
     'Test-StructuralJsReplacement', 'Test-StructuralJsLiteralContext',
     'Test-QuotedPropertyKey', 'Test-QuotedLookupOperand', 'Test-ReleaseNotesBundle',
-    'Replace-FrontendHardcodedText', 'Patch-HardcodedFrontendStrings'
+    'Replace-FrontendHardcodedText', 'Patch-HardcodedFrontendStrings', 'Get-FrontendDefaultMessageGuard',
+    'Invoke-FrontendHardcodedRules'
 )
 $protected = @('Search', 'Add', 'Copy', 'Check', 'Tasks', 'Settings', 'Command', 'Cancel',
     'Sort', 'Voice', 'Default', 'Arguments', 'Normal', 'All', 'Application', 'Medium',
@@ -49,6 +50,21 @@ try {
         $expectedBackups = if ($case.text -cne $case.expected) { 1 } else { 0 }
         if ($script:BackupCount -ne $expectedBackups) { throw "Backup count mismatch: $($case.name)" }
     }
+
+    $catalog = Join-Path $temp 'catalog.json'
+    [IO.File]::WriteAllText($catalog, ('{"translated":"' + $translation + '","englishOnly":"English text"}'), $Utf8NoBom)
+    $guard = Get-FrontendDefaultMessageGuard $catalog
+    $targetFragment = $translation + '\n'
+    $script:FixturePair = @('fragment\n', $targetFragment)
+    $inputText = 'const a={defaultMessage:"Start fragment\n{value}",id:"translated"}, b={defaultMessage:"Start fragment\n{value}",id:"englishOnly"};'
+    $expected = 'const a={defaultMessage:"Start fragment\n{value}",id:"translated"}, b={defaultMessage:"Start ' + $targetFragment + '{value}",id:"englishOnly"};'
+    $rules = New-Object 'System.Collections.Generic.List[object[]]'
+    $rules.Add([object[]]@($false, $script:FixturePair[0], $script:FixturePair[1]))
+    $fallback = Invoke-FrontendHardcodedRules $inputText $rules $guard
+    if ($fallback.Text -cne $expected -or $fallback.Count -ne 1) { throw 'PowerShell default message protection failed.' }
+    [IO.File]::WriteAllText($fixture, $inputText, $Utf8NoBom)
+    Patch-HardcodedFrontendStrings $temp 'zh-CN' $guard 6>&1 | Out-Null
+    if ([IO.File]::ReadAllText($fixture) -cne $expected) { throw 'C# default message protection failed.' }
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force
 }

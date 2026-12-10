@@ -63,7 +63,9 @@ class LinuxAsarPatcherTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (source / "assets" / "shared-1.js").write_text(
-                WHITELIST_JS + 'const labels={gateway:"Gateway"};const provider="gateway";',
+                WHITELIST_JS
+                + 'var hr={gateway:"网关"},$f=Object.keys(hr),ur=e=>e?hr[e]:"";'
+                + 'function dW(){}const provider="gateway";',
                 encoding="utf-8",
             )
             patcher.build_asar(source, resources / "ion-dist.asar")
@@ -102,7 +104,9 @@ class LinuxAsarPatcherTests(unittest.TestCase):
             self.assertIn(patcher.INDEX_HTML_DEFAULT_LOCALE_START, index_html)
             self.assertEqual(catalog["7m+xur1GM0"], "文件管理器")
             provider_script = patcher.read_asar_entry(data, header_size, header, "assets/shared-1.js").decode()
-            self.assertIn('const labels={gateway:"网关"};const provider="gateway";', provider_script)
+            self.assertIn('ur=(e,locale)=>e==="gateway"&&/^zh(?:-|$)/i.test(locale)?"网关":e?hr[e]:""', provider_script)
+            self.assertIn('hr.gateway="Gateway";', provider_script)
+            self.assertIn('const provider="gateway";', provider_script)
 
     def test_patch_in_place_uses_staging_file(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -3424,8 +3424,72 @@
     "推理閘道器端點的完整 URL。"
   ],
   [
-    "Gateway",
-    "閘道器"
+    "z8,zZ}from\"./shared-frame-CAlU9vv5.js\";function xN(e)",
+    "z8,zZ,eL as claudeZhFrameLocale}from\"./shared-frame-CAlU9vv5.js\";function xN(e)"
+  ],
+  [
+    "function Bp(e){let $=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,_P(t)):$[1]",
+    "function Bp(e){let claudeZhModelLocale=typeof claudeZhFrameLocale===\"function\"?claudeZhFrameLocale()??document.documentElement.lang:document.documentElement.lang,$=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,_P(t)):$[1]"
+  ],
+  [
+    "function Bp(e){let $=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,ua(t)):$[1]",
+    "function Bp(e){let claudeZhModelLocale=eV().locale,$=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,ua(t)):$[1]"
+  ],
+  [
+    "T=Qa(),E=r?t.description:void 0,D=J4($,24,E,T,w,C)",
+    "T=Qa(),E=r?typeof t.description===\"string\"&&/^zh(?:-|$)/i.test(typeof claudeZhModelLocale===\"undefined\"?\"\":claudeZhModelLocale)?t.description.replace(/^(\\s*\\d+(?:\\.\\d+)?\\s*[KMG]\\s+)context window(\\s*)$/i,\"$1上下文視窗$2\"):t.description:void 0,D=J4($,24,E,T,w,C)"
+  ],
+  [
+    "},$f=Object.keys(hr),ur=e=>e?hr[e]:\"\";function dW(",
+    "},$f=Object.keys(hr),ur=(e,locale)=>e===\"gateway\"&&/^zh(?:-|$)/i.test(locale)?\"閘道器\":e?hr[e]:\"\";hr.gateway=\"Gateway\";function dW("
+  ],
+  [
+    "m=ur(a?.provider??t),h=a?.provider===\"gateway\"",
+    "m=ur(a?.provider??t,r.locale),h=a?.provider===\"gateway\""
+  ],
+  [
+    "bb0:{let e=ur(l);R=j?n.formatMessage",
+    "bb0:{let e=ur(l,n.locale);R=j?n.formatMessage"
+  ],
+  [
+    "Et=ur(Tt?.provider),Dt;if(Qe===\"telemetry\")",
+    "Et=ur(Tt?.provider,e.locale),Dt;if(Qe===\"telemetry\")"
+  ],
+  [
+    "g=N1($,12,u,0)||($[13]=u===void 0?gl(gZ,{defaultMessage:\"Choose a provider to configure how members sign in.\",id:\"ziMrGliL/r\"}):gl(gZ,{defaultMessage:\"{provider} settings\",id:\"6plXhsFGvT\",values:{provider:ur(u)}})),_=m!==void 0",
+    "g=u===void 0?gl(gZ,{defaultMessage:\"Choose a provider to configure how members sign in.\",id:\"ziMrGliL/r\"}):gl(gZ,{defaultMessage:\"{provider} settings\",id:\"6plXhsFGvT\",values:{provider:ur(u,l.locale)}}),_=m!==void 0"
+  ],
+  [
+    "s=t?.provider,c=J1($,0,s)?K1($,0,s,ur(s)):$[1],l=t?.endpoint",
+    "s=t?.provider,c=ur(s,e.locale),l=t?.endpoint"
+  ],
+  [
+    "H=n.inference?.provider,U=J1($,36,H)?K1($,36,H,ur(H)):$[37],W=S||N===\"objectList\"",
+    "H=n.inference?.provider,U=ur(H,b.locale),W=S||N===\"objectList\""
+  ],
+  [
+    "function uZ(e){return typeof e==\"string\"?hr[e]??String(e):gl(gZ,{defaultMessage:\"Choose\\u2026\",id:\"8tJfYE1sr+\"})}function QV(e){return gl(E8.Item,{value:e,icon:gl(L6,{provider:e,size:20}),description:Vo[e],children:hr[e]},e)}",
+    "function claudeZhGatewayName(){return ur(\"gateway\",pT().locale)}function uZ(e){return typeof e==\"string\"?e===\"gateway\"?gl(claudeZhGatewayName,{}):hr[e]??String(e):gl(gZ,{defaultMessage:\"Choose\\u2026\",id:\"8tJfYE1sr+\"})}function QV(e){return gl(E8.Item,{value:e,icon:gl(L6,{provider:e,size:20}),description:Vo[e],children:e===\"gateway\"?gl(claudeZhGatewayName,{}):hr[e]},e)}"
+  ],
+  [
+    "let r=ur(n.provider)||void 0,i=n.name??r??t.formatMessage(nn.unnamedOrg)",
+    "let r=ur(n.provider,t.locale)||void 0,i=n.name??r??t.formatMessage(nn.unnamedOrg)"
+  ],
+  [
+    "function w4(e){let $=J9(6),t=GZ(),n=t?.deploymentDisplayName??void 0,r=J2($,0,n,e)?K2($,0,n,e,n??ur(e)):$[2]",
+    "function w4(e){let $=J9(6),t=GZ(),n=t?.deploymentDisplayName??void 0,claudeZhLocale=rc().locale,r=n??ur(e,claudeZhLocale)"
+  ],
+  [
+    "var Jn=nA(function(e){let $=J9(25),{compact:t,fallback:n}=e,r=Wz(),i=!g_().onThisDevice",
+    "var Jn=nA(function(e){let $=J9(25),claudeZhLocale=ZPp().locale,{compact:t,fallback:n}=e,r=Wz(),i=!g_().onThisDevice"
+  ],
+  [
+    "let d=J1($,8,r.provider)?I1($,8,r.provider?ur(r.provider):void 0,r.provider):$[9];if(t)",
+    "let d=r.provider?ur(r.provider,claudeZhLocale):void 0;if(t)"
+  ],
+  [
+    "let r=ur(n.provider)||void 0,i=t?.trim()||void 0,a=i??e.formatMessage",
+    "let r=ur(n.provider,e.locale)||void 0,i=t?.trim()||void 0,a=i??e.formatMessage"
   ],
   [
     "Gateway base URL",

@@ -1516,6 +1516,94 @@ def app_bundle_identifier(app: Path) -> str | None:
         return None
 
 
+ADHOC_RESTRICTED_ENTITLEMENT_KEYS = frozenset(
+    {
+        "application-identifier",
+        "aps-environment",
+        "beta-reports-active",
+        "com.apple.application-identifier",
+        "inter-app-audio",
+        "keychain-access-groups",
+    }
+)
+ADHOC_RESTRICTED_ENTITLEMENT_PREFIXES = ("com.apple.developer.", "com.apple.private.")
+
+
+def load_provisioning_profile_entitlement_keys(app: Path) -> frozenset[str]:
+    """Return entitlement keys declared in *app*'s embedded provisioning profile."""
+    profile_path = app / "Contents/embedded.provisionprofile"
+    if not profile_path.is_file():
+        return frozenset()
+
+    data: Any = None
+    try:
+        raw = profile_path.read_bytes()
+        start = raw.find(b"<?xml")
+        if start == -1:
+            start = raw.find(b"<plist")
+        end = raw.find(b"</plist>", start) if start != -1 else -1
+        if start != -1 and end != -1:
+            data = plistlib.loads(raw[start : end + len(b"</plist>")])
+    except Exception:
+        data = None
+
+    if not isinstance(data, dict):
+        result = subprocess.run(
+            ["security", "cms", "-D", "-i", str(profile_path)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            try:
+                data = plistlib.loads(result.stdout)
+            except Exception:
+                data = None
+
+    if not isinstance(data, dict):
+        return frozenset()
+    entitlements = data.get("Entitlements")
+    if not isinstance(entitlements, dict):
+        return frozenset()
+    return frozenset(k for k in entitlements if isinstance(k, str))
+
+
+def find_restricted_entitlement_keys(
+    entitlements: dict[str, Any],
+    extra_restricted_keys: set[str] | frozenset[str] = frozenset(),
+) -> list[str]:
+    """Return sorted entitlement keys incompatible with local ad-hoc signing."""
+    return sorted(
+        k
+        for k in entitlements
+        if k in ADHOC_RESTRICTED_ENTITLEMENT_KEYS
+        or k in extra_restricted_keys
+        or k.startswith(ADHOC_RESTRICTED_ENTITLEMENT_PREFIXES)
+    )
+
+
+def sanitize_entitlements_for_adhoc(
+    entitlements: dict[str, Any],
+    *,
+    force_get_task_allow: bool = False,
+    extra_restricted_keys: set[str] | frozenset[str] = frozenset(),
+) -> dict[str, Any]:
+    """Strip provisioning-bound restricted entitlements for ad-hoc re-signing."""
+    cleaned = dict(entitlements)
+    if cleaned or force_get_task_allow:
+        for key in find_restricted_entitlement_keys(cleaned, extra_restricted_keys):
+            cleaned.pop(key, None)
+        # Ad-hoc signatures do not have a real Team ID. Under hardened runtime,
+        # Electron's main process otherwise fails library validation when it loads
+        # bundled frameworks, even when the whole bundle is signed consistently.
+        cleaned["com.apple.security.cs.disable-library-validation"] = True
+        if force_get_task_allow:
+            # Required for Frida/task_for_pid against this process under SIP.
+            cleaned["com.apple.security.get-task-allow"] = True
+            cleaned.setdefault("com.apple.security.cs.allow-jit", True)
+    return cleaned
+
+
 def sign_path(
     path: Path,
     entitlements_dir: Path,
@@ -1523,22 +1611,16 @@ def sign_path(
     hardened_runtime: bool = True,
     force_get_task_allow: bool = False,
     designated_requirement: str | None = None,
+    restricted_entitlement_keys: set[str] | frozenset[str] = frozenset(),
 ) -> None:
     entitlements = load_entitlements(path)
     if entitlements is None:
         entitlements = {}
-    if entitlements or force_get_task_allow:
-        entitlements.pop("com.apple.application-identifier", None)
-        entitlements.pop("com.apple.developer.team-identifier", None)
-        entitlements.pop("keychain-access-groups", None)
-        # Ad-hoc signatures do not have a real Team ID. Under hardened runtime,
-        # Electron's main process otherwise fails library validation when it loads
-        # bundled frameworks, even when the whole bundle is signed consistently.
-        entitlements["com.apple.security.cs.disable-library-validation"] = True
-        if force_get_task_allow:
-            # Required for Frida/task_for_pid against this process under SIP.
-            entitlements["com.apple.security.get-task-allow"] = True
-            entitlements.setdefault("com.apple.security.cs.allow-jit", True)
+    entitlements = sanitize_entitlements_for_adhoc(
+        entitlements,
+        force_get_task_allow=force_get_task_allow,
+        extra_restricted_keys=restricted_entitlement_keys,
+    )
 
     cmd = [
         "codesign",
@@ -1592,32 +1674,41 @@ def resign_app(app: Path) -> None:
     start = time.perf_counter()
     log("Re-signing patched app with local ad-hoc signature, preserving entitlements")
     entitlements_dir = Path(tempfile.mkdtemp(prefix="claude-zh-cn-entitlements."))
+    restricted_keys = load_provisioning_profile_entitlement_keys(app)
     file_targets, bundle_targets = _collect_sign_targets(app)
 
-    # Sign nested Mach-O files first, then their containing bundles, then the outer app.
-    log(f"  signing {len(file_targets)} executable files and {len(bundle_targets) + 1} bundles")
-    sorted_file_targets = sorted(file_targets, key=lambda p: len(p.parts), reverse=True)
-    for index, path in enumerate(sorted_file_targets, start=1):
-        sign_path(path, entitlements_dir)
-        if index % 25 == 0 or index == len(sorted_file_targets):
-            log(f"  signed {index}/{len(sorted_file_targets)} executable files ({elapsed_since(start)})")
-    sorted_bundle_targets = sorted(bundle_targets, key=lambda p: len(p.parts), reverse=True)
-    for index, path in enumerate(sorted_bundle_targets, start=1):
-        sign_path(path, entitlements_dir)
-        if index % 10 == 0 or index == len(sorted_bundle_targets):
-            log(f"  signed {index}/{len(sorted_bundle_targets)} nested bundles ({elapsed_since(start)})")
-    # ShipIt validates downloaded updates against the installed app's designated
-    # requirement. The ad-hoc default DR is a cdhash pin that no official update
-    # can satisfy, which is why patched apps silently never install updates.
-    # An identifier-only DR is satisfied by any official Claude release, so
-    # auto-update keeps working (the update replaces the patch with the
-    # official app; re-run the patch afterwards).
-    bundle_id = app_bundle_identifier(app)
-    if bundle_id:
-        sign_path(app, entitlements_dir, designated_requirement=f'identifier "{bundle_id}"')
-    else:
-        log("  warning: CFBundleIdentifier not found; keeping default ad-hoc DR (auto-update will not install)")
-        sign_path(app, entitlements_dir)
+    try:
+        # Sign nested Mach-O files first, then their containing bundles, then the outer app.
+        log(f"  signing {len(file_targets)} executable files and {len(bundle_targets) + 1} bundles")
+        sorted_file_targets = sorted(file_targets, key=lambda p: len(p.parts), reverse=True)
+        for index, path in enumerate(sorted_file_targets, start=1):
+            sign_path(path, entitlements_dir, restricted_entitlement_keys=restricted_keys)
+            if index % 25 == 0 or index == len(sorted_file_targets):
+                log(f"  signed {index}/{len(sorted_file_targets)} executable files ({elapsed_since(start)})")
+        sorted_bundle_targets = sorted(bundle_targets, key=lambda p: len(p.parts), reverse=True)
+        for index, path in enumerate(sorted_bundle_targets, start=1):
+            sign_path(path, entitlements_dir, restricted_entitlement_keys=restricted_keys)
+            if index % 10 == 0 or index == len(sorted_bundle_targets):
+                log(f"  signed {index}/{len(sorted_bundle_targets)} nested bundles ({elapsed_since(start)})")
+        # ShipIt validates downloaded updates against the installed app's designated
+        # requirement. The ad-hoc default DR is a cdhash pin that no official update
+        # can satisfy, which is why patched apps silently never install updates.
+        # An identifier-only DR is satisfied by any official Claude release, so
+        # auto-update keeps working (the update replaces the patch with the
+        # official app; re-run the patch afterwards).
+        bundle_id = app_bundle_identifier(app)
+        if bundle_id:
+            sign_path(
+                app,
+                entitlements_dir,
+                designated_requirement=f'identifier "{bundle_id}"',
+                restricted_entitlement_keys=restricted_keys,
+            )
+        else:
+            log("  warning: CFBundleIdentifier not found; keeping default ad-hoc DR (auto-update will not install)")
+            sign_path(app, entitlements_dir, restricted_entitlement_keys=restricted_keys)
+    finally:
+        shutil.rmtree(entitlements_dir, ignore_errors=True)
     log(f"Re-signed patched app in {elapsed_since(start)}")
 
 
@@ -2343,6 +2434,16 @@ def verify(app: Path, lang_code: str) -> None:
         print("Verified virtualization entitlement")
     else:
         raise SystemExit("Virtualization entitlement is missing after re-signing.")
+
+    main_entitlements = load_entitlements(app)
+    restricted_keys = load_provisioning_profile_entitlement_keys(app)
+    remaining_restricted = find_restricted_entitlement_keys(main_entitlements, restricted_keys)
+    if remaining_restricted:
+        raise SystemExit(
+            "Restricted entitlements remain after ad-hoc re-signing (would fail macOS AMFI -424): "
+            + ", ".join(remaining_restricted)
+        )
+    print("Verified no restricted entitlements remain for ad-hoc signature")
 
     result = run(["codesign", "-dv", str(app)], check=False).stdout
     for line in result.splitlines():

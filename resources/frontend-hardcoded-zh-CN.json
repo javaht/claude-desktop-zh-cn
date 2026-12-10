@@ -236,72 +236,8 @@
     "推理网关端点的完整 URL。"
   ],
   [
-    "z8,zZ}from\"./shared-frame-CAlU9vv5.js\";function xN(e)",
-    "z8,zZ,eL as claudeZhFrameLocale}from\"./shared-frame-CAlU9vv5.js\";function xN(e)"
-  ],
-  [
-    "function Bp(e){let $=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,_P(t)):$[1]",
-    "function Bp(e){let claudeZhModelLocale=typeof claudeZhFrameLocale===\"function\"?claudeZhFrameLocale()??document.documentElement.lang:document.documentElement.lang,$=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,_P(t)):$[1]"
-  ],
-  [
-    "function Bp(e){let $=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,ua(t)):$[1]",
-    "function Bp(e){let claudeZhModelLocale=eV().locale,$=J9(49),{model:t,behavior:n,showDescription:r,digit:i,presentation:a}=e,{state:o,commit:s,onIntent:c,picksFocusNothing:l}=n,u=t.id===o.model,d=J1($,0,t)?K1($,0,t,ua(t)):$[1]"
-  ],
-  [
-    "T=Qa(),E=r?t.description:void 0,D=J4($,24,E,T,w,C)",
-    "T=Qa(),E=r?typeof t.description===\"string\"&&/^zh(?:-|$)/i.test(typeof claudeZhModelLocale===\"undefined\"?\"\":claudeZhModelLocale)?t.description.replace(/^(\\s*\\d+(?:\\.\\d+)?\\s*[KMG]\\s+)context window(\\s*)$/i,\"$1上下文窗口$2\"):t.description:void 0,D=J4($,24,E,T,w,C)"
-  ],
-  [
-    "},$f=Object.keys(hr),ur=e=>e?hr[e]:\"\";function dW(",
-    "},$f=Object.keys(hr),ur=(e,locale)=>e===\"gateway\"&&/^zh(?:-|$)/i.test(locale)?\"网关\":e?hr[e]:\"\";hr.gateway=\"Gateway\";function dW("
-  ],
-  [
-    "m=ur(a?.provider??t),h=a?.provider===\"gateway\"",
-    "m=ur(a?.provider??t,r.locale),h=a?.provider===\"gateway\""
-  ],
-  [
-    "bb0:{let e=ur(l);R=j?n.formatMessage",
-    "bb0:{let e=ur(l,n.locale);R=j?n.formatMessage"
-  ],
-  [
-    "Et=ur(Tt?.provider),Dt;if(Qe===\"telemetry\")",
-    "Et=ur(Tt?.provider,e.locale),Dt;if(Qe===\"telemetry\")"
-  ],
-  [
-    "g=N1($,12,u,0)||($[13]=u===void 0?gl(gZ,{defaultMessage:\"Choose a provider to configure how members sign in.\",id:\"ziMrGliL/r\"}):gl(gZ,{defaultMessage:\"{provider} settings\",id:\"6plXhsFGvT\",values:{provider:ur(u)}})),_=m!==void 0",
-    "g=u===void 0?gl(gZ,{defaultMessage:\"Choose a provider to configure how members sign in.\",id:\"ziMrGliL/r\"}):gl(gZ,{defaultMessage:\"{provider} settings\",id:\"6plXhsFGvT\",values:{provider:ur(u,l.locale)}}),_=m!==void 0"
-  ],
-  [
-    "s=t?.provider,c=J1($,0,s)?K1($,0,s,ur(s)):$[1],l=t?.endpoint",
-    "s=t?.provider,c=ur(s,e.locale),l=t?.endpoint"
-  ],
-  [
-    "H=n.inference?.provider,U=J1($,36,H)?K1($,36,H,ur(H)):$[37],W=S||N===\"objectList\"",
-    "H=n.inference?.provider,U=ur(H,b.locale),W=S||N===\"objectList\""
-  ],
-  [
-    "function uZ(e){return typeof e==\"string\"?hr[e]??String(e):gl(gZ,{defaultMessage:\"Choose\\u2026\",id:\"8tJfYE1sr+\"})}function QV(e){return gl(E8.Item,{value:e,icon:gl(L6,{provider:e,size:20}),description:Vo[e],children:hr[e]},e)}",
-    "function claudeZhGatewayName(){return ur(\"gateway\",pT().locale)}function uZ(e){return typeof e==\"string\"?e===\"gateway\"?gl(claudeZhGatewayName,{}):hr[e]??String(e):gl(gZ,{defaultMessage:\"Choose\\u2026\",id:\"8tJfYE1sr+\"})}function QV(e){return gl(E8.Item,{value:e,icon:gl(L6,{provider:e,size:20}),description:Vo[e],children:e===\"gateway\"?gl(claudeZhGatewayName,{}):hr[e]},e)}"
-  ],
-  [
-    "let r=ur(n.provider)||void 0,i=n.name??r??t.formatMessage(nn.unnamedOrg)",
-    "let r=ur(n.provider,t.locale)||void 0,i=n.name??r??t.formatMessage(nn.unnamedOrg)"
-  ],
-  [
-    "function w4(e){let $=J9(6),t=GZ(),n=t?.deploymentDisplayName??void 0,r=J2($,0,n,e)?K2($,0,n,e,n??ur(e)):$[2]",
-    "function w4(e){let $=J9(6),t=GZ(),n=t?.deploymentDisplayName??void 0,claudeZhLocale=rc().locale,r=n??ur(e,claudeZhLocale)"
-  ],
-  [
-    "var Jn=nA(function(e){let $=J9(25),{compact:t,fallback:n}=e,r=Wz(),i=!g_().onThisDevice",
-    "var Jn=nA(function(e){let $=J9(25),claudeZhLocale=ZPp().locale,{compact:t,fallback:n}=e,r=Wz(),i=!g_().onThisDevice"
-  ],
-  [
-    "let d=J1($,8,r.provider)?I1($,8,r.provider?ur(r.provider):void 0,r.provider):$[9];if(t)",
-    "let d=r.provider?ur(r.provider,claudeZhLocale):void 0;if(t)"
-  ],
-  [
-    "let r=ur(n.provider)||void 0,i=t?.trim()||void 0,a=i??e.formatMessage",
-    "let r=ur(n.provider,e.locale)||void 0,i=t?.trim()||void 0,a=i??e.formatMessage"
+    "Gateway",
+    "网关"
   ],
   [
     "Gateway base URL",
@@ -17762,13 +17698,5 @@
   [
     "- Its values take priority over \\`env\\`.\\n- If the script fails, the server does not start.\\n- A script with nothing to set must print \\`{}\\`. Empty output counts as a failure.\\n- ${xT}",
     "- 其返回值优先于 \\`env\\`。\\n- 如果脚本失败，服务器不会启动。\\n- 无需设置任何项时，脚本必须输出 \\`{}\\`。无输出视为失败。\\n- ${xT}"
-  ],
-  [
-    "let C=Bj(()=>{let e=t,n=p===\"en-US\"?()=>void 0:t=>{if(typeof t!=\"string\"||!/^[\\w+/]{10}$/.test(t))return;let n=`secret:${t}`;return D4(x,n)[n]??e[n]},r=o&&Nq(p)===\"rtl\"?CG:e=>e;return new Proxy(t,{get(e,t){let i=_[t];if(i){let e=c$();if(e){let t=e.evalFeature(D3(i.experimentName)).value;if(typeof t==\"string\"&&i.variants[t])return r(i.variants[t])}}let a=D4(x,t)[t];return r(a===void 0?e[t]??n(t):a)",
-    "let C=Bj(()=>{const zhDesktopText=[\"zh-Hans\",\"zh-CN\",\"zh\"].includes(p)?{\"secret:18dg44a\":\"个人指令\",\"secret:ov9oki\":\"适用于你的所有项目。\",\"secret:48u3yh\":\"自动记忆\",\"secret:rmpphu\":\"Claude 会保存和使用记忆笔记。适用于你的所有项目和终端。\",\"secret:rmpmgw\":\"CLAUDE_CODE_DISABLE_AUTO_MEMORY 优先于此开关。若要使用开关，请从 settings.json 文件中移除该设置。\",\"secret:h1mi9j\":\"指令\",\"secret:1pp23gl\":\"指令\",\"secret:1cq0ltm\":\"记忆\",\"secret:cwpi27\":\"{count, plural, one {# 条笔记} other {# 条笔记}}\",\"secret:r8eitd\":\"暂无笔记\",\"secret:ur4f43\":\"Claude 保存的笔记\",\"secret:czz9te\":\"笔记列表\",\"secret:6h7ocm\":\"此文件夹或仓库的记忆与终端和 IDE 中的 Claude Code 共享。\",\"secret:d59a93\":\"保存于 {when}\",\"secret:d5kzsh\":\"{on, select, yes {自动记忆已开启。} other {自动记忆已关闭。}} <link>在设置中更改</link>\",\"secret:ynatmp\":\"{folder} 的指令\",\"secret:xox6i9\":\"此项目的所有成员\",\"secret:7t1jik\":\"仅我自己\",\"secret:cflaco\":\"谁可以使用这些指令\",\"secret:v7eyrg\":\"提交后与队友共享。\",\"secret:18xarv6\":\"提交后与队友和工作树共享。\",\"secret:xjmo47\":\"仅保留在此设备上，适用于此项目。\",\"secret:1mp2i31\":\"在此项目中，你希望 Claude 如何与你协作？\",\"secret:188o9ki\":\"Claude 应始终了解此项目的哪些情况？\",\"secret:vwjhug\":\"你希望 Claude 如何与你协作？这些指令适用于所有项目。\",\"secret:13y1onp\":\"帮我起草\",\"secret:1bb4rj9\":\"保存时创建\",\"secret:1sd3ug6\":\"Claude 还会读取 {files}。\",\"secret:gx80wu\":\"{count, plural, one {# 行} other {# 行}}\",\"secret:1r5cmw4\":\"适用于所有文件夹的指令\",\"secret:1nbb3wb\":\"适用于此环境所有文件夹中的新会话。只有你能使用这些指令。\",\"secret:1ojc2xf\":\"Claude 会在此文件夹的每次会话开始时读取这些指令。\",\"secret:1oh6ut0\":\"列入 {file} 后，该文件将不会被提交。\",\"secret:3ax4el\":\"项目指令：仓库中的 {name}。提交后，队友也会使用这些指令。\",\"secret:1ke79wo\":\"{local, select, yes {你的 CLAUDE.local.md。} other {与 CLAUDE.local.md 类似，这条规则保存在 .claude/rules/personal 中，由 Git 忽略。}}\",\"secret:14b6hil\":\"{files, plural, =1 {{name}} one {# 个指令文件} other {# 个指令文件}}\",\"secret:16jimdz\":\"添加 {name}\",\"secret:gst6e3\":\"添加指令\",\"secret:1jje37d\":\"无\",\"secret:orll6d\":\"添加\",\"secret:1lgp810\":\"无\",\"secret:orlvlv\":\"关闭\",\"secret:mqxcch\":\"指令已关闭\",\"secret:l8b04u\":\"{summary}，{folder} 的指令\",\"secret:191s5f9\":\"创建 CLAUDE.md\",\"secret:19jba10\":\"关闭添加指令\",\"secret:1v32py4\":\"在运行中的会话中显示\",\"secret:iqz4kn\":\"Claude 在此处工作时保存的笔记\",\"secret:ir32xk\":\"Claude 在此处工作时会显示保存的笔记。你也可以请它记住某件事。\",\"secret:1so9cwu\":\"无法加载笔记。\",\"secret:1cq0jdb\":\"记忆已关闭。已保存的笔记会保留，Claude 不会使用这些笔记或保存新笔记。\",\"secret:1d8vsb\":\"你的组织已关闭记忆，Claude 不会保存或使用笔记。指令仍然适用。\",\"secret:16nof35\":\"此文件夹的 Claude Code 设置关闭了记忆。你可以请 Claude 将其中的 autoMemoryEnabled 设为 true。\",\"secret:1wo8qbk\":\"位于 {host}，与该主机上的 Claude Code 共享。\",\"secret:d5y5fc\":\"标题\",\"secret:8wc06y\":\"笔记正文\",\"secret:1gdfn8a\":\"正在保存…\",\"secret:1hl40ce\":\"笔记已保存。\",\"secret:1ugwbdt\":\"正在删除笔记…\",\"secret:jyd27f\":\"正在恢复笔记…\",\"secret:1xdsq9i\":\"笔记已恢复。\",\"secret:1cgtfco\":\"无法删除此笔记。你可以重试，或请 Claude 忘记它。\",\"secret:1byxukg\":\"已从此设备删除笔记。新会话不会使用它。\",\"secret:1yxo4wv\":\"无法保存此笔记。你的文本仍在，可以重试。\",\"secret:h0xn3a\":\"指令已保存。\",\"secret:1azzkpq\":\"无法保存这些指令。请确认你可以编辑此文件，然后再次保存。\",\"secret:476b02\":\"正在根据此文件夹中的文件起草…\",\"secret:fcmh7k\":\"耗时比平时更长…\",\"secret:fcmn4x\":\"停止\",\"secret:1dft0eh\":\"由 Claude 起草。请逐行核对。\",\"secret:1dnzxes\":\"{count, plural, one {已起草 # 行} other {已起草 # 行}}\",\"secret:1sngs9u\":\"添加一行\",\"secret:fchy1f\":\"第 {number} 行\",\"secret:1c0si8z\":\"移除第 {number} 行\",\"secret:1cnh88q\":\"来自 {file}\",\"secret:rx79p4\":\"保留我的版本\",\"secret:1lz11yk\":\"重新加载\",\"secret:gsbj7w\":\"此文件在你编辑时已更改。\",\"secret:18058ux\":\"在 {editor} 中打开\",\"secret:d7arq4\":\"{count, plural, =0 {适用于你的所有项目} one {适用于你的所有项目 · # 行} other {适用于你的所有项目 · # 行}}\",\"secret:f6dc44\":\"显示或隐藏项目概览\",\"secret:rt6ess\":\"询问 Claude\",\"secret:1h99ihk\":\"显示或隐藏 Artifact 工具栏\",\"secret:1927zi7\":\"下一个讨论串（打开讨论串时）\",\"secret:pi92t7\":\"上一个讨论串（打开讨论串时）\",\"secret:19emrtl\":\"解决或重新打开讨论串（打开讨论串时）\",\"secret:1vblg84\":\"复制项目或讨论串链接\"}:null;let e=t,n=p===\"en-US\"?()=>void 0:t=>{if(typeof t!=\"string\"||!/^[\\w+/]{10}$/.test(t))return;let n=`secret:${t}`;return D4(x,n)[n]??e[n]},r=o&&Nq(p)===\"rtl\"?CG:e=>e;return new Proxy(t,{get(e,t){let i=_[t];if(i){let e=c$();if(e){let t=e.evalFeature(D3(i.experimentName)).value;if(typeof t==\"string\"&&i.variants[t])return r(i.variants[t])}}let a=D4(x,t)[t];return r(a===void 0?e[t]??n(t):a&&typeof a===\"string\"&&typeof t===\"string\"&&t.startsWith(\"secret:\")?zhDesktopText?.[t]??a:a)"
-  ],
-  [
-    "P=J1($,50,t)?K1($,50,t,t.entries.map(e=>{let n=e.id===t.currentId,r=e.id===t.appliedId;return gl(Op.Item,{checkedRole:\"radio\",checked:n,onClick:()=>void t.switchTo(e.id),description:e.provider?`${e.provider}${e.note?` \\u00B7 ${e.note}`:\"\"}`:null,descriptionLines:1,trailing:r?gl(fX,{variant:\"success\",children:gl(gZ,{defaultMessage:\"applied\",id:\"q47AaW/siS\"})}):void 0,children:e.name},e.id)})):$[51]",
-    "P=t.entries.map(e=>{let n=e.id===t.currentId,r=e.id===t.appliedId;return gl(Op.Item,{checkedRole:\"radio\",checked:n,onClick:()=>void t.switchTo(e.id),description:e.provider?`${e.provider===\"gateway\"&&[\"zh-Hans\",\"zh-CN\",\"zh\"].includes(o.locale)?\"网关\":e.provider}${e.note?` · ${e.note}`:\"\"}`:null,descriptionLines:1,trailing:r?gl(fX,{variant:\"success\",children:gl(gZ,{defaultMessage:\"applied\",id:\"q47AaW/siS\"})}):void 0,children:e.name},e.id)})"
   ]
 ]

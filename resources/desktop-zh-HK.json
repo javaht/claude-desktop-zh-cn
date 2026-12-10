@@ -1201,5 +1201,7 @@
   "wXuZx/I/Qj": "重啟後，你已刪除的 VM 會話數據將在後台從 Anthropic 伺服器移除。請保持 Claude 應用開啟，以便完成刪除。",
   "xCERLnrMOU": "請檢查本機的日期和時間。若均正確，則該網站所有者需要續期證書。",
   "KWmT+sHQrn": "以“{login}”身份登入 {host}",
-  "QoBk0vsDtW": "登入 {host}"
+  "QoBk0vsDtW": "登入 {host}",
+  "0JHh2hcen9": "將你在 {site} 的登入資料複製到 {name} 的瀏覽器",
+  "hJWBsyF96x": "Claude 會將你在 {site} 的登入資料複製到 {name} 的瀏覽器。"
 }

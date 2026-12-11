@@ -888,7 +888,10 @@ function Backup-ModifiedFile {
 
     $backupSet = New-BackupSet $ResourcesPath
     $relative = Get-RelativeResourcePath $ResourcesPath $FilePath
-    if ($script:SkipFrontendFileBackups -and ($relative -eq "ion-dist" -or $relative.StartsWith("ion-dist\", [System.StringComparison]::OrdinalIgnoreCase))) {
+    $isFrontendPath = $relative -eq "ion-dist" -or
+        $relative.StartsWith("ion-dist\", [System.StringComparison]::OrdinalIgnoreCase) -or
+        $relative.StartsWith("ion-dist/", [System.StringComparison]::OrdinalIgnoreCase)
+    if ($script:SkipFrontendFileBackups -and $isFrontendPath) {
         return
     }
     $target = Join-Path $backupSet $relative
@@ -1434,8 +1437,35 @@ function Install-LanguageFiles {
         New-Item -ItemType Directory -Path $i18nDir -Force | Out-Null
         New-Item -ItemType Directory -Path $statsigDir -Force | Out-Null
 
-        Copy-Item $Pack["Frontend"] (Join-Path $i18nDir "$targetLocale.json") -Force
+        $frontendTarget = Join-Path $i18nDir "$targetLocale.json"
+        $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Lang.json"
+        if (Test-Path -LiteralPath $jsOnlyPath -PathType Leaf) {
+            # 只以 defaultMessage 存在于 JS 的消息不在前端主词表里，合并后才完整。
+            $mergedFrontend = Merge-LocaleJson ([IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8)) ([IO.File]::ReadAllText($jsOnlyPath, [Text.Encoding]::UTF8))
+            [IO.File]::WriteAllText($frontendTarget, $mergedFrontend.Json, $Utf8NoBom)
+            Write-Host "  merged JS-only frontend messages: $($mergedFrontend.Changed)" -ForegroundColor Green
+        }
+        else {
+            Copy-Item $Pack["Frontend"] $frontendTarget -Force
+        }
         Write-Host "  installed ion-dist/i18n/$targetLocale.json" -ForegroundColor Green
+
+        # frame-shell 窗口从 ion-dist/frame-shell.html 的 meta 注册词表；直写路径在
+        # asar 内处理，目录／回退路径要在解包目录里同步写入。
+        $frameShellPath = Join-Path $ResourcesPath "ion-dist\frame-shell.html"
+        $frameCatalogPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frame-shell-$Lang.json"
+        if ((Test-Path -LiteralPath $frameShellPath -PathType Leaf) -and (Test-Path -LiteralPath $frameCatalogPath -PathType Leaf)) {
+            $frameTarget = Join-Path $i18nDir "frame-shell\$targetLocale.json"
+            New-Item -ItemType Directory -Path (Split-Path -Parent $frameTarget) -Force | Out-Null
+            Copy-Item $frameCatalogPath $frameTarget -Force
+            $frameHtml = [IO.File]::ReadAllText($frameShellPath, [Text.Encoding]::UTF8)
+            $patchedFrameHtml = Convert-FrameShellHtml $frameHtml $targetLocale $frameCatalogPath
+            if ($patchedFrameHtml -cne $frameHtml) {
+                Backup-ModifiedFile $ResourcesPath $frameShellPath
+                [IO.File]::WriteAllText($frameShellPath, $patchedFrameHtml, $Utf8NoBom)
+            }
+            Write-Host "  installed ion-dist/i18n/frame-shell/$targetLocale.json" -ForegroundColor Green
+        }
     }
 
     Copy-Item $Pack["Desktop"] (Join-Path $ResourcesPath "$Lang.json") -Force
@@ -2420,7 +2450,7 @@ function Patch-AsarFrontendDirect {
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $localePatch = Get-FrontendLocalePatchConfig $Language
-    $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"]
+    $defaultMessages = Get-FrontendDefaultMessageGuard (Get-FrontendMessageCatalogPaths $Pack $Language)
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -3795,14 +3825,29 @@ function Test-ReleaseNotesBundle {
     return ([System.Text.RegularExpressions.Regex]::Matches($Text, 'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:').Count -ge 2)
 }
 
-function Get-FrontendDefaultMessageGuard {
-    param([string]$CatalogPath)
+function Get-FrontendMessageCatalogPaths {
+    param([hashtable]$Pack, [string]$Language)
 
-    $catalog = [IO.File]::ReadAllText($CatalogPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    # 部分消息只以 defaultMessage 出现在 JS bundle 中，前端词表里没有；它们由
+    # frontend-js-*.json 单独维护，合并与守卫都要覆盖。
+    $paths = @($Pack["Frontend"])
+    $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Language.json"
+    if (Test-Path -LiteralPath $jsOnlyPath -PathType Leaf) {
+        $paths += $jsOnlyPath
+    }
+    return ,$paths
+}
+
+function Get-FrontendDefaultMessageGuard {
+    param([string[]]$CatalogPath)
+
     $ids = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-    foreach ($message in $catalog.PSObject.Properties) {
-        if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
-            $null = $ids.Add($message.Name)
+    foreach ($path in $CatalogPath) {
+        $catalog = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        foreach ($message in $catalog.PSObject.Properties) {
+            if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
+                $null = $ids.Add($message.Name)
+            }
         }
     }
     # Protect whole literals, including matches of raw rules inside an ICU message.
@@ -8193,7 +8238,7 @@ function Install-WindowsLanguagePack {
             }
 
             Write-Step "[6/7] 汉化硬编码界面文本"
-            $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"]
+            $defaultMessages = Get-FrontendDefaultMessageGuard (Get-FrontendMessageCatalogPaths $pack $LanguageCode)
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode

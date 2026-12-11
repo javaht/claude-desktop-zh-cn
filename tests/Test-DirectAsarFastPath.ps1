@@ -32,6 +32,7 @@ $ErrorActionPreference = 'Stop'
     'Assert-ClaudeExeIntegrityMarkers',
     'Sync-ClaudeExeAsarIntegrity',
     'Merge-LocaleJson',
+    'Get-FrontendMessageCatalogPaths',
     'Get-FrontendDefaultMessageGuard',
     'Test-FileReplaceable',
     'Assert-AsarReplaceable',

@@ -40,6 +40,7 @@ jobs:
           ./tests/Test-AsarIntegrity.ps1
           ./tests/Test-AsarFrontendWorkflow.ps1
           ./tests/Test-DirectAsarFastPath.ps1
+          ./tests/Test-LanguageFilesFallback.ps1
           ./tests/Test-DesktopShell.ps1
           ./tests/Test-WriteAccess.ps1
           ./tests/Test-ProcessStop.ps1
@@ -55,6 +56,7 @@ jobs:
           ./tests/Test-StructuralReplacements.ps1
           ./tests/Test-SlashCommandMenu.ps1
           ./tests/Test-UnregisterLanguage.ps1
+          ./tests/Test-LanguageFilesFallback.ps1
           ./tests/Test-DesktopShell.ps1
           ./tests/Test-WriteAccess.ps1
           ./tests/Test-ProcessStop.ps1

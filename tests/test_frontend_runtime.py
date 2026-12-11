@@ -1,5 +1,6 @@
 """Structural frontend patches must tolerate renamed bundles and bindings."""
 import importlib.util
+import re
 import shutil
 import subprocess
 import unittest
@@ -79,6 +80,83 @@ for (const value of [undefined, '', null, {preparsed:true}]) {
                 self.assertEqual(len(hits), 1)
                 self.assertEqual(hits[0]["help"], "t")
                 self.assertEqual(hits[0]["intl"], "i")
+
+    def apply_rule(self, name, text):
+        rule = next(rule for rule in self.profile["rules"] if rule["name"] == name)
+        regex = patcher.compile_frontend_locale_pattern(rule["pattern"])
+        hits = list(regex.finditer(text))
+        self.assertEqual(len(hits), 1, f"{name} should match exactly once")
+        match = hits[0]
+        replacement = re.sub(r"@@(\w+)@@", lambda token: match[token[1]], rule["replacement"])
+        return text[: match.start()] + replacement + text[match.end() :]
+
+    def test_shared_rules_match_current_bundle_shapes(self):
+        """19.99 的 $Q/y4/R_ 消息形态与组件改名后，四条共享规则仍应恰好命中一次。"""
+        heading = (
+            'function fo(e){let $=J9(38),{state:t,credentials:n,setField:r,fieldErrors:i,'
+            'renderRow:a,description:o,action:s,clearedWithProvider:c}=e,l=pT(),'
+            'u=t.inference?.provider,d=t.inference?.credential?.kind,'
+            'f=N3($,0,d,u,r,e=>{if(e===u)return;r(lh,e);let t=Ht[e]??[],n=O8(e);'
+            'n.length>0&&d&&!t.includes(d)&&r(io,n[0])}),p=N1($,4,r,e=>r(io,e)),'
+            'm=J3($,6,i,l,u)?K3($,6,i,l,u,i[lh.id]??(u===void 0&&i[io.id]?'
+            '$Q(l,"Required","Seanpxav9K"):void 0)):$[9],'
+            'h=J1($,10,l)?K1($,10,l,l.formatMessage(lh.meta.title)):$[11],'
+            'g=N1($,12,u,0)||($[13]=u===void 0?R_(gZ,'
+            '"Choose a provider to configure how members sign in.","ziMrGliL/r"):'
+            'y4(gZ,"{provider} settings","6plXhsFGvT",{provider:ur(u)})),_=m!==void 0}'
+        )
+        self.assertIn(
+            '{provider:claudeZhProviderName(l.locale,u,ur(u))})',
+            self.apply_rule("provider settings heading", heading),
+        )
+
+        picker = (
+            'function uZ(e){return typeof e=="string"?hr[e]??String(e):'
+            'R_(gZ,"Choose\\u2026","8tJfYE1sr+")}'
+            'function QV(e){return gl(UZ,{value:e,icon:gl(L6,{provider:e,size:20}),'
+            'description:Vo[e],children:hr[e]},e)}'
+        )
+        picker_out = self.apply_rule("provider picker", picker)
+        self.assertIn(
+            'typeof e=="string"?e==="gateway"?claudeZhGatewayLabel():hr[e]??String(e)',
+            picker_out,
+        )
+        self.assertIn(
+            'description:Vo[e],children:e==="gateway"?claudeZhGatewayLabel():hr[e]}',
+            picker_out,
+        )
+
+        dialog = (
+            'function cc(e,t){let n;try{n=jQ(En?.bootstrapStateStore?.getStateSync()?.login)}'
+            'catch{return}if(!n)return;let r=n.provider==="gateway"?void 0:ur(n.provider)'
+            '||void 0,i=t?.trim()||void 0,a=i??e.formatMessage(_S.unnamedInBody);return}'
+        )
+        self.assertIn(
+            'let r=n.provider==="gateway"?void 0:'
+            'claudeZhProviderName(e.locale,n.provider,ur(n.provider))||void 0,',
+            self.apply_rule("organization dialog", dialog),
+        )
+
+        dropdown = (
+            'function Cg(e){let $=J9(60),t=e.state,o=pT(),'
+            'A=J2($,40,o,t.currentName)?I2($,40,$Q(o,"Select configuration: {name}",'
+            '"WXKqGkVhYw",{name:t.currentName}),o,t.currentName):$[42],'
+            'j=G1($,43,Se("span","max-w-[180px] truncate",t.currentName)),'
+            'P=J1($,50,t)?K1($,50,t,t.entries.map(e=>{'
+            'let n=e.id===t.currentId,r=e.id===t.appliedId;return gl(UV,'
+            '{checkedRole:"radio",checked:n,onClick:()=>void t.switchTo(e.id),'
+            'description:e.provider?`${e.provider}${e.note?` · ${e.note}`:""}`:null,'
+            'descriptionLines:1,trailing:r?gl(fX,{variant:"success",'
+            'children:R_(gZ,"applied","q47AaW/siS")}):void 0,children:e.name},e.id)})):$[51],'
+            'F=N1($,52,P,0)}'
+        )
+        dropdown_out = self.apply_rule("configuration dropdown", dropdown)
+        self.assertIn(
+            'description:e.provider?`${claudeZhProfileProvider(o.locale,e.provider)}'
+            '${e.note?` · ${e.note}`:""}`:null,',
+            dropdown_out,
+        )
+        self.assertIn('e.id)})):$[51],F=N1($,52,P,0)}', dropdown_out)
 
     def test_missing_or_ambiguous_model_or_hook_keeps_original(self):
         model = "model-menu-renamed.js"

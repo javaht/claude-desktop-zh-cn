@@ -59,8 +59,8 @@
     {
       "name": "provider settings heading",
       "anchor": "6plXhsFGvT",
-      "pattern": "(?<start>\\}=(?<props><id>),(?<intl><id>)=<id>\\(\\),(?<provider><id>)=<id>\\.inference\\?\\.provider,<id>=<id>\\.inference\\?\\.credential\\?\\.kind,[\\s\\S]{1,1250}?,<id>=)<id>\\(<id>,\\d+,\\k<provider>,0\\)\\|\\|\\(<id>\\[\\d+\\]=(?<body>\\k<provider>===void 0\\?<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"ziMrGliL/r\"\\}\\):<id>\\(<id>,\\{defaultMessage:\"[^\"]+\",id:\"6plXhsFGvT\",values:\\{provider:)(?<lookup><id>)\\(\\k<provider>\\)\\}\\}\\)\\)",
-      "replacement": "@@start@@@@body@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))}})",
+      "pattern": "(?<start>\\}=(?<props><id>),(?<intl><id>)=<id>\\(\\),(?<provider><id>)=<id>\\.inference\\?\\.provider,<id>=<id>\\.inference\\?\\.credential\\?\\.kind,[\\s\\S]{1,1250}?,<id>=<id>\\(<id>,\\d+,\\k<provider>,0\\)\\|\\|\\(<id>\\[\\d+\\]=)(?<body>\\k<provider>===void 0\\?(?:<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"ziMrGliL/r\"\\}\\)|<id>\\(<id>,\"[^\"]+\",\"ziMrGliL/r\"\\)):(?:<id>\\(<id>,\\{defaultMessage:\"[^\"]+\",id:\"6plXhsFGvT\",values:\\{provider:|<id>\\(<id>,\"[^\"]+\",\"6plXhsFGvT\",\\{provider:))(?<lookup><id>)\\(\\k<provider>\\)(?<close>\\}\\}?\\))",
+      "replacement": "@@start@@@@body@@claudeZhProviderName(@@intl@@.locale,@@provider@@,@@lookup@@(@@provider@@))@@close@@",
       "hook": false
     },
     {
@@ -80,8 +80,8 @@
     {
       "name": "provider picker",
       "anchor": "8tJfYE1sr+",
-      "pattern": "(?<start>function <id>\\((?<value><id>)\\)\\{return typeof \\k<value>={2,3}\"string\"\\?)(?<labels><id>)\\[\\k<value>\\](?<middle>\\?\\?String\\(\\k<value>\\):(?<jsx><id>)\\(<id>,\\{defaultMessage:\"[^\"]+\",id:\"8tJfYE1sr\\+\"\\}\\)\\}function <id>\\((?<option><id>)\\)\\{return \\k<jsx>\\(<id>\\.Item,\\{value:\\k<option>,icon:\\k<jsx>\\(<id>,\\{provider:\\k<option>,size:\\d+\\}\\),description:<id>\\[\\k<option>\\],children:)\\k<labels>\\[\\k<option>\\](?=\\},\\k<option>\\)\\})",
-      "replacement": "@@start@@@@value@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@value@@]@@middle@@@@option@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@option@@]",
+      "pattern": "(?<start>function <id>\\((?<value><id>)\\)\\{return typeof \\k<value>={2,3}\"string\"\\?)(?<labels><id>)\\[\\k<value>\\](?<middle>\\?\\?String\\(\\k<value>\\):(?:<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"8tJfYE1sr\\+\"\\}\\)|<id>\\(<id>,\"[^\"]+\",\"8tJfYE1sr\\+\"\\))\\}function <id>\\((?<option><id>)\\)\\{return <id>\\(<id>(?:\\.Item)?,\\{value:\\k<option>,icon:<id>\\(<id>,\\{provider:\\k<option>,size:\\d+\\}\\),description:<id>\\[\\k<option>\\],children:)\\k<labels>\\[\\k<option>\\](?=\\},\\k<option>\\)\\})",
+      "replacement": "@@start@@@@value@@===\"gateway\"?claudeZhGatewayLabel():@@labels@@[@@value@@]@@middle@@@@option@@===\"gateway\"?claudeZhGatewayLabel():@@labels@@[@@option@@]",
       "hook": true
     },
     {
@@ -108,14 +108,14 @@
     {
       "name": "organization dialog",
       "anchor": ".unnamedInBody",
-      "pattern": "(?<start>\\.bootstrapStateStore\\?\\.getStateSync\\(\\)\\?\\.login\\)\\}catch\\{return\\}if\\(!(?<entry><id>)\\)return;let <id>=)(?<lookup><id>)\\(\\k<entry>\\.provider\\)(?=\\|\\|void 0,<id>=<id>\\?\\.trim\\(\\)\\|\\|void 0,<id>=<id>\\?\\?(?<intl><id>)\\.formatMessage\\(<id>\\.unnamedInBody\\))",
-      "replacement": "@@start@@claudeZhProviderName(@@intl@@.locale,@@entry@@.provider,@@lookup@@(@@entry@@.provider))",
+      "pattern": "(?<start>\\.bootstrapStateStore\\?\\.getStateSync\\(\\)\\?\\.login\\)\\}catch\\{return\\}if\\(!(?<entry><id>)\\)return;let <id>=)(?<guard>(?:<id>\\.provider===\"gateway\"\\?void 0:)?)(?<lookup><id>)\\(\\k<entry>\\.provider\\)(?=\\|\\|void 0,<id>=<id>\\?\\.trim\\(\\)\\|\\|void 0,<id>=<id>\\?\\?(?<intl><id>)\\.formatMessage\\(<id>\\.unnamedInBody\\))",
+      "replacement": "@@start@@@@guard@@claudeZhProviderName(@@intl@@.locale,@@entry@@.provider,@@lookup@@(@@entry@@.provider))",
       "hook": false
     },
     {
       "name": "configuration dropdown",
       "anchor": "descriptionLines:1,trailing:",
-      "pattern": "(?<start>(?<intl><id>)\\.formatMessage\\(\\{defaultMessage:\"[^\"]+\",id:\"WXKqGkVhYw\"\\},\\{name:(?<state><id>)\\.currentName\\}\\)[^;]{1,780}?,<id>=)<id>\\((?<cache><id>),\\d+,\\k<state>\\)\\?<id>\\(\\k<cache>,\\d+,\\k<state>,(?<map>\\k<state>\\.entries\\.map\\((?<entry><id>)=>\\{let <id>=\\k<entry>\\.id===\\k<state>\\.currentId,<id>=\\k<entry>\\.id===\\k<state>\\.appliedId;return <id>\\(<id>\\.Item,\\{checkedRole:\"radio\",checked:<id>,onClick:\\(\\)=>void \\k<state>\\.switchTo\\(\\k<entry>\\.id\\),description:\\k<entry>\\.provider\\?`\\$\\{)\\k<entry>\\.provider(?<tail>\\}\\$\\{\\k<entry>\\.note\\?` [^`\\r\\n]{1,8} \\$\\{\\k<entry>\\.note\\}`:\"\"\\}`:null,descriptionLines:1,trailing:[\\s\\S]{1,240}?,children:\\k<entry>\\.name\\},\\k<entry>\\.id\\)\\}\\))\\):\\k<cache>\\[\\d+\\]",
+      "pattern": "(?<start>\\$Q\\((?<intl><id>),\"[^\"]+\",\"WXKqGkVhYw\",\\{name:(?<state><id>)\\.currentName\\}\\)[^;]{1,780}?,<id>=<id>\\((?<cache><id>),\\d+,\\k<state>\\)\\?<id>\\(<id>,\\d+,\\k<state>,)(?<map>\\k<state>\\.entries\\.map\\((?<entry><id>)=>\\{let <id>=\\k<entry>\\.id===\\k<state>\\.currentId,<id>=\\k<entry>\\.id===\\k<state>\\.appliedId;return <id>\\(<id>(?:\\.Item)?,\\{checkedRole:\"radio\",checked:<id>,onClick:\\(\\)=>void \\k<state>\\.switchTo\\(\\k<entry>\\.id\\),description:\\k<entry>\\.provider\\?`\\$\\{)\\k<entry>\\.provider(?<tail>\\}\\$\\{\\k<entry>\\.note\\?` [^`\\r\\n]{1,8} \\$\\{\\k<entry>\\.note\\}`:\"\"\\}`:null,descriptionLines:1,trailing:[\\s\\S]{1,240}?,children:\\k<entry>\\.name\\},\\k<entry>\\.id\\)\\}\\)\\):\\k<cache>\\[\\d+\\])",
       "replacement": "@@start@@@@map@@claudeZhProfileProvider(@@intl@@.locale,@@entry@@.provider)@@tail@@",
       "hook": false
     }

@@ -39,6 +39,9 @@ $ErrorActionPreference = 'Stop'
     'Test-StructuralJsReplacement',
     'Test-PlainUiTextReplacement',
     'Get-FrontendHardcodedReplacements',
+    'Test-ReleaseNotesBundle',
+    'Get-FrontendLocalePatchConfig',
+    'Get-FrontendLocaleOverlays',
     'Get-SlashCommandGlossConfig',
     'Convert-SlashCommandMenuText',
     'Convert-FrontendIndexHtml',
@@ -87,6 +90,7 @@ try {
     $jsDisplay = 'const dn=new Intl.DisplayNames(["en"],{type:"language"});'
     [IO.File]::WriteAllText((Join-Path $assets 'index-main.js'), $jsWhitelist + "`n" + $jsHardcoded, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $assets 'chunk-intl.js'), $jsDisplay, $utf8NoBom)
+    Copy-Item (Join-Path $PSScriptRoot 'fixtures/frontend-locale/*.js') $assets
     [IO.File]::WriteAllText((Join-Path $i18n 'en-US.json'), '{"EfdnINFnIz":"File","artifactKey":"artifact","KeepMe":"Keep English"}', $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $dynamic 'en-US.json'), '{"dyn":"value"}', $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $source 'index.html'), ('<html><head><meta charset="UTF-8"><script>const l=' + $BaseLanguageList + '];</script></head></html>'), $utf8NoBom)
@@ -136,6 +140,13 @@ try {
     $patchedIntl = [IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $verifyDir 'assets') 'v1') 'chunk-intl.js'), [Text.Encoding]::UTF8)
     if (-not $patchedIntl.Contains('__claudeZhLabelPatch')) {
         throw 'Intl.DisplayNames patch was not applied by Patch-AsarFrontendDirect.'
+    }
+    $verifyAssets = Join-Path $verifyDir 'assets/v1'
+    $model = [IO.File]::ReadAllText((Join-Path $verifyAssets 'model-menu-renamed.js'))
+    if (-not $model.Contains('import {localeBridge as claudeZhUpstreamLocale} from "./locale-adapter.js";') -or
+        -not $model.Contains('description=visible?claudeZhModelDescription(option.description,claudeZhModelLocale):void 0') -or
+        -not (Test-Path -LiteralPath (Join-Path $verifyAssets 'claude-zh-runtime.js') -PathType Leaf)) {
+        throw 'Dynamic model locale patch was not bundled for the renamed frontend fixture.'
     }
     $patchedIndexHtml = [IO.File]::ReadAllText((Join-Path $verifyDir 'index.html'), [Text.Encoding]::UTF8)
     if ($patchedIndexHtml -notmatch '"zh-CN"' -or -not $patchedIndexHtml.Contains('__claudeZhDefaultLocaleStart')) {

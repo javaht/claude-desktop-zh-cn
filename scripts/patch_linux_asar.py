@@ -264,6 +264,7 @@ var g=globalThis;
 if(g.__claudeZhReverseLocaleLayer)return;
 g.__claudeZhReverseLocaleLayer=1;
 var M=__CLAUDE_ZH_REVERSE_MAP__;
+var MF=__CLAUDE_ZH_REVERSE_FRAGMENTS__;
 var R=__CLAUDE_ZH_REVERSE_REGEX__.map(function(x){return [new RegExp(x[0]),x[1]]});
 var A=["title","aria-label","placeholder","alt"];
 var started=false,reloading=false,det=null,detAt=0;
@@ -276,7 +277,8 @@ function activeLocale(){
 // 界面误判成中文。样本不足或比例接近时返回 null，回落到 locale 信号。
 function looksEnglish(){
   var now=Date.now();
-  if(det!==null&&now-detAt<1500)return det;
+  // 缓存要长于 2 秒轮询，否则每个 tick 都会重扫整页；语言信号变化时清空缓存。
+  if(detAt&&now-detAt<5000)return det;
   detAt=now;
   try{
     var w=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,null,false),n,han=0,lat=0,k=0;
@@ -304,7 +306,13 @@ function skip(el){
   if(!el)return false;
   if(el.isContentEditable)return true;
   if(!el.closest)return false;
-  return !!el.closest('textarea,input,script,style,noscript,[data-testid*="message"],[data-testid*="conversation"]');
+  return !!el.closest('textarea,input,script,style,noscript,[data-testid*="message"],[data-testid*="conversation"],[data-testid="sidebar-recents"],[data-testid="sidebar-projects"],[data-testid="session-title-split"],[data-testid="chat-title-split"],[data-testid="name-session"],[data-testid="name-chat"]');
+}
+// 长文档拆出的短片段只在这些富文本节点里还原：设置页“详细信息”、Markdown
+// 段落和其加粗／链接／代码锚点。标题（h1-h6）不在此列，避免改到用户标题。
+function fragmentContext(el){
+  if(!el||!el.closest)return false;
+  return !!el.closest('p,li,dd,dt,blockquote,td,th,strong,em,a,code,pre');
 }
 function skipAttr(el){
   if(!el)return true;
@@ -320,6 +328,11 @@ function one(n){
   if(e!==undefined&&e!==t){
     var i=s.indexOf(t);
     if(i>=0){n.nodeValue=s.slice(0,i)+e+s.slice(i+t.length);return}
+  }
+  var f=MF[t];
+  if(f!==undefined&&f!==t&&fragmentContext(n.parentElement)){
+    var j=s.indexOf(t);
+    if(j>=0){n.nodeValue=s.slice(0,j)+f+s.slice(j+t.length);return}
   }
   for(var r=0;r<R.length;r++){
     if(!R[r][0].test(t))continue;
@@ -357,8 +370,9 @@ function onLang(){
   if(isZh()){if(started&&!reloading){reloading=true;location.reload()}}
   else start();
 }
-new MutationObserver(onLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")onLang()});
+function resetDetection(){det=null;detAt=0}
+new MutationObserver(function(){resetDetection();onLang()}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale"){resetDetection();onLang()}});
 setInterval(onLang,2000);
 new MutationObserver(function(ms){
   if(!started||isZh())return;
@@ -519,7 +533,16 @@ def _align_doc_block(add, source_paragraph: str, target_paragraph: str) -> None:
     target_paragraph = target_paragraph.strip()
     if not source_paragraph or not target_paragraph:
         return
-    add(target_paragraph, source_paragraph)
+    # 短段落也只算片段：整段映射可能只有两三个字，不应全局套用到界面。
+    add(
+        target_paragraph,
+        source_paragraph,
+        fragment=len(target_paragraph) < 8 or not _HAN_RE.search(target_paragraph),
+    )
+
+    def add_fragment(visible: str, source: str, allow_empty: bool = False) -> None:
+        add(visible, source, allow_empty=allow_empty, fragment=True)
+
     source_tokens = _inline_tokens(source_paragraph)
     target_tokens = _inline_tokens(target_paragraph)
     # 锚点内容会被翻译（如链接文字、粗体标题），只要求内联元素的数量和
@@ -536,15 +559,15 @@ def _align_doc_block(add, source_paragraph: str, target_paragraph: str) -> None:
     ):
         if any(mark in source_inner or mark in target_inner for mark in ("`", "**", "[")):
             continue
-        add(target_inner, source_inner)
+        add_fragment(target_inner, source_inner)
     source_runs = _text_runs(source_tokens)
     target_runs = _text_runs(target_tokens)
     if len(target_runs) == len(source_runs) + 1:
         if target_runs[0].strip() and not source_runs[0].strip():
-            add(target_runs[0], "", allow_empty=True)
+            add_fragment(target_runs[0], "", allow_empty=True)
             target_runs = target_runs[1:]
         elif target_runs[-1].strip() and not source_runs[-1].strip():
-            add(target_runs[-1], "", allow_empty=True)
+            add_fragment(target_runs[-1], "", allow_empty=True)
             target_runs = target_runs[:-1]
     elif len(source_runs) == len(target_runs) + 1:
         if source_runs[0].strip() and not target_runs[0].strip():
@@ -559,14 +582,14 @@ def _align_doc_block(add, source_paragraph: str, target_paragraph: str) -> None:
             # 会把相邻片段的文字重复带进来；按标点本身还原成半角。
             ascii_run = target_run.translate(_ZH_PUNCT_TABLE)
             if ascii_run != target_run:
-                add(target_run, ascii_run)
+                add_fragment(target_run, ascii_run)
                 continue
         if target_run.strip() and source_run.strip():
-            add(target_run, source_run)
+            add_fragment(target_run, source_run)
         elif target_run.strip():
             # 中文为可读性补出的连接词（如 “设置为 `false`” 的 “设置为”），
             # 英文源文没有对应片段，切换回英文时应移除。
-            add(target_run, "", allow_empty=True)
+            add_fragment(target_run, "", allow_empty=True)
 
 
 _LITERAL_RE = re.compile(
@@ -617,12 +640,17 @@ def _normalized_english(value: str) -> str:
     )
 
 
-def _reverse_map_for(lang_code: str) -> tuple[dict[str, str], list[tuple[str, str]]]:
+def _reverse_map_for(
+    lang_code: str,
+) -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]:
     mapping: dict[str, str] = {}
+    fragments: dict[str, str] = {}
     regex_rules: list[tuple[str, str]] = []
     regex_seen: set[str] = set()
 
-    def add(visible: str, source: str, allow_empty: bool = False) -> None:
+    def add(
+        visible: str, source: str, allow_empty: bool = False, fragment: bool = False
+    ) -> None:
         # 运行时按文本节点 trim 后查表，键值也必须去掉首尾空白，否则长文档
         # 在加粗/代码锚点两侧的片段永远匹配不上。
         visible = _strip_wrapping_quotes(visible.strip())
@@ -633,16 +661,23 @@ def _reverse_map_for(lang_code: str) -> tuple[dict[str, str], list[tuple[str, st
             return
         if source and _HAN_RE.search(source):
             return
-        existing = mapping.get(visible)
+        # 长文档拆出的短片段、纯标点与“补出的连接词”只在富文本节点内还原，
+        # 避免把用户自己的中文标题、项目名或 Artifact 标题改掉。
+        if fragment and visible in mapping:
+            return
+        if not fragment and visible in fragments:
+            del fragments[visible]
+        bucket = fragments if fragment else mapping
+        existing = bucket.get(visible)
         if existing is not None:
             if _normalized_english(existing).casefold() == _normalized_english(source).casefold():
                 return
             # 同一中文对应多个英文时保留较短的一个（如 Log out 优先于 Sign out），
             # 不能像旧实现那样直接丢弃，否则英文界面会留下中文。
             if len(source) < len(existing):
-                mapping[visible] = source
+                bucket[visible] = source
             return
-        mapping[visible] = source
+        bucket[visible] = source
 
     def add_regex(target: str, source: str) -> None:
         if len(target) > 300 or "\n" in target:
@@ -701,7 +736,7 @@ def _reverse_map_for(lang_code: str) -> tuple[dict[str, str], list[tuple[str, st
         ):
             continue
         _align_long_doc(add, decoded_source, decoded_target)
-    return mapping, regex_rules
+    return mapping, fragments, regex_rules
 
 _DYNAMIC_SCRIPT = r"""
 ;(function(){
@@ -806,8 +841,8 @@ def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
     if not candidates:
         log("未找到 shared-0 chunk，跳过英文界面反向还原层。")
         return
-    mapping, regex_rules = _reverse_map_for(lang_code)
-    if not mapping and not regex_rules:
+    mapping, fragments, regex_rules = _reverse_map_for(lang_code)
+    if not mapping and not fragments and not regex_rules:
         return
     path = candidates[0]
     text = path.read_text(encoding="utf-8")
@@ -815,15 +850,19 @@ def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
         return
     encoded = json.dumps(mapping, ensure_ascii=False, separators=(",", ":"))
     encoded = encoded.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    encoded_fragments = json.dumps(fragments, ensure_ascii=False, separators=(",", ":"))
+    encoded_fragments = encoded_fragments.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     encoded_rules = json.dumps(regex_rules, ensure_ascii=False, separators=(",", ":"))
     encoded_rules = encoded_rules.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    payload = _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded).replace(
-        "__CLAUDE_ZH_REVERSE_REGEX__", encoded_rules
+    payload = (
+        _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded)
+        .replace("__CLAUDE_ZH_REVERSE_FRAGMENTS__", encoded_fragments)
+        .replace("__CLAUDE_ZH_REVERSE_REGEX__", encoded_rules)
     )
     path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
     log(
         f"已注入英文界面反向还原层: {path.name}"
-        f"（{len(mapping)} 条，模板规则 {len(regex_rules)} 条）"
+        f"（{len(mapping)} 条，长文片段 {len(fragments)} 条，模板规则 {len(regex_rules)} 条）"
     )
 
 

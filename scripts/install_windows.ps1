@@ -2450,7 +2450,7 @@ function Patch-AsarFrontendDirect {
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $localePatch = Get-FrontendLocalePatchConfig $Language
-    $defaultMessages = Get-FrontendDefaultMessageGuard (Get-FrontendMessageCatalogPaths $Pack $Language)
+    $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"] (Get-FrontendMessageCatalogPath $Pack $Language)
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -3825,24 +3825,26 @@ function Test-ReleaseNotesBundle {
     return ([System.Text.RegularExpressions.Regex]::Matches($Text, 'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:').Count -ge 2)
 }
 
-function Get-FrontendMessageCatalogPaths {
+function Get-FrontendMessageCatalogPath {
     param([hashtable]$Pack, [string]$Language)
 
     # 部分消息只以 defaultMessage 出现在 JS bundle 中，前端词表里没有；它们由
     # frontend-js-*.json 单独维护，合并与守卫都要覆盖。
-    $paths = @($Pack["Frontend"])
     $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Language.json"
     if (Test-Path -LiteralPath $jsOnlyPath -PathType Leaf) {
-        $paths += $jsOnlyPath
+        return $jsOnlyPath
     }
-    return ,$paths
+    return ""
 }
 
 function Get-FrontendDefaultMessageGuard {
-    param([string[]]$CatalogPath)
+    param([string]$CatalogPath, [string]$JsOnlyCatalogPath = "")
 
     $ids = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-    foreach ($path in $CatalogPath) {
+    foreach ($path in @($CatalogPath, $JsOnlyCatalogPath)) {
+        if (-not $path) {
+            continue
+        }
         $catalog = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
         foreach ($message in $catalog.PSObject.Properties) {
             if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
@@ -8238,7 +8240,7 @@ function Install-WindowsLanguagePack {
             }
 
             Write-Step "[6/7] 汉化硬编码界面文本"
-            $defaultMessages = Get-FrontendDefaultMessageGuard (Get-FrontendMessageCatalogPaths $pack $LanguageCode)
+            $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"] (Get-FrontendMessageCatalogPath $pack $LanguageCode)
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode

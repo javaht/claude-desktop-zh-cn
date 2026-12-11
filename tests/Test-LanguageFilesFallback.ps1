@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
     'Backup-ModifiedFile',
     'Merge-LocaleJson',
     'Convert-FrameShellHtml',
-    'Get-FrontendMessageCatalogPaths',
+    'Get-FrontendMessageCatalogPath',
     'Get-FrontendDefaultMessageGuard',
     'Install-LanguageFiles'
 )
@@ -43,9 +43,10 @@ try {
     }
 
     # defaultMessage 守卫要覆盖 JS-only 词条，否则它们会被硬编码替换改坏。
-    $guard = Get-FrontendDefaultMessageGuard (Get-FrontendMessageCatalogPaths $pack 'zh-CN')
+    $jsOnlyCatalog = Get-FrontendMessageCatalogPath $pack 'zh-CN'
+    $guard = Get-FrontendDefaultMessageGuard $frontendPack $jsOnlyCatalog
     if (-not $guard.Ids.Contains('Greeting') -or -not $guard.Ids.Contains('JsOnly')) {
-        throw 'Frontend defaultMessage guard does not cover JS-only catalog ids.'
+        throw "Frontend defaultMessage guard does not cover JS-only catalog ids. catalog=$jsOnlyCatalog ids=$(@($guard.Ids) -join ',')"
     }
     if ($guard.Ids.Contains('Untranslated')) {
         throw 'Frontend defaultMessage guard must only cover ids with Chinese messages.'

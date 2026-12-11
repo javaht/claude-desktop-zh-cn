@@ -841,6 +841,33 @@ def install_dynamic_ui_layer(work: Path, lang_code: str) -> None:
     log(f"已注入动态文案补译层: {path.name}（context window → {label}）")
 
 
+REVERSE_LAYER_MARKER = "g.__claudeZhReverseLocaleLayer=1"
+# 预生成资源在注入后会一直留在前端 chunk 里；重复安装时硬编码替换必须跳过
+# 这一段，否则映射里的英文源串会被再次替换，破坏幂等。
+REVERSE_LAYER_BEGIN = "// __claudeZhReverseLocale:BEGIN__"
+REVERSE_LAYER_END = "// __claudeZhReverseLocale:END__"
+
+
+def build_reverse_payload(lang_code: str) -> tuple[str, int, int, int]:
+    """构建可独立注入的英文反向还原层脚本，返回 (脚本, 普通映射, 片段, 规则) 数。"""
+    mapping, fragments, regex_rules = _reverse_map_for(lang_code)
+    if not mapping and not fragments and not regex_rules:
+        return "", 0, 0, 0
+
+    def encode(value: object) -> str:
+        # U+2028/U+2029 是 JS 源码里的换行符，JSON 必须写成转义形式。
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace(
+            "\u2028", "\\u2028"
+        ).replace("\u2029", "\\u2029")
+
+    payload = (
+        _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encode(mapping))
+        .replace("__CLAUDE_ZH_REVERSE_FRAGMENTS__", encode(fragments))
+        .replace("__CLAUDE_ZH_REVERSE_REGEX__", encode(regex_rules))
+    )
+    return payload, len(mapping), len(fragments), len(regex_rules)
+
+
 def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
     """英文界面下把静态汉化过的 DOM 文本还原为英文，避免切语言后残留中文。"""
     assets = work / "assets" / "v1"
@@ -848,28 +875,17 @@ def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
     if not candidates:
         log("未找到 shared-0 chunk，跳过英文界面反向还原层。")
         return
-    mapping, fragments, regex_rules = _reverse_map_for(lang_code)
-    if not mapping and not fragments and not regex_rules:
+    payload, mapping_count, fragment_count, rule_count = build_reverse_payload(lang_code)
+    if not payload:
         return
     path = candidates[0]
     text = path.read_text(encoding="utf-8")
-    if "g.__claudeZhReverseLocaleLayer=1" in text:
+    if REVERSE_LAYER_MARKER in text:
         return
-    encoded = json.dumps(mapping, ensure_ascii=False, separators=(",", ":"))
-    encoded = encoded.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    encoded_fragments = json.dumps(fragments, ensure_ascii=False, separators=(",", ":"))
-    encoded_fragments = encoded_fragments.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    encoded_rules = json.dumps(regex_rules, ensure_ascii=False, separators=(",", ":"))
-    encoded_rules = encoded_rules.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    payload = (
-        _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded)
-        .replace("__CLAUDE_ZH_REVERSE_FRAGMENTS__", encoded_fragments)
-        .replace("__CLAUDE_ZH_REVERSE_REGEX__", encoded_rules)
-    )
     path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
     log(
         f"已注入英文界面反向还原层: {path.name}"
-        f"（{len(mapping)} 条，长文片段 {len(fragments)} 条，模板规则 {len(regex_rules)} 条）"
+        f"（{mapping_count} 条，长文片段 {fragment_count} 条，模板规则 {rule_count} 条）"
     )
 
 

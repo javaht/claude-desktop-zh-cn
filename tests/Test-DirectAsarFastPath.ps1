@@ -100,6 +100,7 @@ try {
     $jsDisplay = 'const dn=new Intl.DisplayNames(["en"],{type:"language"});'
     [IO.File]::WriteAllText((Join-Path $assets 'index-main.js'), $jsWhitelist + "`n" + $jsHardcoded, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $assets 'chunk-intl.js'), $jsDisplay, $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $assets 'shared-0-test.js'), 'const sharedChunk="shared";', $utf8NoBom)
     Copy-Item (Join-Path $PSScriptRoot 'fixtures/frontend-locale/*.js') $assets
     [IO.File]::WriteAllText((Join-Path $i18n 'en-US.json'), '{"EfdnINFnIz":"File","artifactKey":"artifact","KeepMe":"Keep English"}', $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $dynamic 'en-US.json'), '{"dyn":"value"}', $utf8NoBom)
@@ -124,6 +125,7 @@ try {
     $pack = @{
         Frontend = $frontendPack
         Statsig = $statsigPack
+        Reverse = Join-Path (Split-Path -Parent $PSScriptRoot) 'resources\reverse-zh-CN.js'
     }
 
     # Create an unmarked placeholder ion-dist directory without JS files (like Claude 18.x)
@@ -162,6 +164,14 @@ try {
         throw 'Intl.DisplayNames patch was not applied by Patch-AsarFrontendDirect.'
     }
     $verifyAssets = Join-Path $verifyDir 'assets/v1'
+    $patchedShared = [IO.File]::ReadAllText((Join-Path $verifyAssets 'shared-0-test.js'), [Text.Encoding]::UTF8)
+    if (-not $patchedShared.StartsWith('const sharedChunk="shared";') -or
+        -not $patchedShared.Contains('g.__claudeZhReverseLocaleLayer=1')) {
+        throw 'English reverse locale layer was not appended to the shared-0 chunk.'
+    }
+    if ($patchedShared.IndexOf('g.__claudeZhReverseLocaleLayer=1') -ne $patchedShared.LastIndexOf('g.__claudeZhReverseLocaleLayer=1')) {
+        throw 'English reverse locale layer must be appended exactly once.'
+    }
     $model = [IO.File]::ReadAllText((Join-Path $verifyAssets 'model-menu-renamed.js'))
     if (-not $model.Contains('import {localeBridge as claudeZhUpstreamLocale} from "./locale-adapter.js";') -or
         -not $model.Contains('description=visible?claudeZhModelDescription(option.description,claudeZhModelLocale):void 0') -or

@@ -90,8 +90,7 @@ def payload() -> str:
 
 class ReverseRuntimeTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node is required to run the reverse layer")
-    def run_layer(self, locale: str, expect: str) -> None:
-        script = HARNESS_PRE + payload() + HARNESS_POST
+    def run_script(self, script: str, locale: str, expect: str) -> None:
         with tempfile.NamedTemporaryFile("w", suffix=".cjs", delete=False, encoding="utf-8") as handle:
             handle.write(script)
             path = handle.name
@@ -107,6 +106,9 @@ class ReverseRuntimeTests(unittest.TestCase):
         if result.returncode != 0:
             self.fail((result.stderr or result.stdout)[-2000:])
 
+    def run_layer(self, locale: str, expect: str) -> None:
+        self.run_script(HARNESS_PRE + payload() + HARNESS_POST, locale, expect)
+
     def test_chinese_ui_with_english_heavy_page_does_not_start_or_reload(self):
         """中文界面即使整页英文内容很多，也不能启动还原或刷新。"""
         self.run_layer("zh-Hans", "zh")
@@ -114,6 +116,11 @@ class ReverseRuntimeTests(unittest.TestCase):
     def test_english_ui_still_restores_hardcoded_text(self):
         """英文界面仍要把静态注入的中文还原成英文。"""
         self.run_layer("en-US", "en")
+
+    def test_generated_asset_runs_as_injected(self):
+        """Windows 注入的是预生成资源文件，文件头与 BEGIN/END 标记不能影响执行。"""
+        asset = (ROOT / "resources" / "reverse-zh-CN.js").read_text(encoding="utf-8")
+        self.run_script(HARNESS_PRE + asset + HARNESS_POST, "en-US", "en")
 
 
 if __name__ == "__main__":

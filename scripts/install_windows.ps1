@@ -1221,6 +1221,9 @@ function Get-LanguageResources {
         FrontendHardcoded = Join-Path $resourcesDir "frontend-hardcoded-$Lang.json"
         Desktop = Join-Path $resourcesDir "desktop-$Lang.json"
         Statsig = Join-Path $resourcesDir "statsig-$Lang.json"
+        # 预生成的英文反向还原层：Windows 安装器是纯 PowerShell，不能在安装时
+        # 复用 Python 的映射构建逻辑，改由 scripts/build_reverse_layer.py 生成。
+        Reverse = Join-Path $resourcesDir "reverse-$Lang.js"
     }
 
     foreach ($path in $resources.Values) {
@@ -2451,6 +2454,13 @@ function Patch-AsarFrontendDirect {
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $localePatch = Get-FrontendLocalePatchConfig $Language
     $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"] (Get-FrontendMessageCatalogPath $Pack $Language)
+    # 反向还原层必须与 Linux 现场生成的内容一致：资源由 build_reverse_layer.py
+    # 预生成，这里只负责原样附加到前端 shared-0 chunk。
+    $reverseText = [IO.File]::ReadAllText($Pack["Reverse"], [Text.Encoding]::UTF8)
+    if (-not $reverseText.Contains('g.__claudeZhReverseLocaleLayer=1')) {
+        throw "反向还原层资源无效（缺少注入标记）: $($Pack["Reverse"])"
+    }
+    $reverseChunkPattern = '^shared-0-.*\.js$'
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -2468,7 +2478,9 @@ function Patch-AsarFrontendDirect {
         $localePatch.Filter,
         $localePatch.File,
         $defaultMessages.Pattern,
-        $defaultMessages.Ids
+        $defaultMessages.Ids,
+        $reverseChunkPattern,
+        $reverseText
     )
 
     if (-not $scan.AssetsDir -or $scan.TotalJsFiles -eq 0) {
@@ -2490,6 +2502,15 @@ function Patch-AsarFrontendDirect {
     }
 
     Write-Host "  patched hardcoded frontend strings: $($scan.HardcodedTotalReplacements) replacements in $($scan.HardcodedPatchedFiles) files" -ForegroundColor Green
+    if ($scan.ReverseChunkName) {
+        Write-Host "  injected English reverse locale layer: $($scan.ReverseChunkName)" -ForegroundColor Green
+    }
+    elseif ($scan.ReverseChunkAlreadyName) {
+        Write-Host "  English reverse locale layer already installed: $($scan.ReverseChunkAlreadyName)" -ForegroundColor DarkGray
+    }
+    else {
+        Write-Host "  [提示] 未找到前端 shared-0 chunk，跳过英文反向还原层。" -ForegroundColor DarkYellow
+    }
 
     if ($scan.SlashCandidatePaths.Length -ne 1) {
         Write-Host '  [WARNING] Slash command gloss skipped: expected one menu component' -ForegroundColor DarkYellow
@@ -4898,6 +4919,8 @@ namespace ClaudeZhPatch
         public string[] SlashCandidatePaths;
         public string[] SlashCandidateTexts;
         public Dictionary<string, string> RuntimeCandidates;
+        public string ReverseChunkName;
+        public string ReverseChunkAlreadyName;
         public string[] DisplayNameTargetPaths;
         public string[] DisplayNameAlreadyPaths;
         public Dictionary<string, string> ModifiedTexts;
@@ -5709,7 +5732,9 @@ namespace ClaudeZhPatch
             string runtimePattern,
             string runtimeFile,
             Regex defaultMessagePattern,
-            HashSet<string> translatedIds)
+            HashSet<string> translatedIds,
+            string reverseChunkPattern,
+            string reverseChunkText)
         {
             int headerSize;
             long dataStart;
@@ -5826,6 +5851,9 @@ namespace ClaudeZhPatch
             Regex slashRe = string.IsNullOrEmpty(slashModulePattern) ? null : new Regex(slashModulePattern, RegexOptions.Compiled);
 
             Regex runtimeRe = new Regex(runtimePattern, RegexOptions.Compiled);
+            Regex reverseRe = string.IsNullOrEmpty(reverseChunkPattern) ? null : new Regex(reverseChunkPattern, RegexOptions.Compiled);
+            const string reverseMarker = "g.__claudeZhReverseLocaleLayer=1";
+            const string reverseBeginMarker = "// __claudeZhReverseLocale:BEGIN__";
             int total = jsEntries.Count;
             bool[] wlMatched = new bool[total];
             bool[] wlChanged = new bool[total];
@@ -5836,6 +5864,8 @@ namespace ClaudeZhPatch
             bool[] dnAlready = new bool[total];
             string[] modifiedOut = new string[total];
             string[] slashTextOut = new string[total];
+            string[] reverseNameOut = new string[total];
+            string[] reverseAlreadyOut = new string[total];
             string[] runtimeTextOut = new string[total];
 
             int workers = total < 16 ? 1 : Math.Max(1, Math.Min(maxWorkers, 12));
@@ -5880,6 +5910,15 @@ namespace ClaudeZhPatch
                             }
 
                             // 2. Static rules only apply to upstream frontend files.
+                            // 预生成的反向还原层整体保留：硬编码规则不能再处理映射里的
+                            // 英文源串，否则重复安装会把注入内容改坏，归档每次都变。
+                            string reverseTail = null;
+                            int reverseBegin = cur.IndexOf(reverseBeginMarker, StringComparison.Ordinal);
+                            if (reverseBegin >= 0)
+                            {
+                                reverseTail = cur.Substring(reverseBegin);
+                                cur = cur.Substring(0, reverseBegin);
+                            }
                             if (entry.FileName != runtimeFile)
                             {
                                 int hcCount;
@@ -5890,6 +5929,10 @@ namespace ClaudeZhPatch
                                     dirty = true;
                                     hcCounts[i] = hcCount;
                                 }
+                            }
+                            if (reverseTail != null)
+                            {
+                                cur += reverseTail;
                             }
 
                             // 3. Patch-SlashCommandMenu candidate detection
@@ -5914,6 +5957,21 @@ namespace ClaudeZhPatch
                             {
                                 dnTarget[i] = true;
                                 dirty = true;
+                            }
+
+                            // 5. English reverse locale layer: append once to the shared chunk.
+                            if (reverseRe != null && !string.IsNullOrEmpty(reverseChunkText) && reverseRe.IsMatch(entry.FileName))
+                            {
+                                if (cur.IndexOf(reverseMarker, StringComparison.Ordinal) >= 0)
+                                {
+                                    reverseAlreadyOut[i] = entry.FileName;
+                                }
+                                else
+                                {
+                                    cur = cur.TrimEnd() + "\n" + reverseChunkText;
+                                    dirty = true;
+                                    reverseNameOut[i] = entry.FileName;
+                                }
                             }
 
                             if (dirty)
@@ -5967,6 +6025,8 @@ namespace ClaudeZhPatch
                     slashTexts.Add(slashTextOut[i]);
                 }
                 if (runtimeTextOut[i] != null) res.RuntimeCandidates[name] = runtimeTextOut[i];
+                if (reverseNameOut[i] != null) res.ReverseChunkName = reverseNameOut[i];
+                if (reverseAlreadyOut[i] != null) res.ReverseChunkAlreadyName = reverseAlreadyOut[i];
                 if (dnTarget[i]) dnTargets.Add(path);
                 if (dnAlready[i]) dnAlreadys.Add(path);
                 if (modifiedOut[i] != null)
@@ -6496,6 +6556,27 @@ function Invoke-FrontendHardcodedRules {
     return @{ Text = $patched; Count = $count }
 }
 
+function Restore-ReverseLocaleTail {
+    param(
+        [string]$OriginalPath,
+        [string]$PatchedText
+    )
+
+    # 硬编码替换会命中反向还原层映射里作为键的英文源串；重复安装时不能改到
+    # 这一段，否则映射被二次汉化，归档每次都变。用原文尾部整体还原。
+    $begin = '// __claudeZhReverseLocale:BEGIN__'
+    $patchedStart = $PatchedText.IndexOf($begin, [StringComparison]::Ordinal)
+    if ($patchedStart -lt 0) {
+        return $PatchedText
+    }
+    $original = [IO.File]::ReadAllText($OriginalPath, [Text.Encoding]::UTF8)
+    $originalStart = $original.IndexOf($begin, [StringComparison]::Ordinal)
+    if ($originalStart -lt 0) {
+        return $PatchedText
+    }
+    return $PatchedText.Substring(0, $patchedStart) + $original.Substring($originalStart)
+}
+
 function Patch-HardcodedFrontendStrings {
     param(
         [string]$ResourcesPath,
@@ -6546,8 +6627,9 @@ function Patch-HardcodedFrontendStrings {
         $counts = [ClaudeZhPatch.FrontendPatcher]::PatchFiles($filePaths, $prepared.ToArray(), $workers, $outputContents, $DefaultMessages.Pattern, $DefaultMessages.Ids)
         for ($i = 0; $i -lt $filePaths.Count; $i++) {
             if ($null -ne $outputContents[$i]) {
+                $patchedText = Restore-ReverseLocaleTail $filePaths[$i] $outputContents[$i]
                 Backup-ModifiedFile $ResourcesPath $filePaths[$i]
-                [System.IO.File]::WriteAllText($filePaths[$i], $outputContents[$i], $Utf8NoBom)
+                [System.IO.File]::WriteAllText($filePaths[$i], $patchedText, $Utf8NoBom)
                 $patchedFiles += 1
                 $patchedStrings += $counts[$i]
                 Write-Host "  patched: $([System.IO.Path]::GetFileName($filePaths[$i])) ($($counts[$i]) replacements)" -ForegroundColor DarkGray
@@ -6559,6 +6641,7 @@ function Patch-HardcodedFrontendStrings {
             $result = Invoke-FrontendHardcodedRules $text $prepared $DefaultMessages
             $patched = $result.Text
             if ($patched -cne $text) {
+                $patched = Restore-ReverseLocaleTail $file.FullName $patched
                 Backup-ModifiedFile $ResourcesPath $file.FullName
                 [System.IO.File]::WriteAllText($file.FullName, $patched, $Utf8NoBom)
                 $patchedFiles += 1
@@ -6569,6 +6652,43 @@ function Patch-HardcodedFrontendStrings {
     }
 
     Write-Host "  patched hardcoded frontend strings: $patchedStrings replacements in $patchedFiles files" -ForegroundColor Green
+}
+
+function Install-ReverseLocaleLayer {
+    param(
+        [string]$ResourcesPath,
+        [string]$Language
+    )
+
+    # 目录／回退路径直接改解包后的文件；直写 asar 路径在 ScanFrontendAsar 内完成。
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $reversePath = Join-Path (Split-Path -Parent $scriptDir) "resources\reverse-$Language.js"
+    Require-File $reversePath
+    $payload = [IO.File]::ReadAllText($reversePath, [Text.Encoding]::UTF8)
+    if (-not $payload.Contains('g.__claudeZhReverseLocaleLayer=1')) {
+        throw "反向还原层资源无效（缺少注入标记）: $reversePath"
+    }
+
+    $assetsDir = Resolve-FrontendAssetsDir $ResourcesPath
+    if (-not $assetsDir) {
+        throw "未找到前端 JS bundle: $(Join-Path $ResourcesPath 'ion-dist')"
+    }
+    $chunks = @(Get-ChildItem (Join-Path $assetsDir "shared-0-*.js") -File -ErrorAction SilentlyContinue |
+        Sort-Object Name)
+    if ($chunks.Count -eq 0) {
+        Write-Host "  [提示] 未找到前端 shared-0 chunk，跳过英文反向还原层。" -ForegroundColor DarkYellow
+        return
+    }
+    $chunk = $chunks[0]
+    $text = [IO.File]::ReadAllText($chunk.FullName, [Text.Encoding]::UTF8)
+    if ($text.Contains('g.__claudeZhReverseLocaleLayer=1')) {
+        Write-Host "  English reverse locale layer already installed: $($chunk.Name)" -ForegroundColor DarkGray
+        return
+    }
+    $patched = $text.TrimEnd() + "`n" + $payload
+    Backup-ModifiedFile $ResourcesPath $chunk.FullName
+    [IO.File]::WriteAllText($chunk.FullName, $patched, $Utf8NoBom)
+    Write-Host "  injected English reverse locale layer: $($chunk.Name)" -ForegroundColor Green
 }
 
 
@@ -8242,6 +8362,7 @@ function Install-WindowsLanguagePack {
             Write-Step "[6/7] 汉化硬编码界面文本"
             $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"] (Get-FrontendMessageCatalogPath $pack $LanguageCode)
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
+            Install-ReverseLocaleLayer $resourcesPath $LanguageCode
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode
             Patch-LanguageDisplayNames $resourcesPath

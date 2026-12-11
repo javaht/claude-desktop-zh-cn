@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,6 +104,45 @@ class LinuxAsarPatcherTests(unittest.TestCase):
             self.assertEqual(catalog["7m+xur1GM0"], "文件管理器")
             provider_script = patcher.read_asar_entry(data, header_size, header, "assets/shared-1.js").decode()
             self.assertIn('const labels={gateway:"网关"};const provider="gateway";', provider_script)
+
+    def test_js_only_messages_and_frame_shell_are_installed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            resources = tmp / "resources"
+            source = tmp / "source"
+            resources.mkdir()
+            make_frontend(source)
+            (source / "frame-shell.html").write_text(
+                '<head><meta name="frame-shell-i18n" data-shipped="en-US,de-DE" '
+                'data-catalogs="de-DE:abcd1234"></head>',
+                encoding="utf-8",
+            )
+            patcher.build_asar(source, resources / "ion-dist.asar")
+
+            output = tmp / "patched.asar"
+            run_patch(resources, "zh-CN", output)
+
+            data = output.read_bytes()
+            header_size, _header_string, header = patcher.read_asar_header(data, output)
+            paths = {relative for relative, _entry in patcher.walk_asar_entries(header)}
+            self.assertIn("i18n/frame-shell/zh-Hans.json", paths)
+
+            catalog = json.loads(patcher.read_asar_entry(data, header_size, header, "i18n/zh-Hans.json"))
+            js_only = json.loads((patcher.RESOURCES / "frontend-js-zh-CN.json").read_text(encoding="utf-8"))
+            key = next(iter(js_only))
+            self.assertEqual(catalog[key], js_only[key])
+
+            frame = json.loads(
+                patcher.read_asar_entry(data, header_size, header, "i18n/frame-shell/zh-Hans.json")
+            )
+            frame_source = json.loads((patcher.RESOURCES / "frame-shell-zh-CN.json").read_text(encoding="utf-8"))
+            self.assertEqual(frame, frame_source)
+
+            html = patcher.read_asar_entry(data, header_size, header, "frame-shell.html").decode()
+            shipped = re.search(r'data-shipped="([^"]*)"', html).group(1).split(",")
+            catalogs = re.search(r'data-catalogs="([^"]*)"', html).group(1).split(",")
+            self.assertIn("zh-Hans", shipped)
+            self.assertTrue(any(item.startswith("zh-Hans:") for item in catalogs))
 
     def test_patch_in_place_uses_staging_file(self):
         with tempfile.TemporaryDirectory() as tmp:

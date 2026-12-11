@@ -1363,6 +1363,60 @@ function Convert-FrontendIndexHtml {
     return $updated
 }
 
+function Convert-FrameShellHtml {
+    param(
+        [string]$HtmlText,
+        [string]$TargetLocale,
+        [string]$CatalogPath
+    )
+
+    $bytes = [IO.File]::ReadAllBytes($CatalogPath)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace("-", "").ToLowerInvariant().Substring(0, 8)
+    }
+    finally {
+        $sha.Dispose()
+    }
+
+    $meta = [regex]::Match($HtmlText, '<meta name="frame-shell-i18n"([^>]*)>')
+    if (-not $meta.Success) { return $HtmlText }
+    $attrs = $meta.Groups[1].Value
+
+    $shippedMatch = [regex]::Match($attrs, 'data-shipped="([^"]*)"')
+    $shipped = @()
+    if ($shippedMatch.Success -and $shippedMatch.Groups[1].Value) {
+        $shipped = @($shippedMatch.Groups[1].Value.Split(',') | Where-Object { $_ })
+    }
+    if ($shipped -notcontains $TargetLocale) { $shipped += $TargetLocale }
+
+    $catalogMatch = [regex]::Match($attrs, 'data-catalogs="([^"]*)"')
+    $catalogs = @()
+    if ($catalogMatch.Success -and $catalogMatch.Groups[1].Value) {
+        $catalogs = @($catalogMatch.Groups[1].Value.Split(',') | Where-Object { $_ -and -not $_.StartsWith("${TargetLocale}:") })
+    }
+    $catalogs += "${TargetLocale}:$digest"
+
+    $updatedAttrs = $attrs
+    $shippedValue = 'data-shipped="' + ($shipped -join ',') + '"'
+    if ([regex]::IsMatch($updatedAttrs, 'data-shipped="[^"]*"')) {
+        $updatedAttrs = [regex]::Replace($updatedAttrs, 'data-shipped="[^"]*"', $shippedValue)
+    }
+    else {
+        $updatedAttrs += " $shippedValue"
+    }
+    $catalogsValue = 'data-catalogs="' + ($catalogs -join ',') + '"'
+    if ([regex]::IsMatch($updatedAttrs, 'data-catalogs="[^"]*"')) {
+        $updatedAttrs = [regex]::Replace($updatedAttrs, 'data-catalogs="[^"]*"', $catalogsValue)
+    }
+    else {
+        $updatedAttrs += " $catalogsValue"
+    }
+
+    $start = $meta.Groups[1].Index
+    return $HtmlText.Substring(0, $start) + $updatedAttrs + $HtmlText.Substring($start + $attrs.Length)
+}
+
 function Install-LanguageFiles {
     param(
         [string]$ResourcesPath,
@@ -2475,10 +2529,33 @@ function Patch-AsarFrontendDirect {
         }
     }
 
+    if ($scan.HasFrameShellHtml) {
+        $frameCatalogPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frame-shell-$Language.json"
+        if (Test-Path -LiteralPath $frameCatalogPath -PathType Leaf) {
+            $patchedFrameHtml = Convert-FrameShellHtml $scan.FrameShellHtmlText $targetLocale $frameCatalogPath
+            if ($patchedFrameHtml -cne $scan.FrameShellHtmlText) {
+                $overlays["frame-shell.html"] = $Utf8NoBom.GetBytes($patchedFrameHtml)
+                $overlays["i18n/frame-shell/$targetLocale.json"] = [IO.File]::ReadAllBytes($frameCatalogPath)
+                Write-Host "  installed ion-dist/i18n/frame-shell/$targetLocale.json" -ForegroundColor Green
+            }
+        }
+    }
+
     $packFrontendText = [IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8)
+    $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Language.json"
+    $hasJsOnly = Test-Path -LiteralPath $jsOnlyPath -PathType Leaf
+    if ($hasJsOnly) {
+        $jsOnlyText = [IO.File]::ReadAllText($jsOnlyPath, [Text.Encoding]::UTF8)
+        $mergedPack = Merge-LocaleJson $packFrontendText $jsOnlyText
+        $packFrontendText = $mergedPack.Json
+        Write-Host "  merged JS-only frontend messages: $($mergedPack.Changed)" -ForegroundColor Green
+    }
     if ($targetLocale -ne $Language -and $scan.HasEnUsJson) {
         $mergedTarget = Merge-LocaleJson $scan.EnUsJsonText $packFrontendText
         $overlays["i18n/$targetLocale.json"] = $Utf8NoBom.GetBytes($mergedTarget.Json)
+    }
+    elseif ($hasJsOnly) {
+        $overlays["i18n/$targetLocale.json"] = $Utf8NoBom.GetBytes($packFrontendText)
     }
     else {
         $overlays["i18n/$targetLocale.json"] = [IO.File]::ReadAllBytes($Pack["Frontend"])
@@ -4783,6 +4860,8 @@ namespace ClaudeZhPatch
         public byte[] DynamicEnUsBytes;
         public bool HasIndexHtml;
         public string IndexHtmlText;
+        public bool HasFrameShellHtml;
+        public string FrameShellHtmlText;
     }
 
     public static class AsarHelper
@@ -5672,6 +5751,12 @@ namespace ClaudeZhPatch
                 {
                     res.HasIndexHtml = true;
                     res.IndexHtmlText = DecodeUtf8StripBom(ReadEntryExact(i18nFs, dataStart, GetInt64Prop(indexHtmlNode, "offset"), GetInt64Prop(indexHtmlNode, "size")));
+                }
+                JsonObject frameShellNode = FindNode(header, "frame-shell.html");
+                if (frameShellNode != null && !frameShellNode.ContainsKey("files") && !GetBoolProp(frameShellNode, "unpacked"))
+                {
+                    res.HasFrameShellHtml = true;
+                    res.FrameShellHtmlText = DecodeUtf8StripBom(ReadEntryExact(i18nFs, dataStart, GetInt64Prop(frameShellNode, "offset"), GetInt64Prop(frameShellNode, "size")));
                 }
             }
 

@@ -68,6 +68,23 @@ def is_patched(resources: Path) -> bool:
     return any(f"i18n/{code}.json" in paths for code in PATCHED_CODES)
 
 
+def merge_js_only_messages(target_path: Path, overlay_path: Path) -> int:
+    """Append message ids that exist only in the JS bundles, not in en-US."""
+    if not overlay_path.exists():
+        return 0
+    target = patcher.load_json(target_path)
+    overlay = patcher.load_json(overlay_path)
+    if not isinstance(target, dict) or not isinstance(overlay, dict):
+        raise SystemExit(f"词表格式不受支持: {target_path} / {overlay_path}")
+    added = 0
+    for key, value in overlay.items():
+        if isinstance(value, str) and value.strip():
+            target[key] = value
+            added += 1
+    patcher.save_json(target_path, target)
+    return added
+
+
 def merge_catalog(base_path: Path, overlay_path: Path, target_path: Path) -> tuple[int, int]:
     """Merge an overlay catalog into the current en-US catalog."""
     base = patcher.load_json(base_path)
@@ -546,6 +563,9 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
         patcher.patch_language_whitelist(fake_app, target_code)
         if patcher.patch_frontend_index_html_file(work / "index.html", lang, target_code):
             log(f"已更新前端 index.html 默认语言: {target_code}")
+        frame_messages = patcher.install_frame_shell_locale_in(work, source_code, target_code)
+        if frame_messages:
+            log(f"已安装 frame-shell 词表 {target_code}: {frame_messages} 条")
         translated, fallback = merge_catalog(
             work / "i18n" / "en-US.json",
             patcher.RESOURCES / f"frontend-{source_code}.json",
@@ -555,6 +575,12 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
             f"已合并前端词表 {target_code}: {translated} 条已翻译，"
             f"{fallback} 条保留英文"
         )
+        js_only = merge_js_only_messages(
+            work / "i18n" / f"{target_code}.json",
+            patcher.RESOURCES / f"frontend-js-{source_code}.json",
+        )
+        if js_only:
+            log(f"已注入仅存在于 JS 的前端词条 {target_code}: {js_only} 条")
 
         dynamic_source = patcher.RESOURCES / f"dynamic-{source_code}.json"
         dynamic_en = work / "i18n" / "dynamic" / "en-US.json"

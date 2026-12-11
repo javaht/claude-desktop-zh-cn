@@ -59,6 +59,27 @@ for (const value of [undefined, '', null, {preparsed:true}]) {
 """
         subprocess.run(["node", "--input-type=module"], input=runtime + assertions, encoding="utf-8", check=True)
 
+    def test_windows_config_help_rule_matches_both_message_shapes(self):
+        """Windows 配置帮助替换要同时匹配 18.x 的 id: 写法和 19.x 的第三参数写法。"""
+        rule = next(r for r in self.profile["windowsRules"] if r["anchor"] == "fhfSHcFtZ1")
+        regex = patcher.compile_frontend_locale_pattern(rule["pattern"])
+        head = (
+            "function ub(e){let $=J9(12),{help:t,onClose:n,className:r}=e,i=pT(),"
+            "a=`relative rounded-e-md ${JQ().note}`,"
+        )
+        tail = ',c=G1($,5,gl(lT,{markdown:t.text,className:"x"}))'
+        old = head + (
+            'o=J1($,0,i)?K1($,0,i,$Q(i,"Close details",'
+            '{defaultMessage:"Close details",id:"fhfSHcFtZ1"})):$[1]'
+        ) + tail
+        new = head + 'o=J1($,0,i)?K1($,0,i,$Q(i,"Close details","fhfSHcFtZ1")):$[1]' + tail
+        for text in (old, new):
+            with self.subTest(shape="id-key" if "id:" in text else "third-arg"):
+                hits = list(regex.finditer(text))
+                self.assertEqual(len(hits), 1)
+                self.assertEqual(hits[0]["help"], "t")
+                self.assertEqual(hits[0]["intl"], "i")
+
     def test_missing_or_ambiguous_model_or_hook_keeps_original(self):
         model = "model-menu-renamed.js"
         hook = "locale-adapter.js"

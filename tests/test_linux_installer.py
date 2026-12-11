@@ -73,7 +73,8 @@ class LinuxInstallerTests(unittest.TestCase):
         self.root = Path(self.tmpdir.name)
 
         self.home = self.root / "home"
-        self.config_dir = self.home / ".config" / "Claude"
+        self.config_home = self.root / "config"
+        self.config_dir = self.config_home / "Claude"
         self.config_dir.mkdir(parents=True)
         self.config = self.config_dir / "config.json"
         self.write_locale(self.config, "en-US", theme="dark")
@@ -93,10 +94,12 @@ class LinuxInstallerTests(unittest.TestCase):
         self.env.update(
             {
                 "HOME": str(self.home),
+                "XDG_CONFIG_HOME": str(self.config_home),
                 "XDG_STATE_HOME": str(self.state),
                 "CLAUDE_RESOURCES": str(self.resources),
                 "CLAUDE_DESKTOP_PREFIX": str(self.root / "prefix"),
                 "CLAUDE_ZH_SKIP_UPDATE_CHECK": "1",
+                "CLAUDE_ZH_NO_LAUNCH": "1",
             }
         )
 
@@ -221,6 +224,23 @@ else:
         self.assertEqual((self.resources / "app.asar").read_bytes(), self.original_desktop)
         self.assertEqual((self.resources / "ion-dist.asar").read_bytes(), self.original_frontend)
 
+    def test_install_discards_reopen_marker_before_launch(self):
+        """带 URL 退出的重启标记必须清掉，否则重启后会话只聚焦、不继续任务。"""
+        reopen = self.config_dir / "stealth-relaunch"
+        reopen.write_text(
+            '{"ts":1,"navOnly":true,"userQuit":true,"reopenAfterQuit":true}',
+            encoding="utf-8",
+        )
+        plain_dir = self.config_home / "Claude-3p"
+        plain_dir.mkdir(parents=True)
+        plain = plain_dir / "stealth-relaunch"
+        plain.write_text('{"ts":1,"navOnly":true,"navEntries":[]}', encoding="utf-8")
+
+        self.install("zh-CN")
+
+        self.assertFalse(reopen.exists(), "带 reopenAfterQuit 的标记应被删除")
+        self.assertTrue(plain.exists(), "普通导航标记应保留")
+
     def test_repeat_install_keeps_original_locale(self):
         """同一版本重复安装后卸载，locale 必须回到安装前的值。"""
         self.install("zh-CN")
@@ -229,7 +249,7 @@ else:
         self.assertEqual(catalog["2bmlYpf1g0"], "官方简体")
         self.assertEqual(catalog["2f4ipR1XJ3"], "仅允许一次")
         # 独立窗口词条（前端消息 id）也应注入壳层词表，供第三方推理配置窗口使用。
-        self.assertEqual(catalog["ySAk9qhogV"], "在资源管理器中显示")
+        self.assertEqual(catalog["6T78KTXhBM"], "自定义推理请求头")
         self.assertEqual(self.shell_catalog("en-US")["2f4ipR1XJ3"], "Allow once")
         archive = self.resources / "app.asar"
         first_install = archive.read_bytes()
@@ -362,7 +382,7 @@ else:
     def test_uninstall_resets_config_created_after_install(self):
         """安装后才生成的 Claude-3p 配置也要恢复，不能残留 zh-Hans。"""
         self.install("zh-CN")
-        three_p = self.home / ".config" / "Claude-3p" / "config.json"
+        three_p = self.config_home / "Claude-3p" / "config.json"
         self.write_locale(three_p, "zh-Hans")
 
         self.uninstall()
@@ -375,7 +395,7 @@ else:
         for record in self.state_root.glob("locale-originals@*.json"):
             record.unlink()
         self.write_locale(self.config, "ja-JP")
-        three_p = self.home / ".config" / "Claude-3p" / "config.json"
+        three_p = self.config_home / "Claude-3p" / "config.json"
         self.write_locale(three_p, "zh-Hans")
 
         self.uninstall()

@@ -506,6 +506,8 @@ def main():
     cn_hc, _ = load("frontend-hardcoded-zh-CN.json")
     cn_dt, _ = load("desktop-zh-CN.json")
     cn_de, _ = load("desktop-extra-zh-CN.json")
+    cn_js, _ = load("frontend-js-zh-CN.json")
+    cn_fs, _ = load("frame-shell-zh-CN.json")
 
     targets = {}
     for tag in ("zh-TW", "zh-HK"):
@@ -513,9 +515,21 @@ def main():
         hc, hc_raw = load(f"frontend-hardcoded-{tag}.json")
         dt, _ = load(f"desktop-{tag}.json")
         de, _ = load(f"desktop-extra-{tag}.json")
+        js_path = RES / f"frontend-js-{tag}.json"
+        if js_path.exists():
+            js, js_raw = load(f"frontend-js-{tag}.json")
+            assert dump(js) == js_raw, f"{tag} frontend-js 词库格式与预期不符"
+        else:
+            js = {}
+        fs_path = RES / f"frame-shell-{tag}.json"
+        if fs_path.exists():
+            fs, fs_raw = load(f"frame-shell-{tag}.json")
+            assert dump(fs) == fs_raw, f"{tag} frame-shell 词库格式与预期不符"
+        else:
+            fs = {}
         assert dump(fe) == fe_raw, f"{tag} frontend 词库格式与预期不符（避免整文件重排）"
         assert dump(hc) == hc_raw, f"{tag} hardcoded 词库格式与预期不符"
-        targets[tag] = {"fe": fe, "hc": hc, "dt": dt, "de": de}
+        targets[tag] = {"fe": fe, "hc": hc, "dt": dt, "de": de, "js": js, "fs": fs}
 
     print("== 学习术语风格（从现有平行译文 + 贪心一致性过滤）==")
     converters, banned_map = {}, {}
@@ -543,10 +557,14 @@ def main():
         hc_out, w2 = fill_hardcoded(cn_hc, t["hc"], conv, f"frontend-hardcoded-{tag}")
         dt_out, w3 = fill_dict(cn_dt, t["dt"], conv, f"desktop-{tag}", keep_tr_order=False)
         de_out, w4 = fill_dict(cn_de, t["de"], conv, f"desktop-extra-{tag}", keep_tr_order=False)
+        js_out, w5 = fill_dict(cn_js, t["js"], conv, f"frontend-js-{tag}", keep_tr_order=True)
+        fs_out, w6 = fill_dict(cn_fs, t["fs"], conv, f"frame-shell-{tag}", keep_tr_order=True)
         total_bad += validate_written(w1, f"frontend-{tag}", banned)
         total_bad += validate_written(w2, f"frontend-hardcoded-{tag}", banned)
         total_bad += validate_written(w3, f"desktop-{tag}", banned)
         total_bad += validate_written(w4, f"desktop-extra-{tag}", banned)
+        total_bad += validate_written(w5, f"frontend-js-{tag}", banned)
+        total_bad += validate_written(w6, f"frame-shell-{tag}", banned)
         # 抽样预览
         samples = [k for k, v in fe_out.items() if has_cjk(v) and (k not in t["fe"] or not has_cjk(t["fe"][k]))][:5]
         print(f"  抽样[{tag}]:")
@@ -556,6 +574,8 @@ def main():
         (RES / f"frontend-hardcoded-{tag}.json").write_text(dump(hc_out), encoding="utf-8")
         (RES / f"desktop-{tag}.json").write_text(dump(dt_out), encoding="utf-8")
         (RES / f"desktop-extra-{tag}.json").write_text(dump(de_out), encoding="utf-8")
+        (RES / f"frontend-js-{tag}.json").write_text(dump(js_out), encoding="utf-8")
+        (RES / f"frame-shell-{tag}.json").write_text(dump(fs_out), encoding="utf-8")
 
     if total_bad:
         sys.exit(f"校验未通过（{total_bad} 条），已中止——文件已写出，请回滚后检查")

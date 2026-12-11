@@ -26,6 +26,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PATCHER="$REPO_DIR/scripts/patch_linux_asar.py"
 PREFIX="${CLAUDE_DESKTOP_PREFIX:-$HOME/.local}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/claude-desktop-zh-cn"
 ACTION="${1:-install}"
 LANG_CODE="${2:-zh-CN}"
@@ -334,7 +335,7 @@ save_config_locales() {
     return 0
   fi
   mkdir -p "$STATE_ROOT"
-  python3 - "$record" "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+  python3 - "$record" "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys
@@ -356,7 +357,7 @@ PY
 
 write_locale() {
   local locale="$1"
-  python3 - "$locale" "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+  python3 - "$locale" "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys
@@ -382,6 +383,89 @@ for path in configs:
 PY
 }
 
+CLAUDE_LAUNCH_ARGS=()
+CLAUDE_USER_DATA_DIR=""
+capture_claude_argv() {
+  # 记录主进程的开关参数（如 --disable-features=...），重启时原样回放；深链等
+  # URL 参数不再回放：带 URL 退出时应用会写下 reopen 标记，下次启动直接加载该
+  # URL，Code 页面只把会话设为焦点、不预热 CLI，被中断的任务不会继续，只能再
+  # 手动退出重开。顺便记录 --user-data-dir，重启前清掉那枚一次性标记。
+  local proc exe arg found=1
+  local -a argv
+  for proc in /proc/[0-9]*; do
+    exe="$(readlink -f "$proc/exe" 2>/dev/null)" || continue
+    [ "$exe" = "$APP_DIR/claude-desktop" ] || continue
+    argv=()
+    while IFS= read -r -d '' arg; do argv+=("$arg"); done < "$proc/cmdline" 2>/dev/null || true
+    [ "${#argv[@]}" -gt 0 ] || continue
+    if [ "${#argv[@]}" -eq 1 ]; then
+      # Electron 会把 argv 改写成一条以空格分隔的进程标题（如
+      # "claude-desktop --disable-features=…"）；按空格拆回参数再处理。
+      local -a title=()
+      read -r -a title <<< "${argv[0]}" || true
+      argv=("${title[@]}")
+    fi
+    for arg in "${argv[@]}"; do
+      case "$arg" in --user-data-dir=*) CLAUDE_USER_DATA_DIR="${arg#--user-data-dir=}" ;; esac
+    done
+    case " ${argv[*]} " in *" --type="*) continue ;; esac
+    CLAUDE_LAUNCH_ARGS=()
+    for arg in "${argv[@]:1}"; do
+      case "$arg" in claude://*|http://*|https://*) continue ;; esac
+      CLAUDE_LAUNCH_ARGS+=("$arg")
+    done
+    found=0
+  done
+  return $found
+}
+
+discard_reopen_marker() {
+  # 安装后的重启按普通启动处理。带 URL 退出时应用会在 userData 写入
+  # stealth-relaunch（含 "reopenAfterQuit":true）；下次启动直接加载该 URL，
+  # Code 会话只被设为焦点、不会预热 CLI，被中断的任务不会继续。应用的自动
+  # 恢复受其侧开关控制（本机日志为 switched_off），不能依赖，只能删除这枚
+  # 一次性标记让重启与手动打开一致；普通导航标记保留。
+  local dir
+  [ -n "$CLAUDE_USER_DATA_DIR" ] && set -- "$CLAUDE_USER_DATA_DIR"
+  for dir in "$@" "$CONFIG_HOME/Claude" "$CONFIG_HOME/Claude-3p"; do
+    [ -n "$dir" ] || continue
+    if [ -f "$dir/stealth-relaunch" ] && grep -q '"reopenAfterQuit":true' "$dir/stealth-relaunch" 2>/dev/null; then
+      rm -f "$dir/stealth-relaunch"
+    fi
+  done
+}
+
+launch_claude() {
+  # 只启动本次打补丁的那份安装，不能用 PATH 里的同名命令：那是 claude-desktop-rpm
+  # 的启动包装脚本，进程名与实际可执行文件对不上，也会在测试或多份安装时改起别处。
+  # 只回放开关参数（深链已过滤），按普通启动恢复窗口与页面；应用已在运行时不创建
+  # 新窗口；测试可设 CLAUDE_ZH_NO_LAUNCH=1 跳过。
+  [ "${CLAUDE_ZH_NO_LAUNCH:-0}" = "1" ] && return 1
+  local binary="$APP_DIR/claude-desktop" proc exe
+  [ -x "$binary" ] || return 1
+  for proc in /proc/[0-9]*; do
+    exe="$(readlink -f "$proc/exe" 2>/dev/null)" || continue
+    [ "$exe" = "$binary" ] && return 0
+  done
+  # 关闭安装锁 fd，避免被启动的长驻进程继承后一直占着锁。
+  # GNOME 上包装脚本会用 --disable-features=GlobalShortcutsPortal 关掉快捷方式
+  # 请求（否则每次启动都可能弹“添加键盘快捷键”）；直接启动二进制时补上。
+  case "${XDG_CURRENT_DESKTOP:-}" in
+    *GNOME*)
+      case " ${CLAUDE_LAUNCH_ARGS[*]:-} " in
+        *" --disable-features="*) ;;
+        *) CLAUDE_LAUNCH_ARGS+=(--disable-features=GlobalShortcutsPortal) ;;
+      esac
+      ;;
+  esac
+  if [ "${#CLAUDE_LAUNCH_ARGS[@]}" -gt 0 ]; then
+    setsid -f "$binary" "${CLAUDE_LAUNCH_ARGS[@]}" >/dev/null 2>&1 {install_lock_fd}>&- || return 1
+  else
+    setsid -f "$binary" >/dev/null 2>&1 {install_lock_fd}>&- || return 1
+  fi
+  return 0
+}
+
 # 注意：函数名不要用 install / uninstall。它们是系统命令名，而 privileged 会执行
 # `install -m 644 ...`，同名函数会被优先解析，导致无限递归。
 install_patch() {
@@ -402,7 +486,9 @@ install_patch() {
   echo "前端布局: $FRONTEND_MODE"
   warn_unsupported_version
 
+  capture_claude_argv || true
   stop_claude
+  discard_reopen_marker
   check_staged_update
 
   local version_dir
@@ -463,7 +549,11 @@ install_patch() {
   discard_stale_state "$version_dir"
 
   echo
-  echo "完成！请重新打开 Claude Desktop。"
+  if launch_claude; then
+    echo "完成！已应用中文补丁并启动 Claude Desktop。"
+  else
+    echo "完成！请重新打开 Claude Desktop。"
+  fi
   echo "原始资源备份: $version_dir"
 }
 
@@ -531,7 +621,7 @@ uninstall_patch() {
   local record
   record="$(locale_record)"
   if python3 - "$record" "$locale_target" \
-      "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+      "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys

@@ -769,7 +769,7 @@
   ],
   [
     "Sent on every inference and model-discovery request (joined into the CLI's `ANTHROPIC_CUSTOM_HEADERS`).\\n\\nUse this for fleet-wide constants. For per-user or per-session values, have the **credential helper script** emit JSON with a `headers` field; those are merged over these static entries (helper wins on conflict).",
-    "會傳送到每個推論與模型探索請求（會合併進 CLI 的 `ANTHROPIC_CUSTOM_HEADERS`）。\\n\\n用於全員固定常數。對於按使用者或按工作階段變動的值，請讓**憑證輔助腳本**輸出帶有 `headers` 欄位的 JSON；這些值會覆蓋這裡的靜態項目（衝突時輔助腳本優先）。"
+    "會傳送到每個推論與模型探索請求（會合併進 CLI 的 `ANTHROPIC_CUSTOM_HEADERS`）。\\n\\n用於全員固定常數。對於按使用者或按工作階段變動的值，請讓**憑證輔助腳本** 輸出帶有 `headers` 欄位的 JSON；這些值會覆蓋這裡的靜態項目（衝突時輔助腳本優先）。"
   ],
   [
     "Claude runs the executable with no arguments and reads **stdout** (trimmed). Exit code must be `0`; any output on **stderr** is logged but ignored. **Stdout must contain only one of the formats below** (no banners, prompts, or log lines).\\n\\n**Output format** is either:\\n- a single bare token (the API key / bearer token), or\\n- a JSON object `{\"token\": \"...\", \"headers\": {\"Name\": \"Value\", ...}}` when per-request headers are needed (merged over **Custom inference headers**, helper wins on conflict)\\n\\nResult is cached for the TTL below. On TTL expiry the helper is re-invoked transparently (no user prompt, no relaunch).\\n\\n**Typical use:** a shell script that pulls from Keychain, 1Password CLI, or an internal secret broker. Example:\\n\\n`security find-generic-password -s anthropic-api -w`\\n\\nIf this field is set, static credential fields (API key, bearer token) are ignored. The helper always wins.",
@@ -801,7 +801,7 @@
   ],
   [
     "\\\"Essential\\\" means the signals Anthropic needs to keep your deployment working: **crash stacks**, **startup failure reasons**, and **version/OS metadata**. No prompts, completions, file contents, or identifiers beyond a random install ID.\\n\\n**What you lose when this is on:** when a Cowork build hits a bug that only reproduces on your OS version or locale, Anthropic can't see it unless a user manually reports. Fixes ship slower.\\n\\n**Why this is discouraged, not blocked:** some air-gapped environments require zero outbound telemetry as a matter of policy. The switch exists for them. If you don't have that constraint, leave it off.",
-    "「必要」指 Anthropic 維持你的部署正常運作所需的信號：**崩潰堆疊**、**啟動失敗原因**和**版本/OS 中繼資料**。不包含提示、補全、檔案內容，也不包含隨機安裝 ID 以外的識別碼。\\n\\n**啟用此項會失去什麼：** 當 Cowork 建置遇到只在你的 OS 版本或地區設定下重現的 bug 時，除非使用者手動回報，否則 Anthropic 看不到。修正發布會更慢。\\n\\n**為什麼不建議但不阻止：** 一些隔離網絡環境因政策要求零輸出診斷資料。此開關就是為它們準備的。如果你沒有這個限制，請保持關閉。"
+    "「必要」指 Anthropic 維持你的部署正常運作所需的信號：**崩潰堆疊**、**啟動失敗原因** 和**版本/OS 中繼資料**。不包含提示、補全、檔案內容，也不包含隨機安裝 ID 以外的識別碼。\\n\\n**啟用此項會失去什麼：** 當 Cowork 建置遇到只在你的 OS 版本或地區設定下重現的 bug 時，除非使用者手動回報，否則 Anthropic 看不到。修正發布會更慢。\\n\\n**為什麼不建議但不阻止：** 一些隔離網絡環境因政策要求零輸出診斷資料。此開關就是為它們準備的。如果你沒有這個限制，請保持關閉。"
   ],
   [
     "\"Nonessential\" covers two things: **product-usage analytics** (which features get used, navigation patterns; no prompts or completions) and the **Send** action in Help → Generate Diagnostic Report. Turning this on stops both.\\n\\nDestination for both: `claude.ai`. Already listed under Egress Requirements → Nonessential telemetry.",
@@ -15529,7 +15529,7 @@
   ],
   [
     "If unset, the app uses the organization of your Anthropic sign-in, where the connection has one. Otherwise, telemetry is tagged with a value the app derives from your connection settings. Where it cannot derive one, telemetry is tagged with a placeholder UUID shared with other unconfigured deployments. In the last two cases, local data is stored under the placeholder. **Changing this value orphans data** stored under the previous value (sessions, skills, plugins).",
-    "未設定時，應用會使用你 Anthropic 登入所屬的組織（若該連接有組織）。否則，診斷數據會打上應用從你的連接設定推導出的值。若無法推導，則打上與其他未配置部署共用的佔位 UUID。後兩種情況下，本地數據都存儲在佔位符下。**修改此值會使**先前值下存儲的數據（會話、技能、插件）**成為孤立數據**。"
+    "未設定時，應用會使用你 Anthropic 登入所屬的組織（若該連接有組織）。否則，診斷數據會打上應用從你的連接設定推導出的值。若無法推導，則打上與其他未配置部署共用的佔位 UUID。後兩種情況下，本地數據都存儲在佔位符下。**修改此值會使** 先前值下存儲的數據（會話、技能、插件）**成為孤立數據**。"
   ],
   [
     "Suggestions stay hidden while Claude's summary and next steps are showing.",
@@ -15645,7 +15645,7 @@
   ],
   [
     "Off unless you set it to `true`. While off, Auto mode's built-in safety check reviews risky actions.\\n\\nThis setting is temporary. It goes away when Claude Code drops that built-in check. After that, only turning off **Allow Auto mode** avoids the provider's check.\\n\\nWhen on, each Auto mode request carries one more `anthropic-beta` value and a `safeguards` field. The field describes the session, including Claude Code's `autoMode` settings, permission rules, folder paths, a user name and Git state. Your gateway must forward both unchanged, and return `safeguard_results` and tool-use IDs unchanged. If it returns an error such as 401 or 500, every Auto mode turn fails. Turn this off and have users restart the app.\\n\\nClaude Code's gateway mode ignores this and sends these details by default.",
-    "除非設為 `true`，否則預設關閉。關閉時，自動模式內置的安全檢查會審查高風險操作。\\n\\n此設定是臨時的。當 Claude Code 移除該內置檢查時，此項將被廢除。之後只有關閉**允許自動模式**才能避免提供商檢查。\\n\\n開啟時，每個自動模式請求都會額外攜帶一個 `anthropic-beta` 值和一個 `safeguards` 字段。該字段會描述會話信息，包括 Claude Code 的 `autoMode` 設定、權限規則、檔案夾路徑、用户名和 Git 狀態。你的網關必須原樣轉發兩者，並原樣返回 `safeguard_results` 和工具調用 ID。如果網關返回 401 或 500 等錯誤，每次自動模式輪次都將失敗。此時應關閉該項並讓用户重啟應用。\\n\\nClaude Code 的網關模式會忽略此設定並預設發送這些詳細信息。"
+    "除非設為 `true`，否則預設關閉。關閉時，自動模式內置的安全檢查會審查高風險操作。\\n\\n此設定是臨時的。當 Claude Code 移除該內置檢查時，此項將被廢除。之後只有關閉**允許自動模式** 才能避免提供商檢查。\\n\\n開啟時，每個自動模式請求都會額外攜帶一個 `anthropic-beta` 值和一個 `safeguards` 字段。該字段會描述會話信息，包括 Claude Code 的 `autoMode` 設定、權限規則、檔案夾路徑、用户名和 Git 狀態。你的網關必須原樣轉發兩者，並原樣返回 `safeguard_results` 和工具調用 ID。如果網關返回 401 或 500 等錯誤，每次自動模式輪次都將失敗。此時應關閉該項並讓用户重啟應用。\\n\\nClaude Code 的網關模式會忽略此設定並預設發送這些詳細信息。"
   ],
   [
     "- **\\`device-code\\`:** shows a code to enter at microsoft.com/devicelogin. The app registration must have **Allow public client flows** enabled.\\n- **\\`browser\\`:** register \\`http://127.0.0.1/callback\\` under **Mobile and desktop applications**. It works with **Allow public client flows** disabled. Conditional Access policies that block device-code sign-in do not affect it.\\n- **\\`broker\\`:** uses Web Account Manager on Windows or Company Portal on macOS, and does not work on Linux. It can satisfy Conditional Access policies that require a compliant or managed device, or token protection. Add the redirect URIs listed under [Register the Entra ID application](${R}/entra-broker#register-the-entra-id-application).",
@@ -15893,7 +15893,7 @@
   ],
   [
     "Reports include **error messages and stack traces**, **the process that crashed**, **startup failure reasons**, **performance timings**, and **version/OS metadata**. Turning this on also stops Claude Code's error reports. Reports carry a random install ID and an organization ID, which the app picks if you set none (see \\`deploymentOrganizationUuid\\`).\n\nReports can also include:\n\n- a summary of your settings\n- the host names of addresses you configured\n- text you set for display\n- a one-way digest of a session ID\n\nLeave this off unless your policy requires zero outbound telemetry.",
-    "報告包含**錯誤消息與堆棧追蹤**、**發生崩潰的進程**、**啟動失敗原因**、**性能耗時統計**以及**版本/操作系統元數據**。開啟此項同時會停止 Claude Code 的錯誤報告。報告會攜帶隨機安裝 ID 以及組織 ID（若未配置，應用會自動選取，參見 \\`deploymentOrganizationUuid\\`）。\\n\\n報告還可能包含：\\n\\n- 你的設定摘要\\n- 你配置的地址的主機名\\n- 你設定的顯示文本\\n- 會話 ID 的單向摘要哈希\\n\\n除非你的合規策略要求完全阻止出站遙測，否則請保持此項關閉。"
+    "報告包含**錯誤消息與堆棧追蹤**、**發生崩潰的進程**、**啟動失敗原因**、**性能耗時統計** 以及**版本/操作系統元數據**。開啟此項同時會停止 Claude Code 的錯誤報告。報告會攜帶隨機安裝 ID 以及組織 ID（若未配置，應用會自動選取，參見 \\`deploymentOrganizationUuid\\`）。\\n\\n報告還可能包含：\\n\\n- 你的設定摘要\\n- 你配置的地址的主機名\\n- 你設定的顯示文本\\n- 會話 ID 的單向摘要哈希\\n\\n除非你的合規策略要求完全阻止出站遙測，否則請保持此項關閉。"
   ],
   [
     "The product-usage analytics come from the app and from Claude Code. Turning this on also stops Claude Code's error reports and its other nonessential requests to Anthropic.\\n\\nApplies only while the app runs in third-party mode. If users could otherwise sign in to Claude.ai on the device, also set `deploymentMode` to `3p`, or `disableDeploymentModeChooser`.",
@@ -16017,7 +16017,7 @@
   ],
   [
     "- **File tools** refuse most reads outside the session folder and any \\`allowedWorkspaceFolders\\`, in every permission mode.\\n- **Shell commands:** where Claude Code's sandbox runs (see \\`allowedWorkspaceFolders\\`), most reads in the home folder and other user folders are refused. Elsewhere such reads ask for approval.\\n- **Users** can re-open folders, even their whole home folder, in their own Claude Code settings.\\n\\nThe user's git configuration files stay readable, and they can hold credentials. If the app cannot download its Claude Code, sessions may run on an older copy without this block.\\n\\n${$n}",
-    "- **檔案工具**在每種權限模式下均拒絕大多數會話檔案夾及任何 \\`allowedWorkspaceFolders\\` 之外的讀取。\\n- **Shell 命令：** 在運行 Claude Code 沙箱的環境中（參見 \\`allowedWorkspaceFolders\\`），主目錄及其他用户檔案夾中的大多數讀取都會被拒絕。在其他環境中，此類讀取會請求用户批准。\\n- **用户**可以在其自身的 Claude Code 設定中重新打開檔案夾（甚至是整個主目錄）。\\n\\n用户的 Git 配置檔案保持可讀，並且可能包含憑據。如果應用無法下載其 Claude Code，會話可能會在沒有此阻止機制的舊副本上運行。\\n\\n${$n}"
+    "- **檔案工具** 在每種權限模式下均拒絕大多數會話檔案夾及任何 \\`allowedWorkspaceFolders\\` 之外的讀取。\\n- **Shell 命令：** 在運行 Claude Code 沙箱的環境中（參見 \\`allowedWorkspaceFolders\\`），主目錄及其他用户檔案夾中的大多數讀取都會被拒絕。在其他環境中，此類讀取會請求用户批准。\\n- **用户** 可以在其自身的 Claude Code 設定中重新打開檔案夾（甚至是整個主目錄）。\\n\\n用户的 Git 配置檔案保持可讀，並且可能包含憑據。如果應用無法下載其 Claude Code，會話可能會在沒有此阻止機制的舊副本上運行。\\n\\n${$n}"
   ],
   [
     "MDM profile only. Only a machine-wide `false` (`HKLM`) allows WSL sessions on a device with any managed configuration.\\n\\nFor a WSL session that starts under `allowedWorkspaceFolders`, Desktop checks it inside the distro, so `~` also means the distro user's home. The session needs both bubblewrap and socat there to start. Shell commands can read the Windows drives under `/mnt`. `blockReadsOutsideWorkingDirectories` hides them, apart from listed `/mnt` folders. Users can re-open them. Claude Code's server-managed settings, among others, can take away that read limit and the sandbox: see the list's Path help.",
@@ -16249,7 +16249,7 @@
   ],
   [
     "- **File tools** refuse most reads outside the session folder and any \\`allowedWorkspaceFolders\\`, in every permission mode.\n- **Shell commands:** where Claude Code's sandbox runs (see \\`allowedWorkspaceFolders\\`), most reads in the home folder and other user folders are refused. Elsewhere, Claude Code asks for approval when it recognizes such a read. It cannot see what a running script or other program reads.\n- **Users** can re-open folders, even their whole home folder, in their own Claude Code settings.\n\nThe user's git configuration files stay readable, and they can hold credentials. If the app cannot download its Claude Code, sessions may run on an older copy without this block.\n\nClaude Code's own managed settings win by default.",
-    "- **檔案工具**在所有權限模式下都會拒絕會話檔案夾以及任何 \\`allowedWorkspaceFolders\\` 之外的大多數讀取。\\n- **Shell 命令：** 在 Claude Code 沙箱運行的位置（見 \\`allowedWorkspaceFolders\\`），主檔案夾和其他用户檔案夾中的大多數讀取會被拒絕。在其他位置，Claude Code 識別出此類讀取時會請求批准。它無法看到正在運行的腳本或其他程序讀取了什麼。\\n- **用户**可以在自己的 Claude Code 設定中重新打開檔案夾，甚至整個主檔案夾。\\n\\n用户的 git 配置檔案仍可讀取，而其中可能存有憑據。如果應用無法下載其 Claude Code，會話可能會在沒有此阻止措施的舊版本副本上運行。\\n\\nClaude Code 自身的託管設定預設優先。"
+    "- **檔案工具** 在所有權限模式下都會拒絕會話檔案夾以及任何 \\`allowedWorkspaceFolders\\` 之外的大多數讀取。\\n- **Shell 命令：** 在 Claude Code 沙箱運行的位置（見 \\`allowedWorkspaceFolders\\`），主檔案夾和其他用户檔案夾中的大多數讀取會被拒絕。在其他位置，Claude Code 識別出此類讀取時會請求批准。它無法看到正在運行的腳本或其他程序讀取了什麼。\\n- **用户** 可以在自己的 Claude Code 設定中重新打開檔案夾，甚至整個主檔案夾。\\n\\n用户的 git 配置檔案仍可讀取，而其中可能存有憑據。如果應用無法下載其 Claude Code，會話可能會在沒有此阻止措施的舊版本副本上運行。\\n\\nClaude Code 自身的託管設定預設優先。"
   ],
   [
     "Claude can read and write in every listed folder unless its `mode` is `ro`. An empty list allows none.\\n\\n- **Paths:** `~` and these variables expand per user: `%OneDrive%`, `%OneDriveCommercial%`, `%OneDriveConsumer%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%USERNAME%`, `%XDG_DOCUMENTS_DIR%`. An entry with any other variable, or an unset one, adds no folder.\\n- **Code shell commands:** this key turns on Claude Code's sandbox on macOS, and on Linux and WSL2 where bubblewrap and socat work. There, most writes outside the list are refused, and most reads are not. Elsewhere, Windows included, only Claude's file tools follow the list. Claude Code's own managed settings win by default.\\n\\nDo not list a home folder: it holds SSH keys and shell start-up files.",
@@ -16277,7 +16277,7 @@
   ],
   [
     "Unless it is `false`, new Code sessions normally start in Auto mode.\\n\\nOn a gateway, Auto mode's built-in check calls `claude-sonnet-5` by default. **Server-side Auto mode checks** says when it runs. Your gateway must accept that ID and the `anthropic-beta` value `context-1m-2025-08-07`. If you set `inferenceModels`, list that ID, or an Opus or older Sonnet entry tagged with its tier, there and in any group's model list. If not, Auto mode can block actions it would normally allow.\\n\\nIn Cowork's Auto mode, each shell command waits for a check. If no check can be made, the command is refused. On a model that can't run Auto mode, the task switches to Manually approve and shell commands skip this check. A plugin whose start hook sends a task's first message turns this check off for that task.",
-    "除非設定為 `false`，否則新的 Code 會話通常以自動模式啟動。\\n\\n在網關上，自動模式的內置檢查預設調用 `claude-sonnet-5`。**服務端自動模式檢查**説明瞭它何時運行。你的網關必須接受該 ID 以及 `anthropic-beta` 值 `context-1m-2025-08-07`。如果你設定了 `inferenceModels`，請在該列表以及任何組的模型列表中列出該 ID，或列出標記了其層級的 Opus 或較舊 Sonnet 條目。否則，自動模式可能會阻止它通常會允許的操作。\\n\\n在 Cowork 的自動模式中，每條 shell 命令都會等待檢查。如果無法進行檢查，該命令會被拒絕。在使用無法運行自動模式的模型時，任務會切換為手動批准，shell 命令會跳過此檢查。如果某個插件的啟動鈎子會發送任務的第一個消息，則會為該任務關閉此檢查。"
+    "除非設定為 `false`，否則新的 Code 會話通常以自動模式啟動。\\n\\n在網關上，自動模式的內置檢查預設調用 `claude-sonnet-5`。**服務端自動模式檢查** 説明瞭它何時運行。你的網關必須接受該 ID 以及 `anthropic-beta` 值 `context-1m-2025-08-07`。如果你設定了 `inferenceModels`，請在該列表以及任何組的模型列表中列出該 ID，或列出標記了其層級的 Opus 或較舊 Sonnet 條目。否則，自動模式可能會阻止它通常會允許的操作。\\n\\n在 Cowork 的自動模式中，每條 shell 命令都會等待檢查。如果無法進行檢查，該命令會被拒絕。在使用無法運行自動模式的模型時，任務會切換為手動批准，shell 命令會跳過此檢查。如果某個插件的啟動鈎子會發送任務的第一個消息，則會為該任務關閉此檢查。"
   ],
   [
     "MDM profile only. Applies where the profile sets `forceLoginOrgUUID` and uses Claude Console sign-in with the Anthropic (Claude API) provider.\\n\\nOff or unset, an unlisted organization\\u2019s sign-in still works, with a configuration warning in main.log. When on, Chat, Cowork, and Code don\\u2019t start on it, and the app renews the saved sign-in with Anthropic at each launch. If that fails, no session starts.\\n\\nBefore you turn it on, add your Claude Console organization\\u2019s ID to the list. Your Claude organization\\u2019s ID doesn\\u2019t cover it. People with a key saved by an earlier version must then sign in again. An unreadable value counts as on, and a `[]` or unreadable list then allows no organization. Update all devices first. An earlier version ignores this key, and on Linux can reject the whole file.",
@@ -16473,7 +16473,7 @@
   ],
   [
     "- **Checked:** files by extension, and email with its attachments by the email's label. Word, Excel, PowerPoint and PDF attachments are also checked by their own label, except .doc, .xls and .ppt attachments. OneNote, Loop and Whiteboard items are refused.\n- **Not checked:** new files and new email, calendar events, Teams messages, site pages and meeting transcripts. Nor are files in a folder that is moved, copied or deleted.\n- **Search** can show a blocked file's name or an email's headers until Microsoft indexes the label.\n- **Tenant:** \\`tenantId\\` must be your tenant's GUID. Give other Microsoft 365 entries that can reach your tenant the GUID and this list too, or remove them.\n\nUpdate all devices first: an older version blocks only files, or nothing.",
-    "- **已檢查：** 按擴展名檢查檔案，並按電子郵件標籤檢查電子郵件及其附件。Word、Excel、PowerPoint 和 PDF 附件還會按其自身標籤檢查，.doc、.xls 和 .ppt 附件除外。OneNote、Loop 和 Whiteboard 項目會被拒絕。\\n- **未檢查：** 新檔案和新建電子郵件、日曆事件、Teams 消息、站點頁面和會議轉錄。被移動、複製或刪除的檔案夾中的檔案也不檢查。\\n- **搜尋**可能會顯示已阻止檔案的名稱或電子郵件的標頭，直到 Microsoft 為標籤建立索引。\\n- **租户：** \\`tenantId\\` 必須是你租户的 GUID。請為其他可存取你租户的 Microsoft 365 條目提供該 GUID 和此列表，或將其移除。\\n\\n請先更新所有設備：舊版本只會阻止檔案，或完全不阻止。"
+    "- **已檢查：** 按擴展名檢查檔案，並按電子郵件標籤檢查電子郵件及其附件。Word、Excel、PowerPoint 和 PDF 附件還會按其自身標籤檢查，.doc、.xls 和 .ppt 附件除外。OneNote、Loop 和 Whiteboard 項目會被拒絕。\\n- **未檢查：** 新檔案和新建電子郵件、日曆事件、Teams 消息、站點頁面和會議轉錄。被移動、複製或刪除的檔案夾中的檔案也不檢查。\\n- **搜尋** 可能會顯示已阻止檔案的名稱或電子郵件的標頭，直到 Microsoft 為標籤建立索引。\\n- **租户：** \\`tenantId\\` 必須是你租户的 GUID。請為其他可存取你租户的 Microsoft 365 條目提供該 GUID 和此列表，或將其移除。\\n\\n請先更新所有設備：舊版本只會阻止檔案，或完全不阻止。"
   ],
   [
     "`blocked` stops an `mcp_tool` hook's call to a server that the app serves itself, such as most servers in the org-plugins folder. No value stops a hook's call to an SSH host's server, or to one that Claude Code starts or connects to for a plugin. `ask` or no entry can stop a hook in SSH sessions, not in local sessions. The action that a stopped hook guards can still run.\\n\\nOn a plugin server that Claude Code runs, `allow` removes the prompt only in Cowork and Chat, in Manually approve. It covers that name in every plugin from `allowedPluginMarketplaces`, at any address that `allowedPluginMcpServers` admits. A wildcard `ask` or `blocked` outranks it. Users are still asked in Code, and where a device's own Claude Code settings replace the plugin server lists.",
@@ -16549,7 +16549,7 @@
   ],
   [
     "- **File tools** refuse most reads outside the session folder and any `allowedWorkspaceFolders`, in every permission mode.\\n- **Shell commands:** where Claude Code's sandbox runs (see `allowedWorkspaceFolders`), most reads in the home folder and other user folders are refused. Elsewhere, Claude Code asks when it recognizes such a read. It cannot see what a script or program reads.\\n- **Users** can re-open folders, even their whole home folder, in their own Claude Code settings.\\n\\nThe user's git configuration files stay readable and can hold credentials. If the app cannot download its Claude Code, sessions may run on an older copy without this block.\\n\\nClaude Code managed settings usually win without `parentSettingsBehavior: merge`.",
-    "- **檔案工具：** 在任何權限模式下，均會拒絕在工作階段資料夾和 `allowedWorkspaceFolders` 之外的大多數讀取。\\n- **Shell 命令：** Claude Code 沙箱運行時（參見 `allowedWorkspaceFolders`），會拒絕讀取主目錄和其他用戶目錄中的大多數檔案。在其他位置，Claude Code 識別出這類讀取時會詢問。它無法看到腳本或程序讀取了什麼。\\n- **用戶**可以在自己的 Claude Code 設定中重新開放資料夾，甚至整個主目錄。\\n\\n用戶的 Git 設定檔仍可讀取，其中可能含有憑據。如果應用無法下載 Claude Code，工作階段可能使用不具備此攔截機制的舊版本。\\n\\n若未設定 `parentSettingsBehavior: merge`，通常以 Claude Code 的託管設定為準。"
+    "- **檔案工具：** 在任何權限模式下，均會拒絕在工作階段資料夾和 `allowedWorkspaceFolders` 之外的大多數讀取。\\n- **Shell 命令：** Claude Code 沙箱運行時（參見 `allowedWorkspaceFolders`），會拒絕讀取主目錄和其他用戶目錄中的大多數檔案。在其他位置，Claude Code 識別出這類讀取時會詢問。它無法看到腳本或程序讀取了什麼。\\n- **用戶** 可以在自己的 Claude Code 設定中重新開放資料夾，甚至整個主目錄。\\n\\n用戶的 Git 設定檔仍可讀取，其中可能含有憑據。如果應用無法下載 Claude Code，工作階段可能使用不具備此攔截機制的舊版本。\\n\\n若未設定 `parentSettingsBehavior: merge`，通常以 Claude Code 的託管設定為準。"
   ],
   [
     "- **Settings stop from:** the device, a gateway (Code tab rules too), Anthropic.\\n- **Telemetry settings too:** set this app's.\\n- **Sign-in pins too.** So do `allowedProviders` and its addresses, if this profile names a provider or server.\\n- **No bypass:** `disableBypassPermissionsMode`.\\n- **Its cleanup stops:** set this app's periods. Pastes, logs, some plans stay.\\n- **`both` only:** browser policy, skill scans, Setup's Test.\\n- **Where:** machine-level profile.\\n- **Not a boundary:** a user's script can skip managed settings, on any provider.\\n- **SSH:** needs `sshHostAllowlist`. Hosts and WSL keep theirs.",
@@ -16685,7 +16685,7 @@
   ],
   [
     "Usually leave this unset: browser sign-in adds `offline_access` when your identity provider lists it in `scopes_supported`. **Off** does not stop that. Off only stops the app asking Google for a refresh token.\\n\\n**On** also adds it when it is not listed. With `authorizationUrl` and `tokenUrl` the app reads no such list: use On if your provider accepts that scope.\\n\\nIf neither `scope` nor the MCP server names a scope, the app adds nothing, so set `scope`.",
-    "通常可留空。如果身份供應商在 `scopes_supported` 中列出了 `offline_access`，通過瀏覽器登入時就會新增該範圍。設為**關閉**只會禁止應用向 Google 請求刷新權杖，不影響新增該範圍。\\n\\n設為**開啟**後，即使列表中沒有該範圍，也會新增。使用 `authorizationUrl` 和 `tokenUrl` 時，應用不會讀取範圍列表。如果你的身份供應商接受該範圍，請選擇開啟。\\n\\n如果 `scope` 和 MCP 服務器都沒有指定範圍，應用就不會新增任何範圍。請設定 `scope`。"
+    "通常可留空。如果身份供應商在 `scopes_supported` 中列出了 `offline_access`，通過瀏覽器登入時就會新增該範圍。設為**關閉** 只會禁止應用向 Google 請求刷新權杖，不影響新增該範圍。\\n\\n設為**開啟** 後，即使列表中沒有該範圍，也會新增。使用 `authorizationUrl` 和 `tokenUrl` 時，應用不會讀取範圍列表。如果你的身份供應商接受該範圍，請選擇開啟。\\n\\n如果 `scope` 和 MCP 服務器都沒有指定範圍，應用就不會新增任何範圍。請設定 `scope`。"
   ],
   [
     "By default, sign-in sends, as the OAuth `resource` parameter, the URL that this server publishes. That ties the token to this server. Entra ID rejects the parameter with `AADSTS9010010` when the URL is not an Application ID URI in your tenant.\\n\\n- **Requires:** `clientId`, a `scope` with an API scope, and exactly one of `tenantId`, a single `authorizationServer`, or `authorizationUrl` with `tokenUrl`. Otherwise the entry is not loaded.\\n- **Risk:** `scope` alone now says which API the token is for, so check that it names this server's app. A scope for another app is accepted, and this server receives a token meant for that app.\\n- **Entra ID:** write the scope in full, as in `api://<app-id>/<scope>`.",
@@ -16717,7 +16717,7 @@
   ],
   [
     "Reports include **error messages and stack traces**, **the process that crashed**, **startup failure reasons**, **performance timings**, and **version/OS metadata**. Turning this on also stops Claude Code's error reports. Reports carry a random install ID and an organization ID, which the app picks if you set none (see \\`deploymentOrganizationUuid\\`).\n\nReports can also include:\n\n- a summary of your settings\n- the host names of addresses you configured\n- text you set for display\n- a one-way digest of a session ID\n\nThe app sends no memory dumps. With this on, it only logs crashes.",
-    "報告包含**錯誤信息和堆棧跟蹤**、**崩潰的進程**、**啓動失敗的原因**、**性能計時**及**版本和系統信息**。開啟此項也會停止 Claude Code 的錯誤報告。報告包含隨機生成的安裝 ID，以及組織 ID。未指定組織 ID 時由應用選取（參見 \\`deploymentOrganizationUuid\\`）。\\n\\n報告還可能包含：\\n\\n- 你的設定摘要\\n- 所設定地址的主機名\\n- 你設定的顯示文本\\n- 工作階段 ID 的單向摘要\\n\\n應用不會發送內存轉儲。開啟此項後，崩潰只會記錄到日誌。"
+    "報告包含**錯誤信息和堆棧跟蹤**、**崩潰的進程**、**啓動失敗的原因**、**性能計時** 及**版本和系統信息**。開啟此項也會停止 Claude Code 的錯誤報告。報告包含隨機生成的安裝 ID，以及組織 ID。未指定組織 ID 時由應用選取（參見 \\`deploymentOrganizationUuid\\`）。\\n\\n報告還可能包含：\\n\\n- 你的設定摘要\\n- 所設定地址的主機名\\n- 你設定的顯示文本\\n- 工作階段 ID 的單向摘要\\n\\n應用不會發送內存轉儲。開啟此項後，崩潰只會記錄到日誌。"
   ],
   [
     "With this on:\n\n- Artifacts still render locally.\n- Excel files in the Code tab preview only through Claude\\u2019s workspace (the local VM).\n- Spellcheck underlines are off on Linux.\n- The Code tab\\u2019s pull request bar stops updating or adding GitLab merge requests and Gerrit changes. GitHub pull requests still show. Claude Code may still check GitLab or Gerrit unless Block nonessential telemetry is on.\n\nWindows still downloads a dictionary for a language it cannot check natively. This key does not stop that download.",
@@ -17702,5 +17702,209 @@
   [
     "- Its values take priority over \\`env\\`.\\n- If the script fails, the server does not start.\\n- A script with nothing to set must print \\`{}\\`. Empty output counts as a failure.\\n- ${xT}",
     "- 其返回值優先於 \\`env\\`。\\n- 如果腳本失敗，伺服器不會啟動。\\n- 無需設定任何項時，腳本必須輸出 \\`{}\\`。無輸出視為失敗。\\n- ${xT}"
+  ],
+  [
+    "Add the org member to the group",
+    "將該組織成員新增到群組"
+  ],
+  [
+    "Give the group the role",
+    "為該群組授予角色"
+  ],
+  [
+    "Choose where to move them.",
+    "選擇要將它們移到何處。"
+  ],
+  [
+    "Click to hide, drag to move",
+    "點擊隱藏，拖動移動"
+  ],
+  [
+    "Show tools",
+    "顯示工具"
+  ],
+  [
+    "Hide tools",
+    "隱藏工具"
+  ],
+  [
+    "Show toolbar",
+    "顯示工具欄"
+  ],
+  [
+    "Hide toolbar",
+    "隱藏工具欄"
+  ],
+  [
+    "Move left",
+    "向左移動"
+  ],
+  [
+    "Move right",
+    "向右移動"
+  ],
+  [
+    "New reply",
+    "新回覆"
+  ],
+  [
+    "Toolbar moved left",
+    "工具欄已向左移動"
+  ],
+  [
+    "Toolbar moved right",
+    "工具欄已向右移動"
+  ],
+  [
+    "Use the left and right arrow keys to move the toolbar",
+    "使用左右方向鍵移動工具欄"
+  ],
+  [
+    "Add files, connectors, and more",
+    "新增檔案、連接器和更多內容"
+  ],
+  [
+    "New custom role",
+    "新建自定義角色"
+  ],
+  [
+    "Role type",
+    "角色類型"
+  ],
+  [
+    "Member cap",
+    "成員上限"
+  ],
+  [
+    "Received your message",
+    "已收到你的消息"
+  ],
+  [
+    "No chat to save to",
+    "沒有可儲存到的聊天"
+  ],
+  [
+    "No Slack workspace is added to Claude Tag.",
+    "尚未向 Claude Tag 新增任何 Slack 工作區。"
+  ],
+  [
+    "Frames are held out of the page",
+    "框架被排除在頁面之外"
+  ],
+  [
+    "An ID token's audience (`aud`) is `clientId`. An access token's audience must be your gateway, proxy, or server.\\n\\nWith Entra ID the scopes decide the audience, so add its API scope to `scopes`, such as `api://<server-app-id>/.default`.",
+    "ID 令牌的受眾（`aud`）是 `clientId`。存取令牌的受眾必須是你的網關、代理或伺服器。\\n\\n使用 Entra ID 時，作用域決定受眾，因此請將其 API 作用域新增到 `scopes` 中，例如 `api://<server-app-id>/.default`。"
+  ],
+  [
+    "On Bedrock, Code sessions over SSH to a Linux or macOS host sign in with that host's profile of this name. On Claude Platform on AWS, they need a launcher.\\n\\n- **Set up:** each user needs the profile on each host.\\n- **Permissions:** give it inference access only. Claude's `aws` commands there use it too.\\n- **Launcher:** with `claudeCodeProcessWrapperEnabled` on, a host's launcher leads.\\n- **Unset, or files outside the home:** see `inferenceBedrockAwsDir`.",
+    "在 Bedrock 上，通過 SSH 連接到 Linux 或 macOS 主機的 Code 會話會使用該主機上同名的配置檔案登入。在 Claude Platform on AWS 上，它們需要啟動器。\\n\\n- **設定：** 每個用户都需要在每個主機上擁有該配置檔案。\\n- **權限：** 僅授予推理存取權限。Claude 在那裡執行的 `aws` 命令也會使用它。\\n- **啟動器：** 開啟 `claudeCodeProcessWrapperEnabled` 時，由主機的啟動器主導。\\n- **未設定，或檔案位於主目錄之外：** 參見 `inferenceBedrockAwsDir`。"
+  ],
+  [
+    "On Bedrock, Code sessions over SSH read the AWS files from the same folder under the user's home folder on the host. If it is not inside the home folder on this computer, they need a launcher. With `inferenceBedrockProfile` unset, the `default` profile is used, but never from `~/.aws`: there a launcher is needed too. Use regular files, not links, in a folder of their own. Keep a `credential_process` program where the user cannot write.",
+    "在 Bedrock 上，通過 SSH 連接的 Code 會話會從主機上用户主目錄下的同一檔案夾讀取 AWS 檔案。如果該檔案夾不在此計算機的主目錄中，則需要一個啟動器。未設定 `inferenceBedrockProfile` 時，會使用 `default` 配置檔案，但絕不會從 `~/.aws` 讀取：這種情況下同樣需要啟動器。請使用常規檔案而非鏈接，並將其放在單獨的檔案夾中。將 `credential_process` 程序放在用户無法寫入的位置。"
+  ],
+  [
+    "Used when `inferenceCredentialKind` is `external-idp`. Register the redirect URI given under `inferenceIdpAuthFlow` with your identity provider.\\n\\nYour gateway, proxy, or server must check the token's audience (`aud`). Otherwise it accepts any token from your tenant.\\n\\nOn Bedrock, set `inferenceBedrockBaseUrl` to a proxy that checks the token, because Amazon Bedrock itself does not accept it. Also list your models in `inferenceModels`.",
+    "當 `inferenceCredentialKind` 為 `external-idp` 時使用。請在身份提供商處註冊 `inferenceIdpAuthFlow` 下給出的重定向 URI。\\n\\n你的網關、代理或伺服器必須校驗令牌的受眾（`aud`）。否則，它會接受來自你租户的任何令牌。\\n\\n在 Bedrock 上，請將 `inferenceBedrockBaseUrl` 設定為會校驗該令牌的代理，因為 Amazon Bedrock 本身不接受該令牌。同時請在 `inferenceModels` 中列出你的模型。"
+  ],
+  [
+    "The permission set needs:\\n\\n- **Bedrock:** `bedrock:InvokeModel*`\\n- **Claude Platform on AWS:** `aws-external-anthropic:CreateInference`, `sts:GetWebIdentityToken` and `sts:TagGetWebIdentityToken`",
+    "權限集需要：\\n\\n- **Bedrock：**`bedrock:InvokeModel*`\\n- **AWS 上的 Claude Platform：**`aws-external-anthropic:CreateInference`、`sts:GetWebIdentityToken` 和 `sts:TagGetWebIdentityToken`"
+  ],
+  [
+    "Sessions run here, not on the device, where local MCP servers can still start. The server's policy document, not the device, sets most other keys.\\n\\nSet this address, or an https `bootstrapUrl` whose answer replaces it, in machine-wide device management. Set anywhere else, it is not used. `inferenceCredentialKind` and its keys sign the device in here.\\n\\nmacOS and Windows get updates from here (`/api/desktop/`) once the server has one.",
+    "會話在此處運行，而非在設備上運行，但本地 MCP 伺服器仍可在此啟動。大多數其他鍵由伺服器的策略文檔（而非設備）設定。\\n\\n請在整機範圍的設備管理中設定此地址，或設定一個 https 的 `bootstrapUrl` 並用其應答替換該地址。設定在其他任何地方都不會被使用。`inferenceCredentialKind` 及其相關鍵會在此處為設備登入。\\n\\n一旦伺服器具備相應能力，macOS 和 Windows 便會從此處（`/api/desktop/`）獲取更新。"
+  ],
+  [
+    "Turn this off if your network cannot reach your inference provider's model-list endpoint.\\n\\n- **Off:** `inferenceModels` is required and must use full model IDs. Tier aliases such as `sonnet` need discovery.\\n- **Unset:** on. With a gateway or the Claude API, also on AWS or Google Cloud, the app skips discovery when `inferenceModels` is set without tier aliases.",
+    "如果你的網絡無法存取推理提供方的模型列表端點，請關閉此項。\\n\\n- **關閉：** 必須提供 `inferenceModels`，且必須使用完整的模型 ID。諸如 `sonnet` 之類的層級別名需要發現功能。\\n- **未設定：** 開啟。使用網關或 Claude API 時，以及在 AWS 或 Google Cloud 上時，如果設定了 `inferenceModels` 且不含層級別名，應用會跳過發現。"
+  ],
+  [
+    "On unless set to `false`. The app fetches Anthropic's signed catalog from `downloads.claude.ai`, or from `modelCatalogUrl` if that is set. The catalog never changes which models are offered. On the Claude API, also on AWS or Google Cloud, without `inferenceModels`, it names the default model (the bundled copy does when off).\\n\\nWhen off, the app makes no catalog request. A newer model may then show no effort options until the app is updated.",
+    "除非設定為 `false`，否則開啟。應用會從 `downloads.claude.ai` 獲取 Anthropic 簽名的目錄；如果設定了 `modelCatalogUrl`，則從該地址獲取。該目錄絕不會改變所提供的模型。在 Claude API 上，以及在 AWS 或 Google Cloud 上時，如果未設定 `inferenceModels`，該目錄會指定預設模型（關閉時使用內置副本）。\\n\\n關閉時，應用不會發起任何目錄請求。此時較新的模型可能不顯示 effort 選項，直到應用更新。"
+  ],
+  [
+    "- `available` (default): users install from Plugins \\u2192 Discover.\\n- `auto_install`: installs the marketplace\\u2019s plugins, also later ones. A plugin that a user removes stays removed.\\n- `required`: reinstalls at every sync, so a plugin cannot stay removed.\\n\\nOn a public host, both need a pin: a full commit SHA in `ref`, or `manifestSha256` for `url`. Private repositories with a credential need none, nor do four that Anthropic curates, with no `ref`.",
+    "- `available`（預設）：用户從“插件”→“發現”中安裝。\\n- `auto_install`：安裝該市場的插件，以及之後新增的插件。用户移除的插件會保持移除狀態。\\n- `required`：每次同步時重新安裝，因此插件無法保持移除狀態。\\n\\n在公共主機上，兩者都需要固定版本：在 `ref` 中填寫完整的提交 SHA，或為 `url` 提供 `manifestSha256`。帶憑據的私有倉庫不需要，Anthropic 精選的四個倉庫也不需要（且不帶 `ref`）。"
+  ],
+  [
+    "`coworkEgressAllowedHosts`, `allowedWorkspaceFolders` and `blockReadsOutsideWorkingDirectories` do not limit these tools. Builds run the project's scripts. The simulator uses the Mac's network and can open home folder files.\\n\\nBuilds and launches ask first. In Auto mode, the default unless `autoModeEnabled` is `false`, a safety check decides. Bypass never asks, nor do taps and typing on an allowed simulator. Screenshots go to your model provider.",
+    "`coworkEgressAllowedHosts`、`allowedWorkspaceFolders` 和 `blockReadsOutsideWorkingDirectories` 不會限制這些工具。構建會運行項目的腳本。模擬器使用 Mac 的網絡，並可以打開主目錄中的檔案。\\n\\n構建和啟動會先詢問。在自動模式下（除非 `autoModeEnabled` 為 `false`，否則為預設），由安全檢查決定。繞過模式從不詢問，在允許的模擬器上點擊和輸入時也不會詢問。截圖會發送給你的模型提供程序。"
+  ],
+  [
+    "When off, approvals that people have saved for these tools stop applying. People can still allow a tool for one task, and scheduled tasks keep their approvals.\\n\\nWhile `mcpPersistentAlwaysAllowEnabled` is off, this setting does nothing.",
+    "關閉後，用户已為這些工具儲存的批准將不再生效。用户仍可針對單個任務允許某個工具，計劃任務也會保留其批准。\\n\\n當 `mcpPersistentAlwaysAllowEnabled` 關閉時，此設定不起作用。"
+  ],
+  [
+    "Only `WebSearch` and `WebFetch` can have surfaces. Another tool is blocked everywhere. Older versions ignore an entry with surfaces and leave its tool on. If every entry of the list has surfaces, they turn every tool off, so keep one plain entry, such as `mcp__none__none`, which no tool has.",
+    "只有 `WebSearch` 和 `WebFetch` 可以有 surfaces。其他工具在所有地方都會被阻止。舊版本會忽略帶 surfaces 的條目，並讓其工具保持開啟。如果列表中的每個條目都有 surfaces，它們會關閉所有工具，因此請保留一個不帶 surfaces 的普通條目，例如 `mcp__none__none`，沒有任何工具使用它。"
+  ],
+  [
+    "A [tool name](https://code.claude.com/docs/en/tools-reference) or [permission rule](https://code.claude.com/docs/en/permissions#permission-rule-syntax). Start full paths with `//`. A relative rule covers only a Code project folder. `Bash(\\u2026)` rules apply only in Code, not to `PowerShell`. Command rules aren't a security boundary.\\n\\n`mcp__visualize__show_widget` draws charts. `mcp__memory` is memory outside Code.\\n\\nThe list doesn't stop all plugin code or hooks. A hook's connector call is stopped only in Code.\\n\\nOnly Code's sandbox (`allowedWorkspaceFolders`) hides a denied folder from its shell: deny the full path.",
+    "一個[工具名稱](https://code.claude.com/docs/en/tools-reference)或[權限規則](https://code.claude.com/docs/en/permissions#permission-rule-syntax)。完整路徑以 `//` 開頭。相對規則僅涵蓋一個 Code 項目檔案夾。`Bash(…)` 規則僅在 Code 中適用，不適用於 `PowerShell`。命令規則不是安全邊界。\\n\\n`mcp__visualize__show_widget` 用於繪製圖表。`mcp__memory` 是 Code 之外的記憶。\\n\\n該列表不會阻止所有插件代碼或鈎子。鈎子的連接器調用僅在 Code 中會被阻止。\\n\\n只有 Code 的沙箱（`allowedWorkspaceFolders`）會從 shell 中隱藏被拒絕的檔案夾：請拒絕完整路徑。"
+  ],
+  [
+    "`projectsEnabled` must be on too.\\n\\nWhen you turn this off, people keep their projects and tasks. They can still read their project chats, but cannot send messages in them. Scheduled tasks keep running. To stop them, turn off `scheduledTasksEnabled`.",
+    "還必須開啟 `projectsEnabled`。\\n\\n關閉此項後，用户會保留其項目和任務。他們仍可閲讀項目中的聊天，但不能在其中發送消息。計劃任務會繼續運行。若要停止它們，請關閉 `scheduledTasksEnabled`。"
+  ],
+  [
+    "`scheduled-tasks` unless set. Set it in the session host\\u2019s policy document: a value in an MDM profile has no effect. An older host ignores it.\\n\\nWith `off`, scheduled tasks that require a computer wait until you turn it back on. Claude then uses a computer only for 2 hours after the user sends a message from Claude Desktop on it.",
+    "除非另行設定，否則為 `scheduled-tasks`。請在會話主機的策略文檔中設定它：MDM 描述檔案中的值不會生效。較舊的主機會忽略它。\\n\\n設為 `off` 時，需要計算機的計劃任務會一直等待，直到你重新開啟。此後，只有當用户從該計算機上的 Claude Desktop 發送消息後，Claude 才會使用計算機 2 小時。"
+  ],
+  [
+    "**Self-hosted:** set it in the server's policy document, and update the server first. Hooks in the hook files of your organization's marketplace plugins keep running. Hooks declared in a skill stop.\n\n**Device:** it covers Cowork, Chat and Code sessions, and the worktree hooks that the app runs. Every plugin's hooks stop. Where the device's Claude Code managed settings apply, sessions follow those instead.",
+    "**自託管：** 請在伺服器的策略文檔中設定它，並先更新伺服器。你組織市場插件鈎子檔案中的鈎子會繼續運行。在技能中聲明的鈎子會停止。\\n\\n**設備：** 它涵蓋 Cowork、Chat 和 Code 會話，以及應用運行的工作樹鈎子。所有插件的鈎子都會停止。在設備的 Claude Code 受管理設定適用的情況下，會話改為遵循這些設定。"
+  ],
+  [
+    "Entries use the tool names, rules, and limits of `disabledBuiltinTools`.\\n\\n`ask` also turns off each user's saved \\u201Calways allow\\u201D choices for that tool. After a two-hour wait, a scheduled Cowork task skips unapproved calls.\\n\\nWith `ask` on `Write` and `Edit` alone, Claude's shell commands can change files without a prompt, so set `Bash` to `ask`.\\n\\n**Rules such as `Bash(curl *)`:** Claude Code managed settings usually win without `parentSettingsBehavior: merge`. A tool name like `Bash` still applies. Update all devices first: older versions drop these rules, so the tool runs without a prompt.",
+    "條目使用 `disabledBuiltinTools` 的工具名稱、規則和限制。\\n\\n`ask` 還會關閉每個用户針對該工具儲存的“始終允許”選擇。經過兩小時等待後，計劃 Cowork 任務會跳過未獲批准的調用。\\n\\n僅對 `Write` 和 `Edit` 設為 `ask` 時，Claude 的 shell 命令可以在無提示的情況下更改檔案，因此請將 `Bash` 設為 `ask`。\\n\\n**諸如 `Bash(curl *)` 的規則：** 通常，若沒有 `parentSettingsBehavior: merge`，Claude Code 受管理設定優先。諸如 `Bash` 的工具名稱仍然適用。請先更新所有設備：舊版本會丟棄這些規則，於是該工具會在無提示的情況下運行。"
+  ],
+  [
+    "If the PAC file can't be fetched, the app goes direct. On macOS and Windows, the Cowork VM gets a copy at each start. If that fails, it silently goes direct until the next. If that's unacceptable, block direct connections.\\n\\nFor your inference endpoint, return HTTP `PROXY host:port`. `DIRECT` or only `SOCKS` means none. If `DIRECT` follows a down proxy, new Code sessions skip it fully until it's back. They can skip it per `DIRECT` host: plugin marketplaces, `api.`, `codeload.`, `uploads.`, `gist.github.com`. `github.com` and subdomains need all five `DIRECT`.\\n\\nWhat skips `egressProxyUrl`, like EDR sensors, skips the PAC file too.",
+    "如果無法獲取 PAC 檔案，應用將直連。在 macOS 和 Windows 上，Cowork 虛擬機在每次啟動時都會獲取副本。如果獲取失敗，它會靜默直連，直到下次啟動。如果無法接受這種情況，請阻止直連。\\n\\n對於推理端點，請返回 HTTP `PROXY host:port`。`DIRECT` 或僅 `SOCKS` 表示不使用代理。如果 `DIRECT` 位於不可用的代理之後，新的 Code 會話會在其恢復前完全跳過該代理。它們可以按 `DIRECT` 主機跳過：插件市場、`api.`、`codeload.`、`uploads.`、`gist.github.com`。`github.com` 及其子域需要全部五個 `DIRECT`。\\n\\n繞過 `egressProxyUrl` 的流量（例如 EDR 傳感器）也會繞過 PAC 檔案。"
+  ],
+  [
+    "A new version of the program at the same path, or new rules, does not clear remembered allows. To stop relying on them sooner, set this to `0`. Keep `0` for at least the old number of seconds, or old allows count again.\\n\\nAn allow counts for one file, one origin (see `command`) and one session. A block is never remembered. If the program's answer can change with what the session read before, set this to `0`.",
+    "同一路徑下程序的新版本，或新規則，都不會清除已記住的允許。若要更早停止依賴它們，請將此值設為 `0`。請將 `0` 保持至少原先的秒數，否則舊的允許會再次生效。\\n\\n一次允許僅對一份檔案、一個來源（見 `command`）和一個會話有效。阻止永遠不會被記住。如果程序的答案可能隨會話先前讀取的內容而變化，請將此值設為 `0`。"
+  ],
+  [
+    "Needs `coworkFileReadCheck`. Turn it on once that program handles the origin `export` (see its `command`). The program gets each file that Claude saves with this tool, of any type. Files that Claude writes with its Write tool do not go to the program.\\n\\nOff until set to `true`. While it is off, files that Claude builds in the workspace VM stay in the task\\u2019s outputs folder.\\n\\nWindows: `HKLM` only.",
+    "需要 `coworkFileReadCheck`。一旦該程序處理來源 `export`（見其 `command`），就將其開啟。該程序會收到 Claude 用此工具儲存的每個檔案，不論類型。Claude 用其 Write 工具寫入的檔案不會發送給該程序。\\n\\n除非設為 `true`，否則關閉。關閉期間，Claude 在工作區虛擬機中構建的檔案會留在任務的輸出檔案夾中。\\n\\nWindows：僅 `HKLM`。"
+  ],
+  [
+    "An existing disk keeps its files and grows the next time the VM starts with at least 5 GB free on the device.\n\nAllow for the full size on devices and in backups. Deleting files may not free space on the device. On Windows with under 20 GB free, restarting Claude a few times can. With under 5 GB free, the app may clear idle tasks\\u2019 caches and old temporary files.\n\nTo stop enlarging disks, set 10. Removing the key also turns off space reclaiming.",
+    "現有磁盤會保留其檔案，並在設備上至少有 5 GB 可用空間時於虛擬機下次啟動時擴容。\\n\\n請在設備和備份中預留完整的空間大小。刪除檔案可能不會釋放設備上的空間。在可用空間不足 20 GB 的 Windows 上，重啟 Claude 幾次可能會釋放空間。可用空間不足 5 GB 時，應用可能會清除空閒任務的緩存和舊的臨時檔案。\\n\\n若要停止擴大磁盤，請設為 10。移除此鍵也會關閉空間回收。"
+  ],
+  [
+    "Has no effect until Artifacts, and Design, Slides, or both, are on. When off, users cannot add or pick a design system, and neither your organization\\u2019s default nor their own applies. Nothing is deleted, and a conversation keeps the design system that it already uses. While this is unset, a plugin listed in `artifactsDesignSystemPlugins` stays available.",
+    "只有在 Artifacts 以及 Design、Slides 或兩者都開啟後才會生效。關閉後，用户無法新增或選擇設計系統，組織的預設設計系統和他們自己的設計系統都不會應用。不會刪除任何內容，對話會保留其已在使用的設計系統。未設定此項時，`artifactsDesignSystemPlugins` 中列出的插件仍然可用。"
+  ],
+  [
+    "While this is off, an artifact still opens, and each request that it makes to Claude fails. On a device, this covers every live artifact. To stop live artifacts altogether, use `liveArtifactsEnabled`.",
+    "關閉此項時，Artifact 仍會打開，但它向 Claude 發起的每個請求都會失敗。在設備上，這涵蓋所有實時 Artifact。要完全停止實時 Artifact，請使用 `liveArtifactsEnabled`。"
+  ],
+  [
+    "While this is off, an artifact still opens, and each call that it makes to a connector fails. On a device, this covers every live artifact. To stop live artifacts altogether, use `liveArtifactsEnabled`.",
+    "關閉此項期間，Artifact 仍會打開，但它對連接器的每次調用都會失敗。在設備上，這涵蓋所有實時 Artifact。若要完全停止實時 Artifact，請使用 `liveArtifactsEnabled`。"
+  ],
+  [
+    "Entries use the same format as `coworkEgressAllowedHosts`, except:\\n\\n- `example.com` also covers `www.example.com`, but no other subdomain.\\n- `*` is ignored, and so is a wildcard on a public suffix, such as `*.co.uk`.\\n\\nA site that `builtinBrowserBlockedDomains` or Anthropic's site safety list blocks stays blocked to Claude. Where the safety list only asks for confirmation, Claude works with a listed site without asking before each action.",
+    "條目使用與 `coworkEgressAllowedHosts` 相同的格式，但有以下例外：\\n\\n- `example.com` 也會涵蓋 `www.example.com`，但不涵蓋其他子域。\\n- `*` 會被忽略，公共後綴上的通配符也會被忽略，例如 `*.co.uk`。\\n\\n被 `builtinBrowserBlockedDomains` 或 Anthropic 的站點安全列表阻止的站點仍會對 Claude 保持阻止。如果安全列表只要求確認，Claude 可以與該列表中的站點交互，而無需在每次操作前詢問。"
+  ],
+  [
+    "Entries use the same format as `coworkEgressAllowedHosts`. `*` blocks every external site under the `allow` policy, and does nothing under `block`. `example.com` also covers `www.example.com`, but no other subdomain. An entry outside that format matches nothing.\\n\\nA blocked site is refused before the site safety check, so its address is never sent to Anthropic.",
+    "條目使用與 `coworkEgressAllowedHosts` 相同的格式。在 `allow` 策略下，`*` 會阻止所有外部站點；在 `block` 策略下則不起作用。`example.com` 也會涵蓋 `www.example.com`，但不涵蓋其他子域。不符合該格式的條目不會匹配任何內容。\\n\\n被阻止的站點會在站點安全檢查之前被拒絕，因此其地址絕不會發送給 Anthropic。"
+  ],
+  [
+    "The app runs it with no arguments. Sample output: `{\"Authorization\": \"Bearer \\u2026\"}`.\\n\\nChats, Cowork tasks, and Code sessions run it again as tokens rotate. If it fails, they send no telemetry until it works.\\n\\nThe app runs it once, at the start, for SSH and WSL sessions, and any that use `grpc` or a `.ps1` file. If that run fails, telemetry is sent without its headers. So are the app\\'s own events. On Windows, use an `.exe`, `.cmd`, or `.bat` file.",
+    "應用在無參數下運行它。示例輸出：`{\"Authorization\": \"Bearer \\u2026\"}`.\\n\\nChats、Cowork 任務和 Code 工作階段會在權杖輪換時再次運行它。如果運行失敗，在它恢復正常前，它們不會發送任何遙測。\\n\\n應用會在啟動時為 SSH 和 WSL 工作階段，以及任何使用 `grpc` 或 `.ps1` 檔案的工作階段運行一次。如果該次運行失敗，遙測將不帶其請求標頭髮送，應用程式自身的事件也是如此。在 Windows 上請使用 `.exe`、`.cmd` 或 `.bat` 檔案。"
+  ],
+  [
+    "It runs as the signed-in user. Store it where users cannot write. macOS: Give it Full Disk Access. If it is missing, no local session starts.\\n\\n- **Input:** a JSON line on stdin. `messages[last].content[last].input.file_path` is the real path: a mapped drive is `\\\\\\\\server\\\\share\\\\\\u2026`. For `skill` and `export`: a copy.\\n- **Origin:** `metadata[\"claude-desktop.origin\"]` is `tool`, `attachment`, `open_with`, `skill`, `upload` or `export`. Deny unknown values.\\n- **Export** (only once saving is turned on): it may change the copy. An allow saves it at `input.destination_path`. In a `ro` folder, make the folder if needed and move it there first. If renamed, add `\"saved_as\":\"new.pdf\"`.\\n- **Answer:** print `{\"action\":\"allow\"}` or `{\"action\":\"deny\",\"deny_reason\":\"\\u2026\"}` and exit 0. Anything else blocks.",
+    "此程序以已登入用戶的身份運行。請將其存放在用戶無寫入權限的位置。macOS：請為其授予完全磁碟訪問權限。如果找不到該程序，本地工作階段將無法啓動。\\n\\n- **輸入：** 從標準輸入讀取一行 JSON。`messages[last].content[last].input.file_path` 是真實路徑：映射的磁碟機會顯示為 \\\\\\\\server\\\\share\\\\\\u2026。對於 `skill` 和 `export`：這是一份副本。\\n- **來源：** `metadata[\"claude-desktop.origin\"]` 可為 `tool`、`attachment`、`open_with`、`skill`、`upload` 或 `export`。拒絕未知值。\\n- **匯出**（僅在開啟儲存後）：它可能會更改副本。允許操作會將其儲存到 `input.destination_path`。在 `ro` 資料夾中，視需要建立資料夾並先將其移入。如果重新命名，請新增 `\"saved_as\":\"new.pdf\"`。\\n- **回應：** 輸出 `{\"action\":\"allow\"}` 或 `{\"action\":\"deny\",\"deny_reason\":\"\\u2026\"}`，然後以狀態碼 0 結束。其他結果一律阻擋。"
+  ],
+  [
+    "`toolPolicy`, by tool name:\\n\\n- `allow`: pre-approves the tool, except in Code and for GitHub tools that can\\'t be undone. Microsoft 365 tools that send or schedule need an exact name set in MDM or the Admin Console. Auto mode\\'s safety check still applies.\\n- `ask`: every call needs approval. After a two-hour wait, a scheduled Cowork task skips unapproved calls.\\n- `blocked`: removes the tool.\\n\\nA name can use `*`, like `read_*`. On third-party deployments, an exact name takes priority on servers the app connects to, except over a `blocked` name like `delete_*`. Otherwise the strictest applies. To block by default, use `\"*\": \"blocked\"` plus exact `allow` names.",
+    "`toolPolicy`（按工具名稱）：\\n\\n- `allow`：預先批准該工具，但在 Code 中以及針對無法撤銷的 GitHub 工具除外。Microsoft 365 中負責發送或安排事項的工具需要通過 MDM 或管理控制台設置確切名稱。自動模式的安全檢查仍然適用。\\n- `ask`：每次調用都需要批准。等待兩小時後，Cowork 排程任務會跳過未獲批准的調用。\\n- `blocked`：移除該工具。\\n\\n名稱可使用 `*`，例如 `read_*`。在第三方部署中，應用程式連接的伺服器優先使用確切名稱，但對 `delete_*` 這類 `blocked` 名稱例外。其他情況下以最嚴格的規則為準。要預設阻止，請使用 `\"*\": \"blocked\"`，再用確切名稱指定 `allow`。"
   ]
 ]

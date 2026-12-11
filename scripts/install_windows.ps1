@@ -888,7 +888,10 @@ function Backup-ModifiedFile {
 
     $backupSet = New-BackupSet $ResourcesPath
     $relative = Get-RelativeResourcePath $ResourcesPath $FilePath
-    if ($script:SkipFrontendFileBackups -and ($relative -eq "ion-dist" -or $relative.StartsWith("ion-dist\", [System.StringComparison]::OrdinalIgnoreCase))) {
+    $isFrontendPath = $relative -eq "ion-dist" -or
+        $relative.StartsWith("ion-dist\", [System.StringComparison]::OrdinalIgnoreCase) -or
+        $relative.StartsWith("ion-dist/", [System.StringComparison]::OrdinalIgnoreCase)
+    if ($script:SkipFrontendFileBackups -and $isFrontendPath) {
         return
     }
     $target = Join-Path $backupSet $relative
@@ -1363,6 +1366,60 @@ function Convert-FrontendIndexHtml {
     return $updated
 }
 
+function Convert-FrameShellHtml {
+    param(
+        [string]$HtmlText,
+        [string]$TargetLocale,
+        [string]$CatalogPath
+    )
+
+    $bytes = [IO.File]::ReadAllBytes($CatalogPath)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace("-", "").ToLowerInvariant().Substring(0, 8)
+    }
+    finally {
+        $sha.Dispose()
+    }
+
+    $meta = [regex]::Match($HtmlText, '<meta name="frame-shell-i18n"([^>]*)>')
+    if (-not $meta.Success) { return $HtmlText }
+    $attrs = $meta.Groups[1].Value
+
+    $shippedMatch = [regex]::Match($attrs, 'data-shipped="([^"]*)"')
+    $shipped = @()
+    if ($shippedMatch.Success -and $shippedMatch.Groups[1].Value) {
+        $shipped = @($shippedMatch.Groups[1].Value.Split(',') | Where-Object { $_ })
+    }
+    if ($shipped -notcontains $TargetLocale) { $shipped += $TargetLocale }
+
+    $catalogMatch = [regex]::Match($attrs, 'data-catalogs="([^"]*)"')
+    $catalogs = @()
+    if ($catalogMatch.Success -and $catalogMatch.Groups[1].Value) {
+        $catalogs = @($catalogMatch.Groups[1].Value.Split(',') | Where-Object { $_ -and -not $_.StartsWith("${TargetLocale}:") })
+    }
+    $catalogs += "${TargetLocale}:$digest"
+
+    $updatedAttrs = $attrs
+    $shippedValue = 'data-shipped="' + ($shipped -join ',') + '"'
+    if ([regex]::IsMatch($updatedAttrs, 'data-shipped="[^"]*"')) {
+        $updatedAttrs = [regex]::Replace($updatedAttrs, 'data-shipped="[^"]*"', $shippedValue)
+    }
+    else {
+        $updatedAttrs += " $shippedValue"
+    }
+    $catalogsValue = 'data-catalogs="' + ($catalogs -join ',') + '"'
+    if ([regex]::IsMatch($updatedAttrs, 'data-catalogs="[^"]*"')) {
+        $updatedAttrs = [regex]::Replace($updatedAttrs, 'data-catalogs="[^"]*"', $catalogsValue)
+    }
+    else {
+        $updatedAttrs += " $catalogsValue"
+    }
+
+    $start = $meta.Groups[1].Index
+    return $HtmlText.Substring(0, $start) + $updatedAttrs + $HtmlText.Substring($start + $attrs.Length)
+}
+
 function Install-LanguageFiles {
     param(
         [string]$ResourcesPath,
@@ -1380,8 +1437,35 @@ function Install-LanguageFiles {
         New-Item -ItemType Directory -Path $i18nDir -Force | Out-Null
         New-Item -ItemType Directory -Path $statsigDir -Force | Out-Null
 
-        Copy-Item $Pack["Frontend"] (Join-Path $i18nDir "$targetLocale.json") -Force
+        $frontendTarget = Join-Path $i18nDir "$targetLocale.json"
+        $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Lang.json"
+        if (Test-Path -LiteralPath $jsOnlyPath -PathType Leaf) {
+            # 只以 defaultMessage 存在于 JS 的消息不在前端主词表里，合并后才完整。
+            $mergedFrontend = Merge-LocaleJson ([IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8)) ([IO.File]::ReadAllText($jsOnlyPath, [Text.Encoding]::UTF8))
+            [IO.File]::WriteAllText($frontendTarget, $mergedFrontend.Json, $Utf8NoBom)
+            Write-Host "  merged JS-only frontend messages: $($mergedFrontend.Changed)" -ForegroundColor Green
+        }
+        else {
+            Copy-Item $Pack["Frontend"] $frontendTarget -Force
+        }
         Write-Host "  installed ion-dist/i18n/$targetLocale.json" -ForegroundColor Green
+
+        # frame-shell 窗口从 ion-dist/frame-shell.html 的 meta 注册词表；直写路径在
+        # asar 内处理，目录／回退路径要在解包目录里同步写入。
+        $frameShellPath = Join-Path $ResourcesPath "ion-dist\frame-shell.html"
+        $frameCatalogPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frame-shell-$Lang.json"
+        if ((Test-Path -LiteralPath $frameShellPath -PathType Leaf) -and (Test-Path -LiteralPath $frameCatalogPath -PathType Leaf)) {
+            $frameTarget = Join-Path $i18nDir "frame-shell\$targetLocale.json"
+            New-Item -ItemType Directory -Path (Split-Path -Parent $frameTarget) -Force | Out-Null
+            Copy-Item $frameCatalogPath $frameTarget -Force
+            $frameHtml = [IO.File]::ReadAllText($frameShellPath, [Text.Encoding]::UTF8)
+            $patchedFrameHtml = Convert-FrameShellHtml $frameHtml $targetLocale $frameCatalogPath
+            if ($patchedFrameHtml -cne $frameHtml) {
+                Backup-ModifiedFile $ResourcesPath $frameShellPath
+                [IO.File]::WriteAllText($frameShellPath, $patchedFrameHtml, $Utf8NoBom)
+            }
+            Write-Host "  installed ion-dist/i18n/frame-shell/$targetLocale.json" -ForegroundColor Green
+        }
     }
 
     Copy-Item $Pack["Desktop"] (Join-Path $ResourcesPath "$Lang.json") -Force
@@ -2366,7 +2450,7 @@ function Patch-AsarFrontendDirect {
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $localePatch = Get-FrontendLocalePatchConfig $Language
-    $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"]
+    $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"] (Get-FrontendMessageCatalogPath $Pack $Language)
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -2475,10 +2559,33 @@ function Patch-AsarFrontendDirect {
         }
     }
 
+    if ($scan.HasFrameShellHtml) {
+        $frameCatalogPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frame-shell-$Language.json"
+        if (Test-Path -LiteralPath $frameCatalogPath -PathType Leaf) {
+            $patchedFrameHtml = Convert-FrameShellHtml $scan.FrameShellHtmlText $targetLocale $frameCatalogPath
+            if ($patchedFrameHtml -cne $scan.FrameShellHtmlText) {
+                $overlays["frame-shell.html"] = $Utf8NoBom.GetBytes($patchedFrameHtml)
+                $overlays["i18n/frame-shell/$targetLocale.json"] = [IO.File]::ReadAllBytes($frameCatalogPath)
+                Write-Host "  installed ion-dist/i18n/frame-shell/$targetLocale.json" -ForegroundColor Green
+            }
+        }
+    }
+
     $packFrontendText = [IO.File]::ReadAllText($Pack["Frontend"], [Text.Encoding]::UTF8)
+    $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Language.json"
+    $hasJsOnly = Test-Path -LiteralPath $jsOnlyPath -PathType Leaf
+    if ($hasJsOnly) {
+        $jsOnlyText = [IO.File]::ReadAllText($jsOnlyPath, [Text.Encoding]::UTF8)
+        $mergedPack = Merge-LocaleJson $packFrontendText $jsOnlyText
+        $packFrontendText = $mergedPack.Json
+        Write-Host "  merged JS-only frontend messages: $($mergedPack.Changed)" -ForegroundColor Green
+    }
     if ($targetLocale -ne $Language -and $scan.HasEnUsJson) {
         $mergedTarget = Merge-LocaleJson $scan.EnUsJsonText $packFrontendText
         $overlays["i18n/$targetLocale.json"] = $Utf8NoBom.GetBytes($mergedTarget.Json)
+    }
+    elseif ($hasJsOnly) {
+        $overlays["i18n/$targetLocale.json"] = $Utf8NoBom.GetBytes($packFrontendText)
     }
     else {
         $overlays["i18n/$targetLocale.json"] = [IO.File]::ReadAllBytes($Pack["Frontend"])
@@ -3718,14 +3825,31 @@ function Test-ReleaseNotesBundle {
     return ([System.Text.RegularExpressions.Regex]::Matches($Text, 'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:').Count -ge 2)
 }
 
-function Get-FrontendDefaultMessageGuard {
-    param([string]$CatalogPath)
+function Get-FrontendMessageCatalogPath {
+    param([hashtable]$Pack, [string]$Language)
 
-    $catalog = [IO.File]::ReadAllText($CatalogPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    # 部分消息只以 defaultMessage 出现在 JS bundle 中，前端词表里没有；它们由
+    # frontend-js-*.json 单独维护，合并与守卫都要覆盖。
+    $jsOnlyPath = Join-Path (Split-Path -Parent $Pack["Frontend"]) "frontend-js-$Language.json"
+    if (Test-Path -LiteralPath $jsOnlyPath -PathType Leaf) {
+        return $jsOnlyPath
+    }
+    return ""
+}
+
+function Get-FrontendDefaultMessageGuard {
+    param([string]$CatalogPath, [string]$JsOnlyCatalogPath = "")
+
     $ids = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
-    foreach ($message in $catalog.PSObject.Properties) {
-        if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
-            $null = $ids.Add($message.Name)
+    foreach ($path in @($CatalogPath, $JsOnlyCatalogPath)) {
+        if (-not $path) {
+            continue
+        }
+        $catalog = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        foreach ($message in $catalog.PSObject.Properties) {
+            if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
+                $null = $ids.Add($message.Name)
+            }
         }
     }
     # Protect whole literals, including matches of raw rules inside an ICU message.
@@ -4783,6 +4907,8 @@ namespace ClaudeZhPatch
         public byte[] DynamicEnUsBytes;
         public bool HasIndexHtml;
         public string IndexHtmlText;
+        public bool HasFrameShellHtml;
+        public string FrameShellHtmlText;
     }
 
     public static class AsarHelper
@@ -5672,6 +5798,12 @@ namespace ClaudeZhPatch
                 {
                     res.HasIndexHtml = true;
                     res.IndexHtmlText = DecodeUtf8StripBom(ReadEntryExact(i18nFs, dataStart, GetInt64Prop(indexHtmlNode, "offset"), GetInt64Prop(indexHtmlNode, "size")));
+                }
+                JsonObject frameShellNode = FindNode(header, "frame-shell.html");
+                if (frameShellNode != null && !frameShellNode.ContainsKey("files") && !GetBoolProp(frameShellNode, "unpacked"))
+                {
+                    res.HasFrameShellHtml = true;
+                    res.FrameShellHtmlText = DecodeUtf8StripBom(ReadEntryExact(i18nFs, dataStart, GetInt64Prop(frameShellNode, "offset"), GetInt64Prop(frameShellNode, "size")));
                 }
             }
 
@@ -8108,7 +8240,7 @@ function Install-WindowsLanguagePack {
             }
 
             Write-Step "[6/7] 汉化硬编码界面文本"
-            $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"]
+            $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"] (Get-FrontendMessageCatalogPath $pack $LanguageCode)
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode

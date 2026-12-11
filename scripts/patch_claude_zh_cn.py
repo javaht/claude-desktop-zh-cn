@@ -417,6 +417,51 @@ def patch_frontend_index_html(
     return changed
 
 
+def install_frame_shell_locale_in(
+    frontend_dir: Path, resource_code: str, runtime_locale: str
+) -> int:
+    """Install the frame-shell catalog and register it in the shipped meta list."""
+    html = frontend_dir / "frame-shell.html"
+    resource_code = resource_language_code(resource_code)
+    source = RESOURCES / f"frame-shell-{resource_code}.json"
+    if not html.is_file() or not source.is_file():
+        return 0
+    messages = load_json(source)
+    if not isinstance(messages, dict):
+        raise SystemExit(f"frame-shell 词表格式不受支持: {source}")
+
+    text = html.read_text(encoding="utf-8")
+    meta = re.search(r'<meta name="frame-shell-i18n"([^>]*)>', text)
+    if meta is None:
+        # 没有注册锚点时不要留下没人读取的词表文件。
+        return 0
+    attrs = meta.group(1)
+
+    def attributes(name: str) -> list[str]:
+        match = re.search(rf'{name}="([^"]*)"', attrs)
+        return [item for item in (match.group(1).split(",") if match else []) if item]
+
+    shipped = attributes("data-shipped")
+    catalogs = [item for item in attributes("data-catalogs") if not item.startswith(runtime_locale + ":")]
+    if runtime_locale not in shipped:
+        shipped.append(runtime_locale)
+    target = frontend_dir / "i18n" / "frame-shell" / f"{runtime_locale}.json"
+    save_json(target, messages)
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()[:8]
+    catalogs.append(f"{runtime_locale}:{digest}")
+    updated_attrs = attrs
+    for name, values in (("data-shipped", shipped), ("data-catalogs", catalogs)):
+        value = ",".join(values)
+        if re.search(rf'{name}="[^"]*"', updated_attrs):
+            updated_attrs = re.sub(rf'{name}="[^"]*"', f'{name}="{value}"', updated_attrs)
+        else:
+            updated_attrs += f' {name}="{value}"'
+    updated = text[: meta.start(1)] + updated_attrs + text[meta.end(1):]
+    if updated != text:
+        html.write_text(updated, encoding="utf-8")
+    return len(messages)
+
+
 def load_frontend_hardcoded_replacements(lang_code: str) -> list[tuple[str, str]]:
     path = get_language_config(lang_code)["frontend_hardcoded"]
     require_file(path)
@@ -1464,6 +1509,19 @@ def merge_frontend_locale(
         else:
             merged[key] = value
             fallback += 1
+
+    # 部分消息只以 defaultMessage 出现在 JS bundle 中，en-US 词表里没有对应 id。
+    # 它们无法通过上面的按键合并进入词表，需要在合并后单独注入当前语言词表。
+    js_only_path = RESOURCES / f"frontend-js-{resource_language_code(lang_code)}.json"
+    js_only = load_json(js_only_path) if js_only_path.exists() else {}
+    js_added = 0
+    if isinstance(js_only, dict):
+        for key, value in js_only.items():
+            if isinstance(value, str) and value.strip():
+                merged[key] = value
+                js_added += 1
+    if js_added:
+        print(f"Injected {js_added} JS-only frontend messages into {target_locale}")
 
     save_json(target, merged)
     extra = len(set(zh_pack) - set(en))
@@ -2693,6 +2751,11 @@ def main() -> int:
     try:
         patch_language_whitelist(patched_app, runtime_locale)
         patch_frontend_index_html(patched_app, lang_code, runtime_locale)
+        installed_frame = install_frame_shell_locale_in(
+            patched_app / FRONTEND_DIR_REL, lang_code, runtime_locale
+        )
+        if installed_frame:
+            log(f"Installed frame-shell {runtime_locale}: {installed_frame} messages")
         patch_hardcoded_frontend_strings(patched_app, lang_code)
         patch_slash_command_menu(patched_app, lang_code)
         patch_language_display_names(patched_app)

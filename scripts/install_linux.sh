@@ -26,6 +26,7 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PATCHER="$REPO_DIR/scripts/patch_linux_asar.py"
 PREFIX="${CLAUDE_DESKTOP_PREFIX:-$HOME/.local}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/claude-desktop-zh-cn"
 ACTION="${1:-install}"
 LANG_CODE="${2:-zh-CN}"
@@ -334,7 +335,7 @@ save_config_locales() {
     return 0
   fi
   mkdir -p "$STATE_ROOT"
-  python3 - "$record" "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+  python3 - "$record" "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys
@@ -356,7 +357,7 @@ PY
 
 write_locale() {
   local locale="$1"
-  python3 - "$locale" "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+  python3 - "$locale" "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys
@@ -426,7 +427,7 @@ discard_reopen_marker() {
   # 一次性标记让重启与手动打开一致；普通导航标记保留。
   local dir
   [ -n "$CLAUDE_USER_DATA_DIR" ] && set -- "$CLAUDE_USER_DATA_DIR"
-  for dir in "$@" "${XDG_CONFIG_HOME:-$HOME/.config}/Claude" "${XDG_CONFIG_HOME:-$HOME/.config}/Claude-3p"; do
+  for dir in "$@" "$CONFIG_HOME/Claude" "$CONFIG_HOME/Claude-3p"; do
     [ -n "$dir" ] || continue
     if [ -f "$dir/stealth-relaunch" ] && grep -q '"reopenAfterQuit":true' "$dir/stealth-relaunch" 2>/dev/null; then
       rm -f "$dir/stealth-relaunch"
@@ -620,7 +621,7 @@ uninstall_patch() {
   local record
   record="$(locale_record)"
   if python3 - "$record" "$locale_target" \
-      "$HOME/.config/Claude/config.json" "$HOME/.config/Claude-3p/config.json" <<'PY'
+      "$CONFIG_HOME/Claude/config.json" "$CONFIG_HOME/Claude-3p/config.json" <<'PY'
 import json
 import os
 import sys

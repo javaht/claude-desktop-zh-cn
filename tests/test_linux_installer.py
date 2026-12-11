@@ -73,7 +73,8 @@ class LinuxInstallerTests(unittest.TestCase):
         self.root = Path(self.tmpdir.name)
 
         self.home = self.root / "home"
-        self.config_dir = self.home / ".config" / "Claude"
+        self.config_home = self.root / "config"
+        self.config_dir = self.config_home / "Claude"
         self.config_dir.mkdir(parents=True)
         self.config = self.config_dir / "config.json"
         self.write_locale(self.config, "en-US", theme="dark")
@@ -93,6 +94,7 @@ class LinuxInstallerTests(unittest.TestCase):
         self.env.update(
             {
                 "HOME": str(self.home),
+                "XDG_CONFIG_HOME": str(self.config_home),
                 "XDG_STATE_HOME": str(self.state),
                 "CLAUDE_RESOURCES": str(self.resources),
                 "CLAUDE_DESKTOP_PREFIX": str(self.root / "prefix"),
@@ -229,7 +231,7 @@ else:
             '{"ts":1,"navOnly":true,"userQuit":true,"reopenAfterQuit":true}',
             encoding="utf-8",
         )
-        plain_dir = self.home / ".config" / "Claude-3p"
+        plain_dir = self.config_home / "Claude-3p"
         plain_dir.mkdir(parents=True)
         plain = plain_dir / "stealth-relaunch"
         plain.write_text('{"ts":1,"navOnly":true,"navEntries":[]}', encoding="utf-8")
@@ -380,7 +382,7 @@ else:
     def test_uninstall_resets_config_created_after_install(self):
         """安装后才生成的 Claude-3p 配置也要恢复，不能残留 zh-Hans。"""
         self.install("zh-CN")
-        three_p = self.home / ".config" / "Claude-3p" / "config.json"
+        three_p = self.config_home / "Claude-3p" / "config.json"
         self.write_locale(three_p, "zh-Hans")
 
         self.uninstall()
@@ -393,7 +395,7 @@ else:
         for record in self.state_root.glob("locale-originals@*.json"):
             record.unlink()
         self.write_locale(self.config, "ja-JP")
-        three_p = self.home / ".config" / "Claude-3p" / "config.json"
+        three_p = self.config_home / "Claude-3p" / "config.json"
         self.write_locale(three_p, "zh-Hans")
 
         self.uninstall()

@@ -118,13 +118,14 @@ for (const value of [undefined, '', null, {preparsed:true}]) {
         )
         picker_out = self.apply_rule("provider picker", picker)
         self.assertIn(
-            'typeof e=="string"?e==="gateway"?claudeZhGatewayLabel():hr[e]??String(e)',
+            'typeof e=="string"?e==="gateway"?gl(claudeZhGatewayLabel,{}):hr[e]??String(e)',
             picker_out,
         )
         self.assertIn(
-            'description:Vo[e],children:e==="gateway"?claudeZhGatewayLabel():hr[e]}',
+            'description:Vo[e],children:e==="gateway"?gl(claudeZhGatewayLabel,{}):hr[e]}',
             picker_out,
         )
+        self.assertNotIn("claudeZhGatewayLabel()", picker_out)
 
         dialog = (
             'function cc(e,t){let n;try{n=jQ(En?.bootstrapStateStore?.getStateSync()?.login)}'
@@ -157,6 +158,10 @@ for (const value of [undefined, '', null, {preparsed:true}]) {
             dropdown_out,
         )
         self.assertIn('e.id)})):$[51],F=N1($,52,P,0)}', dropdown_out)
+        self.assertIn(
+            'claudeZhProfileProvider(o.locale,e.provider)',
+            self.apply_rule("configuration dropdown", dropdown.replace("$Q(", "fmt(")),
+        )
 
     def test_missing_or_ambiguous_model_or_hook_keeps_original(self):
         model = "model-menu-renamed.js"

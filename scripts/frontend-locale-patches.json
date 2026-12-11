@@ -80,8 +80,8 @@
     {
       "name": "provider picker",
       "anchor": "8tJfYE1sr+",
-      "pattern": "(?<start>function <id>\\((?<value><id>)\\)\\{return typeof \\k<value>={2,3}\"string\"\\?)(?<labels><id>)\\[\\k<value>\\](?<middle>\\?\\?String\\(\\k<value>\\):(?:<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"8tJfYE1sr\\+\"\\}\\)|<id>\\(<id>,\"[^\"]+\",\"8tJfYE1sr\\+\"\\))\\}function <id>\\((?<option><id>)\\)\\{return <id>\\(<id>(?:\\.Item)?,\\{value:\\k<option>,icon:<id>\\(<id>,\\{provider:\\k<option>,size:\\d+\\}\\),description:<id>\\[\\k<option>\\],children:)\\k<labels>\\[\\k<option>\\](?=\\},\\k<option>\\)\\})",
-      "replacement": "@@start@@@@value@@===\"gateway\"?claudeZhGatewayLabel():@@labels@@[@@value@@]@@middle@@@@option@@===\"gateway\"?claudeZhGatewayLabel():@@labels@@[@@option@@]",
+      "pattern": "(?<start>function <id>\\((?<value><id>)\\)\\{return typeof \\k<value>={2,3}\"string\"\\?)(?<labels><id>)\\[\\k<value>\\](?<middle>\\?\\?String\\(\\k<value>\\):(?:<id>\\(\\s*<id>,\\{defaultMessage:\"[^\"]+\",id:\"8tJfYE1sr\\+\"\\}\\)|<id>\\(<id>,\"[^\"]+\",\"8tJfYE1sr\\+\"\\))\\}function <id>\\((?<option><id>)\\)\\{return (?<jsx><id>)\\(<id>(?:\\.Item)?,\\{value:\\k<option>,icon:\\k<jsx>\\(<id>,\\{provider:\\k<option>,size:\\d+\\}\\),description:<id>\\[\\k<option>\\],children:)\\k<labels>\\[\\k<option>\\](?=\\},\\k<option>\\)\\})",
+      "replacement": "@@start@@@@value@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@value@@]@@middle@@@@option@@===\"gateway\"?@@jsx@@(claudeZhGatewayLabel,{}):@@labels@@[@@option@@]",
       "hook": true
     },
     {
@@ -115,7 +115,7 @@
     {
       "name": "configuration dropdown",
       "anchor": "descriptionLines:1,trailing:",
-      "pattern": "(?<start>\\$Q\\((?<intl><id>),\"[^\"]+\",\"WXKqGkVhYw\",\\{name:(?<state><id>)\\.currentName\\}\\)[^;]{1,780}?,<id>=<id>\\((?<cache><id>),\\d+,\\k<state>\\)\\?<id>\\(<id>,\\d+,\\k<state>,)(?<map>\\k<state>\\.entries\\.map\\((?<entry><id>)=>\\{let <id>=\\k<entry>\\.id===\\k<state>\\.currentId,<id>=\\k<entry>\\.id===\\k<state>\\.appliedId;return <id>\\(<id>(?:\\.Item)?,\\{checkedRole:\"radio\",checked:<id>,onClick:\\(\\)=>void \\k<state>\\.switchTo\\(\\k<entry>\\.id\\),description:\\k<entry>\\.provider\\?`\\$\\{)\\k<entry>\\.provider(?<tail>\\}\\$\\{\\k<entry>\\.note\\?` [^`\\r\\n]{1,8} \\$\\{\\k<entry>\\.note\\}`:\"\"\\}`:null,descriptionLines:1,trailing:[\\s\\S]{1,240}?,children:\\k<entry>\\.name\\},\\k<entry>\\.id\\)\\}\\)\\):\\k<cache>\\[\\d+\\])",
+      "pattern": "(?<start><id>\\((?<intl><id>),\"[^\"]+\",\"WXKqGkVhYw\",\\{name:(?<state><id>)\\.currentName\\}\\)[^;]{1,780}?,<id>=<id>\\((?<cache><id>),\\d+,\\k<state>\\)\\?<id>\\(<id>,\\d+,\\k<state>,)(?<map>\\k<state>\\.entries\\.map\\((?<entry><id>)=>\\{let <id>=\\k<entry>\\.id===\\k<state>\\.currentId,<id>=\\k<entry>\\.id===\\k<state>\\.appliedId;return <id>\\(<id>(?:\\.Item)?,\\{checkedRole:\"radio\",checked:<id>,onClick:\\(\\)=>void \\k<state>\\.switchTo\\(\\k<entry>\\.id\\),description:\\k<entry>\\.provider\\?`\\$\\{)\\k<entry>\\.provider(?<tail>\\}\\$\\{\\k<entry>\\.note\\?` [^`\\r\\n]{1,8} \\$\\{\\k<entry>\\.note\\}`:\"\"\\}`:null,descriptionLines:1,trailing:[\\s\\S]{1,240}?,children:\\k<entry>\\.name\\},\\k<entry>\\.id\\)\\}\\)\\):\\k<cache>\\[\\d+\\])",
       "replacement": "@@start@@@@map@@claudeZhProfileProvider(@@intl@@.locale,@@entry@@.provider)@@tail@@",
       "hook": false
     }

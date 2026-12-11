@@ -247,6 +247,16 @@ def verify_work_dir(work: Path, target_code: str) -> int:
 
 
 _HAN_RE = re.compile(r"[\u3400-\u9fff]")
+# \u53cd\u5411\u6620\u5c04\u8fd8\u8981\u8986\u76d6\u53ea\u7531\u4e2d\u6587\u6807\u70b9\u7ec4\u6210\u7684\u6587\u672c\u8282\u70b9\uff08\u201c\u3002\u201d\u201c\uff09\u201d\u7b49\uff09\uff0c\u5426\u5219\u82f1\u6587\u754c\u9762
+# \u5728\u52a0\u7c97\uff0f\u5185\u8054\u4ee3\u7801\u8fb9\u754c\u5904\u4f1a\u6b8b\u7559\u5168\u89d2\u6807\u70b9\u3002
+_ZH_TEXT_RE = re.compile(r"[\u3000-\u303f\u3400-\u9fff\uff01-\uffef]")
+_ZH_PUNCT_TABLE = str.maketrans(
+    {
+        "\uff0c": ",", "\u3002": ".", "\uff1b": ";", "\uff1a": ":", "\u3001": ",", "\uff01": "!",
+        "\uff1f": "?", "\uff08": "(", "\uff09": ")", "\u201c": '"', "\u201d": '"', "\u2018": "'",
+        "\u2019": "'", "\u300a": "<", "\u300b": ">", "\u2014": "-", "\u2026": "...", "\u3000": " ",
+    }
+)
 _REVERSE_SCRIPT = r"""
 ;(function(){
 if(typeof document==="undefined"||!document.documentElement)return;
@@ -254,24 +264,71 @@ var g=globalThis;
 if(g.__claudeZhReverseLocaleLayer)return;
 g.__claudeZhReverseLocaleLayer=1;
 var M=__CLAUDE_ZH_REVERSE_MAP__;
+var R=__CLAUDE_ZH_REVERSE_REGEX__.map(function(x){return [new RegExp(x[0]),x[1]]});
 var A=["title","aria-label","placeholder","alt"];
-var started=false,reloading=false;
-function isZh(){return /^zh/i.test(document.documentElement.lang||"")}
+var started=false,reloading=false,det=null,detAt=0;
+function activeLocale(){
+  try{var s=localStorage.getItem("spa:locale");if(s)return s}catch(e){}
+  return document.documentElement.lang||""
+}
+// 壳层托管窗口的 localStorage/lang 可能滞后于实际界面语言，直接看界面：
+// 只统计短文本节点（标签、按钮），长文档段落不参与，避免中文长文把英文
+// 界面误判成中文。样本不足或比例接近时返回 null，回落到 locale 信号。
+function looksEnglish(){
+  var now=Date.now();
+  if(det!==null&&now-detAt<1500)return det;
+  detAt=now;
+  try{
+    var w=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT,null,false),n,han=0,lat=0,k=0;
+    while((n=w.nextNode())&&k<3000){
+      var p=n.parentElement;
+      if(!p||skip(p))continue;
+      var s=n.nodeValue.trim();
+      if(!s||s.length>25||s.indexOf("\n")>=0)continue;
+      k++;
+      if(/[㐀-鿿]/.test(s))han++;
+      else if(/[A-Za-z]{3}/.test(s))lat++;
+    }
+    if(han+lat<8)return det=null;
+    if(lat>=han*1.5)return det=true;
+    if(han>=lat*1.5)return det=false;
+    return det=null;
+  }catch(e){return det=null}
+}
+function isZh(){
+  var en=looksEnglish();
+  if(en!==null)return !en;
+  return /^zh/i.test(activeLocale())
+}
 function skip(el){
   if(!el)return false;
   if(el.isContentEditable)return true;
   if(!el.closest)return false;
   return !!el.closest('textarea,input,script,style,noscript,[data-testid*="message"],[data-testid*="conversation"]');
 }
+function skipAttr(el){
+  if(!el)return true;
+  if(el.isContentEditable)return true;
+  if(!el.closest)return false;
+  return !!el.closest('script,style,noscript');
+}
 function one(n){
   if(!n||!n.nodeValue)return;
   var s=n.nodeValue,t=s.trim();
   if(!t)return;
   var e=M[t];
-  if(e===undefined||e===t)return;
-  var i=s.indexOf(t);
-  if(i<0)return;
-  n.nodeValue=s.slice(0,i)+e+s.slice(i+t.length);
+  if(e!==undefined&&e!==t){
+    var i=s.indexOf(t);
+    if(i>=0){n.nodeValue=s.slice(0,i)+e+s.slice(i+t.length);return}
+  }
+  for(var r=0;r<R.length;r++){
+    if(!R[r][0].test(t))continue;
+    var v=t.replace(R[r][0],R[r][1]);
+    if(v===t)continue;
+    var k=s.indexOf(t);
+    if(k>=0)n.nodeValue=s.slice(0,k)+v+s.slice(k+t.length);
+    return;
+  }
 }
 function walk(root){
   if(!started||isZh()||!root)return;
@@ -281,7 +338,7 @@ function walk(root){
   while((n=w.nextNode())){if(!skip(n.parentElement))one(n)}
   var es=root.querySelectorAll("*");
   for(var i=0;i<es.length;i++){
-    var el=es[i];if(skip(el))continue;
+    var el=es[i];if(skipAttr(el))continue;
     for(var j=0;j<A.length;j++){
       var v=el.getAttribute(A[j]);if(!v)continue;
       var t=v.trim(),e=M[t];
@@ -301,6 +358,8 @@ function onLang(){
   else start();
 }
 new MutationObserver(onLang).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")onLang()});
+setInterval(onLang,2000);
 new MutationObserver(function(ms){
   if(!started||isZh())return;
   for(var i=0;i<ms.length;i++){
@@ -309,6 +368,18 @@ new MutationObserver(function(ms){
     else{for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)walk(n)}}
   }
 }).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+new MutationObserver(function(ms){
+  if(!started||isZh())return;
+  for(var i=0;i<ms.length;i++){
+    var el=ms[i].target;if(!el||el.nodeType!==1||skipAttr(el))continue;
+    for(var j=0;j<A.length;j++){
+      var v=el.getAttribute(A[j]),t=v&&v.trim(),e=t&&M[t];
+      if(e===undefined)continue;
+      var k=v.indexOf(t);
+      el.setAttribute(A[j],v.slice(0,k)+e+v.slice(k+t.length));
+    }
+  }
+}).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:A});
 var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
 function fallback(){setTimeout(function(){if(!isZh())start()},2500)}
 if(api&&api.getInitialLocale){
@@ -359,10 +430,181 @@ def _decode_js_text(value: str) -> str:
     return "".join(out)
 
 
-def _visible_text_segments(text: str) -> list[str]:
-    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    parts = re.split(r"(\*\*|`|\n)", text)
-    return [part.strip() for part in parts if part and part not in ("**", "`", "\n") and part.strip()]
+_INLINE_RE = re.compile(r"(`[^`\n]+`|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)")
+
+
+def _strip_wrapping_quotes(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'`":
+        return value[1:-1].strip()
+    return value
+
+
+def _inline_tokens(text: str) -> list[tuple[str, str]]:
+    """Split Markdown text into plain runs and inline anchors (code/link/bold)."""
+    tokens: list[tuple[str, str]] = []
+    position = 0
+    for match in _INLINE_RE.finditer(text):
+        if match.start() > position:
+            tokens.append(("text", text[position : match.start()]))
+        raw = match.group(0)
+        if raw.startswith("`"):
+            tokens.append(("code", raw[1:-1]))
+        elif raw.startswith("**"):
+            tokens.append(("bold", raw[2:-2]))
+        else:
+            link = re.match(r"\[([^\]]+)\]", raw)
+            tokens.append(("link", link.group(1) if link else raw))
+        position = match.end()
+    if position < len(text):
+        tokens.append(("text", text[position:]))
+    return tokens
+
+
+def _anchors(tokens: list[tuple[str, str]]) -> list[str]:
+    return [inner.strip() for kind, inner in tokens if kind != "text"]
+
+
+def _text_runs(tokens: list[tuple[str, str]]) -> list[str]:
+    runs: list[str] = []
+    current: list[str] = []
+    for kind, inner in tokens:
+        if kind == "text":
+            current.append(inner)
+        else:
+            runs.append("".join(current))
+            current = []
+    runs.append("".join(current))
+    return runs
+
+
+def _align_long_doc(add, source: str, target: str) -> None:
+    """Pair a translated long document with its source by paragraph and inline anchors.
+
+    DOM text nodes are split at inline code, links and bold spans.  Pairing the
+    plain runs between those anchors gives the reverse layer node-sized keys
+    instead of one unusable whole-document key.  Markdown list items become
+    separate DOM nodes, so a list block is split line by line.
+    """
+    src_paragraphs = source.split("\n\n")
+    dst_paragraphs = target.split("\n\n")
+    if len(src_paragraphs) != len(dst_paragraphs):
+        src_paragraphs = source.split("\n")
+        dst_paragraphs = target.split("\n")
+        if len(src_paragraphs) != len(dst_paragraphs):
+            return
+    for source_paragraph, target_paragraph in zip(src_paragraphs, dst_paragraphs):
+        source_paragraph = source_paragraph.strip()
+        target_paragraph = target_paragraph.strip()
+        if not source_paragraph or not target_paragraph:
+            continue
+        source_lines = source_paragraph.split("\n")
+        target_lines = target_paragraph.split("\n")
+        if len(source_lines) == len(target_lines) and len(source_lines) > 1:
+            for source_line, target_line in zip(source_lines, target_lines):
+                _align_doc_block(
+                    add,
+                    _LIST_MARKER_RE.sub("", source_line),
+                    _LIST_MARKER_RE.sub("", target_line),
+                )
+        else:
+            _align_doc_block(add, source_paragraph, target_paragraph)
+
+
+_LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+
+
+def _align_doc_block(add, source_paragraph: str, target_paragraph: str) -> None:
+    source_paragraph = source_paragraph.strip()
+    target_paragraph = target_paragraph.strip()
+    if not source_paragraph or not target_paragraph:
+        return
+    add(target_paragraph, source_paragraph)
+    source_tokens = _inline_tokens(source_paragraph)
+    target_tokens = _inline_tokens(target_paragraph)
+    # 锚点内容会被翻译（如链接文字、粗体标题），只要求内联元素的数量和
+    # 顺序一致；否则整段只能按整段映射，DOM 在锚点处拆开后无法还原。
+    if [kind for kind, _ in source_tokens if kind != "text"] != [
+        kind for kind, _ in target_tokens if kind != "text"
+    ]:
+        return
+    # 加粗标题、链接文字是独立的 DOM 节点，也要按内联元素逐对还原。
+    source_anchors = [(kind, inner) for kind, inner in source_tokens if kind != "text"]
+    target_anchors = [(kind, inner) for kind, inner in target_tokens if kind != "text"]
+    for (source_kind, source_inner), (target_kind, target_inner) in zip(
+        source_anchors, target_anchors
+    ):
+        if any(mark in source_inner or mark in target_inner for mark in ("`", "**", "[")):
+            continue
+        add(target_inner, source_inner)
+    source_runs = _text_runs(source_tokens)
+    target_runs = _text_runs(target_tokens)
+    if len(target_runs) == len(source_runs) + 1:
+        if target_runs[0].strip() and not source_runs[0].strip():
+            add(target_runs[0], "", allow_empty=True)
+            target_runs = target_runs[1:]
+        elif target_runs[-1].strip() and not source_runs[-1].strip():
+            add(target_runs[-1], "", allow_empty=True)
+            target_runs = target_runs[:-1]
+    elif len(source_runs) == len(target_runs) + 1:
+        if source_runs[0].strip() and not target_runs[0].strip():
+            source_runs = source_runs[1:]
+        elif source_runs[-1].strip() and not target_runs[-1].strip():
+            source_runs = source_runs[:-1]
+    if len(target_runs) != len(source_runs):
+        return
+    for target_run, source_run in zip(target_runs, source_runs):
+        if target_run.strip() and not _HAN_RE.search(target_run):
+            # 纯中文标点节点（中英文断句位置不同）不要套用整段英文，否则
+            # 会把相邻片段的文字重复带进来；按标点本身还原成半角。
+            ascii_run = target_run.translate(_ZH_PUNCT_TABLE)
+            if ascii_run != target_run:
+                add(target_run, ascii_run)
+                continue
+        if target_run.strip() and source_run.strip():
+            add(target_run, source_run)
+        elif target_run.strip():
+            # 中文为可读性补出的连接词（如 “设置为 `false`” 的 “设置为”），
+            # 英文源文没有对应片段，切换回英文时应移除。
+            add(target_run, "", allow_empty=True)
+
+
+_LITERAL_RE = re.compile(
+    r'"([^"\n]{1,300})"|\'([^\'\n]{1,300})\'|`([^`\n]{1,300})`'
+)
+
+
+def _js_literals(text: str) -> list[str]:
+    return [next(group for group in match.groups() if group is not None) for match in _LITERAL_RE.finditer(text)]
+
+
+def _add_literal_pairs(add, source: str, target: str) -> None:
+    """Pair display literals inside a translated JS code fragment.
+
+    Some hardcoded entries replace an object value or a small expression rather
+    than a whole text node (``label:"Live artifacts"``).  The accessible text is
+    the literal itself, so pair the quoted literals by position to let the
+    English layer restore them.
+    """
+    source_literals = _js_literals(source)
+    target_literals = _js_literals(target)
+    if len(source_literals) != len(target_literals):
+        return
+    for source_literal, target_literal in zip(source_literals, target_literals):
+        add(target_literal, source_literal)
+
+
+def _add_target_object_pairs(add, target: str) -> None:
+    """Restore Chinese values in an injected map by their English object keys."""
+    for match in re.finditer(
+        r'"([^"\n]{1,80})"\s*:\s*"([^"\n]*[㐀-鿿][^"\n]*)"'
+        r"|([A-Za-z_$][\w$]{0,60})\s*:\s*\"([^\"\n]*[㐀-鿿][^\"\n]*)\"",
+        target,
+    ):
+        english = match.group(1) or match.group(3)
+        chinese = match.group(2) or match.group(4)
+        if english and not _HAN_RE.search(english):
+            add(chinese, english)
 
 
 def _normalized_english(value: str) -> str:
@@ -375,50 +617,91 @@ def _normalized_english(value: str) -> str:
     )
 
 
-def _reverse_map_for(lang_code: str) -> dict[str, str]:
-    mapping: dict[str, str | None] = {}
+def _reverse_map_for(lang_code: str) -> tuple[dict[str, str], list[tuple[str, str]]]:
+    mapping: dict[str, str] = {}
+    regex_rules: list[tuple[str, str]] = []
+    regex_seen: set[str] = set()
 
-    def add(visible: str, source: str) -> None:
-        visible = visible.strip()
-        source = source.strip()
-        if not visible or not source or visible == source:
+    def add(visible: str, source: str, allow_empty: bool = False) -> None:
+        # 运行时按文本节点 trim 后查表，键值也必须去掉首尾空白，否则长文档
+        # 在加粗/代码锚点两侧的片段永远匹配不上。
+        visible = _strip_wrapping_quotes(visible.strip())
+        source = _strip_wrapping_quotes(source.strip())
+        if not visible or visible == source or not _ZH_TEXT_RE.search(visible):
             return
-        if visible in mapping and mapping[visible] is not None:
-            if _normalized_english(mapping[visible] or "") != _normalized_english(source):
-                mapping[visible] = None
+        if not source and not allow_empty:
+            return
+        if source and _HAN_RE.search(source):
+            return
+        existing = mapping.get(visible)
+        if existing is not None:
+            if _normalized_english(existing).casefold() == _normalized_english(source).casefold():
+                return
+            # 同一中文对应多个英文时保留较短的一个（如 Log out 优先于 Sign out），
+            # 不能像旧实现那样直接丢弃，否则英文界面会留下中文。
+            if len(source) < len(existing):
+                mapping[visible] = source
             return
         mapping[visible] = source
+
+    def add_regex(target: str, source: str) -> None:
+        if len(target) > 300 or "\n" in target:
+            return
+        names = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", target)
+        if not names or names != re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", source):
+            return
+        if re.search(r"\{[^{}]*,[^{}]*\}", target) or re.search(
+            r"\{\s*[A-Za-z_]\w*\s*,", target
+        ):
+            return
+        pattern = ""
+        replacement = ""
+        for part in re.split(r"(\{[A-Za-z_][A-Za-z0-9_]*\})", target):
+            if re.fullmatch(r"\{[A-Za-z_][A-Za-z0-9_]*\}", part):
+                pattern += "(.+?)"
+            else:
+                pattern += re.escape(part)
+        placeholder_index = 0
+        for part in re.split(r"(\{[A-Za-z_][A-Za-z0-9_]*\})", source):
+            if re.fullmatch(r"\{[A-Za-z_][A-Za-z0-9_]*\}", part):
+                placeholder_index += 1
+                replacement += f"${placeholder_index}"
+            else:
+                replacement += part.replace("$", "$$")
+        pattern = "^" + pattern + "$"
+        if pattern not in regex_seen:
+            regex_seen.add(pattern)
+            regex_rules.append((pattern, replacement))
 
     for source, target in patcher.load_frontend_hardcoded_replacements(lang_code):
         if not isinstance(target, str) or not _HAN_RE.search(target):
             continue
-        if patcher.is_plain_ui_text_replacement(source):
-            visible = _decode_js_text(target).strip()
-            if visible and "\n" not in visible and len(visible) <= 300:
-                add(visible, source)
-                stripped = re.sub(r"\*\*|`", "", visible)
-                if stripped != visible:
-                    add(stripped, re.sub(r"\*\*|`", "", source))
-            continue
-        # 设置页长文：按 Markdown/换行拆成与 DOM 文本节点大致对应的片段。
-        if not any(marker in source for marker in ("\\n", "\\`", "**", "](")):
-            continue
         decoded_source = _decode_js_text(source)
         decoded_target = _decode_js_text(target)
-        source_segments = _visible_text_segments(decoded_source)
-        target_segments = _visible_text_segments(decoded_target)
-        if len(source_segments) != len(target_segments):
+        plain_source = _strip_wrapping_quotes(decoded_source)
+        add_regex(decoded_target.strip(), plain_source)
+        if patcher.is_plain_ui_text_replacement(plain_source):
+            visible = decoded_target.strip()
+            if visible and "\n" not in visible and len(visible) <= 300:
+                add(visible, plain_source)
+                stripped = re.sub(r"\*\*|`", "", visible)
+                if stripped != visible:
+                    add(stripped, re.sub(r"\*\*|`", "", plain_source))
+            # 带 Markdown 内联锚点的文案在 DOM 里会被拆成多个节点，整段键
+            # 匹配不上，继续走下面的分段配对。
+            if not any(mark in visible for mark in ("[", "`", "**")):
+                continue
+        if "\n" not in decoded_target and len(decoded_target) <= 1000:
+            _add_literal_pairs(add, decoded_source, decoded_target)
+            _add_target_object_pairs(add, decoded_target)
+        # 设置页长文：按 Markdown/换行拆成与 DOM 文本节点大致对应的片段。
+        # 模板字面量里的换行是真实换行，JSON 里才写成 \n，两种都要认。
+        if "\n" not in source and not any(
+            marker in source for marker in ("\\n", "\\`", "`", "**", "](")
+        ):
             continue
-        for visible, original in zip(target_segments, source_segments):
-            if (
-                len(visible) >= 6
-                and _HAN_RE.search(visible)
-                and "{" not in visible
-                and "}" not in visible
-                and len(visible) <= 300
-            ):
-                add(visible, original)
-    return {key: value for key, value in mapping.items() if value is not None}
+        _align_long_doc(add, decoded_source, decoded_target)
+    return mapping, regex_rules
 
 _DYNAMIC_SCRIPT = r"""
 ;(function(){
@@ -431,6 +714,7 @@ var EN=/(\d+(?:\.\d+)?\s*[KMG])\s+context window/i;
 var ZH=/(\d+(?:\.\d+)?\s*[KMG])\s+(?:上下文窗口|上下文視窗)/;
 var initialZh=null;
 function isZh(){
+  try{var s=localStorage.getItem("spa:locale");if(s)return /^zh/i.test(s)}catch(e){}
   var l=document.documentElement.lang;
   if(l)return /^zh/i.test(l);
   return initialZh===true;
@@ -474,6 +758,7 @@ new MutationObserver(function(ms){
   }
 }).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
 new MutationObserver(rescan).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")rescan()});
 var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
 function boot(){rescan()}
 if(api&&api.getInitialLocale){
@@ -521,8 +806,8 @@ def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
     if not candidates:
         log("未找到 shared-0 chunk，跳过英文界面反向还原层。")
         return
-    mapping = _reverse_map_for(lang_code)
-    if not mapping:
+    mapping, regex_rules = _reverse_map_for(lang_code)
+    if not mapping and not regex_rules:
         return
     path = candidates[0]
     text = path.read_text(encoding="utf-8")
@@ -530,9 +815,16 @@ def install_reverse_locale_layer(work: Path, lang_code: str) -> None:
         return
     encoded = json.dumps(mapping, ensure_ascii=False, separators=(",", ":"))
     encoded = encoded.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    payload = _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded)
+    encoded_rules = json.dumps(regex_rules, ensure_ascii=False, separators=(",", ":"))
+    encoded_rules = encoded_rules.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    payload = _REVERSE_SCRIPT.replace("__CLAUDE_ZH_REVERSE_MAP__", encoded).replace(
+        "__CLAUDE_ZH_REVERSE_REGEX__", encoded_rules
+    )
     path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
-    log(f"已注入英文界面反向还原层: {path.name}（{len(mapping)} 条）")
+    log(
+        f"已注入英文界面反向还原层: {path.name}"
+        f"（{len(mapping)} 条，模板规则 {len(regex_rules)} 条）"
+    )
 
 
 def patch(resources: Path, lang: str, output: Path | None = None) -> None:

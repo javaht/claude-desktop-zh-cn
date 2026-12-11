@@ -144,6 +144,53 @@ class LinuxAsarPatcherTests(unittest.TestCase):
             self.assertIn("zh-Hans", shipped)
             self.assertTrue(any(item.startswith("zh-Hans:") for item in catalogs))
 
+    def test_reverse_layer_covers_ambiguous_templates_and_long_docs(self):
+        """英文反向还原层必须能还原同名多源、模板占位符和长文档分段。"""
+        mapping, rules = linux_patcher._reverse_map_for("zh-CN")
+        self.assertEqual(mapping["退出登录"], "Log out")
+        self.assertIn(mapping["编辑配置"], {"Edit Config", "Edit config"})
+        self.assertEqual(mapping["测试连接"], "Test connection")
+        self.assertEqual(mapping["搜索设置"], "Search settings")
+        self.assertEqual(mapping["设置为"], "")
+        self.assertEqual(mapping["请同时设置"], "Set")
+        # 模板字面量里的真实换行长文、纯标点节点也要能还原。
+        self.assertTrue(
+            mapping[
+                "仅在第三方模式下生效。应用收到此配置后，可能很快开始删除。"
+                "已固定的会话也会删除。仅打开旧聊天或 Cowork 任务而没有继续使用，可能无法保留它。"
+            ].startswith("Applies only in third-party mode.")
+        )
+        self.assertEqual(mapping["）。"], ").")
+        self.assertEqual(mapping["；"], ";")
+        # Markdown 列表项是独立 DOM 节点，去掉列表标记后逐行配对。
+        self.assertEqual(
+            mapping["正在运行或打开的会话"],
+            "a session while it is running or open on screen",
+        )
+        # 加粗标题与链接文字也是独立文本节点。
+        self.assertEqual(mapping["不经过代理："], "Not proxied:")
+        self.assertEqual(mapping["网关："], "Gateway:")
+        self.assertEqual(mapping["查看相关键"], "See which")
+        # 单行但含内联代码的段落也要按代码锚点拆段。
+        self.assertEqual(mapping["输出含"], "print JSON with a")
+        self.assertIn(
+            "。当它未允许任何主机时，Code 无法启动会话。SSH 到",
+            mapping,
+        )
+        provider_pattern, provider_replacement = next(
+            (pattern, replacement)
+            for pattern, replacement in rules
+            if "凭据" in pattern
+        )
+        self.assertEqual(
+            re.sub(
+                provider_pattern,
+                lambda match: provider_replacement.replace("$1", match.group(1)),
+                "GATEWAY 凭据",
+            ),
+            "GATEWAY credentials",
+        )
+
     def test_patch_in_place_uses_staging_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

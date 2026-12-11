@@ -422,18 +422,18 @@ def install_frame_shell_locale_in(
 ) -> int:
     """Install the frame-shell catalog and register it in the shipped meta list."""
     html = frontend_dir / "frame-shell.html"
+    resource_code = resource_language_code(resource_code)
     source = RESOURCES / f"frame-shell-{resource_code}.json"
     if not html.is_file() or not source.is_file():
         return 0
     messages = load_json(source)
     if not isinstance(messages, dict):
         raise SystemExit(f"frame-shell 词表格式不受支持: {source}")
-    target = frontend_dir / "i18n" / "frame-shell" / f"{runtime_locale}.json"
-    save_json(target, messages)
 
     text = html.read_text(encoding="utf-8")
     meta = re.search(r'<meta name="frame-shell-i18n"([^>]*)>', text)
     if meta is None:
+        # 没有注册锚点时不要留下没人读取的词表文件。
         return 0
     attrs = meta.group(1)
 
@@ -445,6 +445,8 @@ def install_frame_shell_locale_in(
     catalogs = [item for item in attributes("data-catalogs") if not item.startswith(runtime_locale + ":")]
     if runtime_locale not in shipped:
         shipped.append(runtime_locale)
+    target = frontend_dir / "i18n" / "frame-shell" / f"{runtime_locale}.json"
+    save_json(target, messages)
     digest = hashlib.sha256(target.read_bytes()).hexdigest()[:8]
     catalogs.append(f"{runtime_locale}:{digest}")
     updated_attrs = attrs

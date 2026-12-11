@@ -298,9 +298,12 @@ function looksEnglish(){
   }catch(e){return det=null}
 }
 function isZh(){
+  // spa:locale 是权威信号：界面里的英文聊天、代码或文档再多，也不能据此
+  // 把中文界面判成英文。只有拿不到 spa:locale 时才看界面采样和 lang。
+  try{var s=localStorage.getItem("spa:locale");if(s)return /^zh/i.test(s)}catch(e){}
   var en=looksEnglish();
   if(en!==null)return !en;
-  return /^zh/i.test(activeLocale())
+  return /^zh/i.test(document.documentElement.lang||"")
 }
 function skip(el){
   if(!el)return false;
@@ -367,8 +370,12 @@ function start(){
   walk(document.body||document.documentElement);
 }
 function onLang(){
-  if(isZh()){if(started&&!reloading){reloading=true;location.reload()}}
-  else start();
+  // 只有明确切到中文才整页重载；界面采样只决定是否启动还原，不能触发刷新。
+  if(/^zh/i.test(activeLocale())){
+    if(started&&!reloading){reloading=true;location.reload()}
+    return;
+  }
+  if(!isZh())start();
 }
 function resetDetection(){det=null;detAt=0}
 new MutationObserver(function(){resetDetection();onLang()}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});

@@ -88,6 +88,29 @@ try {
         throw 'Second Install-LanguageFiles run changed frame-shell.html.'
     }
 
+    # A write failure after merging must propagate, not become a JSON warning.
+    & {
+        $desktopTarget = Join-Path $resources 'zh-CN.json'
+        $extraPath = Join-Path (Split-Path -Parent $script:InstallerScriptRoot) 'resources\desktop-extra-zh-CN.json'
+        if (-not (Test-Path -LiteralPath $extraPath)) { throw 'Desktop extra fixture is missing.' }
+        function Merge-LocaleJson {
+            [IO.File]::SetAttributes($desktopTarget, [IO.FileAttributes]::ReadOnly)
+            return @{ Changed = 1; Json = '{"Merged":true}' }
+        }
+        $threw = $false
+        try {
+            Install-LanguageFiles $resources $pack 'zh-CN' -DesktopOnly
+        }
+        catch {
+            if ($_.Exception.InnerException -isnot [UnauthorizedAccessException]) { throw }
+            $threw = $true
+        }
+        finally {
+            [IO.File]::SetAttributes($desktopTarget, [IO.FileAttributes]::Normal)
+        }
+        if (-not $threw) { throw 'Desktop write error was swallowed as a JSON warning.' }
+    }
+    Write-Host 'PASS: desktop merge write failures abort rather than reporting invalid JSON.' -ForegroundColor Green
     Write-Host 'PASS: fallback install merges JS-only messages and registers the frame-shell catalog.' -ForegroundColor Green
 }
 finally {

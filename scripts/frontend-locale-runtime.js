@@ -1,5 +1,5 @@
 // Claude Desktop localization runtime
-const { aliases, gateway, contextWindow, desktopMessages } = __CLAUDE_ZH_TEXT__;
+const { aliases, gateway, contextWindow, desktopMessages, configHelp } = __CLAUDE_ZH_TEXT__;
 
 function isPatchedLocale(locale) {
     return typeof locale === "string" && aliases.includes(locale.toLowerCase());
@@ -21,6 +21,13 @@ export function claudeZhDeploymentName(locale, customName, provider, lookup) {
 
 export function claudeZhProfileProvider(locale, provider) {
     return provider === "gateway" && isPatchedLocale(locale) ? gateway : provider;
+}
+
+export function claudeZhConfigHelp(locale, text) {
+    if (!configHelp || typeof locale !== "string" || isPatchedLocale(locale) || typeof text !== "string") {
+        return text;
+    }
+    return Object.hasOwn(configHelp, text) ? configHelp[text] : text;
 }
 
 export function claudeZhBootstrapMessage(locale, id, supplied) {

@@ -2366,6 +2366,7 @@ function Patch-AsarFrontendDirect {
 
     $slashConfig = Get-SlashCommandGlossConfig $Language
     $localePatch = Get-FrontendLocalePatchConfig $Language
+    $defaultMessages = Get-FrontendDefaultMessageGuard $Pack["Frontend"]
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
     $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
@@ -2381,7 +2382,9 @@ function Patch-AsarFrontendDirect {
         $displayMarker,
         $workers,
         $localePatch.Filter,
-        $localePatch.File
+        $localePatch.File,
+        $defaultMessages.Pattern,
+        $defaultMessages.Ids
     )
 
     if (-not $scan.AssetsDir -or $scan.TotalJsFiles -eq 0) {
@@ -3715,6 +3718,23 @@ function Test-ReleaseNotesBundle {
     return ([System.Text.RegularExpressions.Regex]::Matches($Text, 'surface:"[^"]{1,24}",kind:"(?:feat|fix|improvement)",text:').Count -ge 2)
 }
 
+function Get-FrontendDefaultMessageGuard {
+    param([string]$CatalogPath)
+
+    $catalog = [IO.File]::ReadAllText($CatalogPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+    $ids = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($message in $catalog.PSObject.Properties) {
+        if ($message.Value -is [string] -and $message.Value -match '[\u3400-\u9fff]') {
+            $null = $ids.Add($message.Name)
+        }
+    }
+    # Protect whole literals, including matches of raw rules inside an ICU message.
+    $pattern = @'
+(?<prefix>(?<![\w$])defaultMessage\s*:\s*)(?<literal>"(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*')(?=\s*,\s*id\s*:\s*(?<quote>["'])(?<id>[\w$+/:.-]+)\k<quote>)
+'@
+    return @{ Pattern = [regex]::new($pattern, [Text.RegularExpressions.RegexOptions]::Compiled); Ids = $ids }
+}
+
 function Replace-FrontendHardcodedText {
     param(
         [string]$Text,
@@ -4576,7 +4596,8 @@ namespace ClaudeZhPatch
             }
         }
 
-        public static string PatchText(string text, CompiledFrontendRules compiled, out int count)
+        public static string PatchText(string text, CompiledFrontendRules compiled, out int count,
+            Regex defaultMessagePattern = null, HashSet<string> translatedIds = null)
         {
             count = 0;
             if (string.IsNullOrEmpty(text) || compiled == null || compiled.RuleCount == 0)
@@ -4587,14 +4608,29 @@ namespace ClaudeZhPatch
             {
                 return text;
             }
+            string patched = text;
+            List<string> protectedValues = new List<string>();
+            string marker = "\uFDD0";
+            if (defaultMessagePattern != null && translatedIds != null && translatedIds.Count != 0)
+            {
+                while (text.Contains(marker)) marker += "\uFDD0";
+                patched = defaultMessagePattern.Replace(text, delegate(Match match)
+                {
+                    if (!translatedIds.Contains(match.Groups["id"].Value)) return match.Value;
+                    string literal = match.Groups["literal"].Value;
+                    int index = protectedValues.Count;
+                    protectedValues.Add(literal.Substring(1, literal.Length - 2));
+                    return match.Groups["prefix"].Value + literal[0] + marker
+                        + index.ToString(CultureInfo.InvariantCulture) + "\uFDD1" + literal[0];
+                });
+            }
             SortedSet<int> worklist = new SortedSet<int>();
-            compiled.ScanInto(text, 0, text.Length, -1, worklist);
+            compiled.ScanInto(patched, 0, patched.Length, -1, worklist);
             if (worklist.Count == 0)
             {
                 return text;
             }
 
-            string patched = text;
             List<int> starts = new List<int>(8);
             List<int> ends = new List<int>(8);
             int pad = Math.Max(0, compiled.MaxSourceLength - 1);
@@ -4634,13 +4670,19 @@ namespace ClaudeZhPatch
                     }
                 }
             }
-            return patched;
+            if (count == 0) return text;
+            if (protectedValues.Count == 0) return patched;
+            return Regex.Replace(patched, Regex.Escape(marker) + "([0-9]+)\uFDD1", delegate(Match match)
+            {
+                return protectedValues[int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)];
+            });
         }
 
         // rules 行结构: [Regex 或 bool(plain 规则, 直接替换规则为 null/false), source, target]，顺序与词表一致。
         // 纯计算：不读盘之外不做任何副作用，变更后的内容写入 outputContents[i]，由调用方备份并写盘。
         // 返回每个文件的替换计数（未变更为 0）。
-        public static int[] PatchFiles(string[] filePaths, object[][] rules, int maxWorkers, string[] outputContents)
+        public static int[] PatchFiles(string[] filePaths, object[][] rules, int maxWorkers, string[] outputContents,
+            Regex defaultMessagePattern = null, HashSet<string> translatedIds = null)
         {
             int total = filePaths.Length;
             int scanned = 0;
@@ -4651,7 +4693,7 @@ namespace ClaudeZhPatch
                 string filePath = filePaths[i];
                 string text = File.ReadAllText(filePath, Encoding.UTF8);
                 int count;
-                string patched = PatchText(text, compiled, out count);
+                string patched = PatchText(text, compiled, out count, defaultMessagePattern, translatedIds);
                 if (count > 0 && !string.Equals(patched, text, StringComparison.OrdinalIgnoreCase))
                 {
                     outputContents[i] = patched;
@@ -5539,7 +5581,9 @@ namespace ClaudeZhPatch
             string displayNamesMarker,
             int maxWorkers,
             string runtimePattern,
-            string runtimeFile)
+            string runtimeFile,
+            Regex defaultMessagePattern,
+            HashSet<string> translatedIds)
         {
             int headerSize;
             long dataStart;
@@ -5703,14 +5747,17 @@ namespace ClaudeZhPatch
                                 }
                             }
 
-                            // 2. Patch-HardcodedFrontendStrings
-                            int hcCount;
-                            string afterHc = FrontendPatcher.PatchText(cur, compiled, out hcCount);
-                            if (hcCount > 0 && !string.Equals(afterHc, cur, StringComparison.OrdinalIgnoreCase))
+                            // 2. Static rules only apply to upstream frontend files.
+                            if (entry.FileName != runtimeFile)
                             {
-                                cur = afterHc;
-                                dirty = true;
-                                hcCounts[i] = hcCount;
+                                int hcCount;
+                                string afterHc = FrontendPatcher.PatchText(cur, compiled, out hcCount, defaultMessagePattern, translatedIds);
+                                if (hcCount > 0 && !string.Equals(afterHc, cur, StringComparison.Ordinal))
+                                {
+                                    cur = afterHc;
+                                    dirty = true;
+                                    hcCounts[i] = hcCount;
+                                }
                             }
 
                             // 3. Patch-SlashCommandMenu candidate detection
@@ -6278,17 +6325,58 @@ namespace ClaudeZhPatch
 }
 '@
 
+function Invoke-FrontendHardcodedRules {
+    param([string]$Text, $Rules, [hashtable]$DefaultMessages = @{})
+
+    $patched = $text
+    $protectedValues = New-Object 'System.Collections.Generic.List[string]'
+    $marker = [string][char]0xFDD0
+    if ($DefaultMessages.Pattern -and $DefaultMessages.Ids.Count -gt 0) {
+        while ($text.Contains($marker)) { $marker += [char]0xFDD0 }
+        $patched = $DefaultMessages.Pattern.Replace($text, {
+            param($match)
+            if (-not $DefaultMessages.Ids.Contains($match.Groups['id'].Value)) { return $match.Value }
+            $literal = $match.Groups['literal'].Value
+            $index = $protectedValues.Count.ToString([Globalization.CultureInfo]::InvariantCulture)
+            $protectedValues.Add($literal.Substring(1, $literal.Length - 2))
+            return $match.Groups['prefix'].Value + $literal[0] + $marker + $index + [char]0xFDD1 + $literal[0]
+        })
+    }
+    $count = 0
+    foreach ($rule in $Rules) {
+        $source = [string]$rule[1]
+        $target = [string]$rule[2]
+        if (-not $patched.Contains($source)) {
+            continue
+        }
+        $result = Replace-FrontendHardcodedText $patched $source $target
+        if ($result["Count"] -gt 0) {
+            $patched = $result["Text"]
+            $count += $result["Count"]
+        }
+    }
+    if ($protectedValues.Count -gt 0) {
+        $patched = [regex]::Replace($patched, [regex]::Escape($marker) + '([0-9]+)' + [char]0xFDD1, {
+            param($match)
+            return $protectedValues[[int]$match.Groups[1].Value]
+        })
+    }
+    return @{ Text = $patched; Count = $count }
+}
+
 function Patch-HardcodedFrontendStrings {
     param(
         [string]$ResourcesPath,
-        [string]$Language
+        [string]$Language,
+        [hashtable]$DefaultMessages = @{}
     )
 
     $assetsDir = Resolve-FrontendAssetsDir $ResourcesPath
     if (-not $assetsDir) {
         throw "未找到前端 JS bundle: $(Join-Path $ResourcesPath 'ion-dist')"
     }
-    $jsFiles = @(Get-ChildItem (Join-Path $assetsDir "*.js") -File -ErrorAction SilentlyContinue)
+    $jsFiles = @(Get-ChildItem (Join-Path $assetsDir "*.js") -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -cne "claude-zh-runtime.js" })
 
     $replacements = @(Get-FrontendHardcodedReplacements $Language)
 
@@ -6323,7 +6411,7 @@ function Patch-HardcodedFrontendStrings {
         $filePaths = [string[]]@($jsFiles | ForEach-Object { $_.FullName })
         $outputContents = [string[]]::new($filePaths.Count)
         $workers = [Math]::Max(1, [Math]::Min([Environment]::ProcessorCount, 12))
-        $counts = [ClaudeZhPatch.FrontendPatcher]::PatchFiles($filePaths, $prepared.ToArray(), $workers, $outputContents)
+        $counts = [ClaudeZhPatch.FrontendPatcher]::PatchFiles($filePaths, $prepared.ToArray(), $workers, $outputContents, $DefaultMessages.Pattern, $DefaultMessages.Ids)
         for ($i = 0; $i -lt $filePaths.Count; $i++) {
             if ($null -ne $outputContents[$i]) {
                 Backup-ModifiedFile $ResourcesPath $filePaths[$i]
@@ -6336,26 +6424,14 @@ function Patch-HardcodedFrontendStrings {
     } else {
         foreach ($file in $jsFiles) {
             $text = [System.IO.File]::ReadAllText($file.FullName, [System.Text.Encoding]::UTF8)
-            $patched = $text
-            $count = 0
-            foreach ($rule in $prepared) {
-                $source = [string]$rule[1]
-                $target = [string]$rule[2]
-                if (-not $patched.Contains($source)) {
-                    continue
-                }
-                $result = Replace-FrontendHardcodedText $patched $source $target
-                if ($result["Count"] -gt 0) {
-                    $patched = $result["Text"]
-                    $count += $result["Count"]
-                }
-            }
-            if ($patched -ne $text) {
+            $result = Invoke-FrontendHardcodedRules $text $prepared $DefaultMessages
+            $patched = $result.Text
+            if ($patched -cne $text) {
                 Backup-ModifiedFile $ResourcesPath $file.FullName
                 [System.IO.File]::WriteAllText($file.FullName, $patched, $Utf8NoBom)
                 $patchedFiles += 1
-                $patchedStrings += $count
-                Write-Host "  patched file: $($file.Name) ($count replacements)" -ForegroundColor DarkGray
+                $patchedStrings += $result.Count
+                Write-Host "  patched file: $($file.Name) ($($result.Count) replacements)" -ForegroundColor DarkGray
             }
         }
     }
@@ -6369,18 +6445,48 @@ function Patch-HardcodedFrontendStrings {
 
 
 
+function Get-FrontendConfigHelp {
+    param([string]$Language)
+
+    # Long configuration help is rendered as Markdown without a message ID.
+    # Recover exact original text there only; ambiguous translations are omitted.
+    $byTranslation = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([StringComparer]::Ordinal)
+    $ambiguous = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+    foreach ($pair in (Get-FrontendHardcodedReplacements $Language)) {
+        $source = [string]$pair[0]
+        $target = [string]$pair[1]
+        if ($source.Length -lt 30 -or $source -notmatch '\\n|\*\*|\]\(|\`|\.$' -or $target -notmatch '[\u3400-\u9fff]') { continue }
+        try {
+            $original = [regex]::Unescape($source)
+            $translated = [regex]::Unescape($target)
+        }
+        catch { continue }
+        if ($ambiguous.Contains($translated)) { continue }
+        if ($byTranslation.ContainsKey($translated) -and $byTranslation[$translated] -cne $original) {
+            $null = $ambiguous.Add($translated)
+            $null = $byTranslation.Remove($translated)
+        }
+        else {
+            $byTranslation[$translated] = $original
+        }
+    }
+    return ,$byTranslation
+}
+
 function Get-FrontendLocalePatchConfig {
     param([string]$Language)
 
     $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
     $resources = Join-Path (Split-Path -Parent $scriptDir) 'resources'
     $profile = [IO.File]::ReadAllText((Join-Path $scriptDir 'frontend-locale-patches.json')) | ConvertFrom-Json
+    $profile.rules = @($profile.rules) + @($profile.windowsRules)
     $catalogs = [IO.File]::ReadAllText((Join-Path $resources 'frontend-runtime-zh.json')) | ConvertFrom-Json
     $texts = $catalogs.PSObject.Properties[$Language].Value
     $aliases = @($Language.ToLowerInvariant())
     if ($Language -eq 'zh-CN') { $aliases += @('zh-hans', 'zh') }
     else { $aliases += 'zh-hant' }
     $texts | Add-Member -NotePropertyName aliases -NotePropertyValue $aliases
+    $texts | Add-Member -NotePropertyName configHelp -NotePropertyValue (Get-FrontendConfigHelp $Language)
     $encoded = ConvertTo-Json -InputObject $texts -Compress -Depth 4
     $encoded = $encoded.Replace([string][char]0x2028, ([string][char]92 + 'u2028')).Replace([string][char]0x2029, ([string][char]92 + 'u2029'))
     $template = [IO.File]::ReadAllText((Join-Path $scriptDir 'frontend-locale-runtime.js'))
@@ -8002,7 +8108,8 @@ function Install-WindowsLanguagePack {
             }
 
             Write-Step "[6/7] 汉化硬编码界面文本"
-            Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode
+            $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"]
+            Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode
             Patch-LanguageDisplayNames $resourcesPath

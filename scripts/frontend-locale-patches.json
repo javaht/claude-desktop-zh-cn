@@ -11,6 +11,15 @@
       "locale": ""
     }
   ],
+  "windowsRules": [
+    {
+      "name": "configuration Markdown help",
+      "anchor": "fhfSHcFtZ1",
+      "pattern": "(?<start>function <id>\\(<id>\\)\\{let <id>=<id>\\(\\d+\\),\\{help:(?<help><id>),onClose:<id>,className:<id>\\}=<id>,(?<intl><id>)=<id>\\(\\)(?:(?!function )[\\s\\S]){1,1100}?id:\"fhfSHcFtZ1\"(?:(?!function )[\\s\\S]){1,700}?markdown:)\\k<help>\\.text",
+      "replacement": "@@start@@claudeZhConfigHelp(@@intl@@.locale,@@help@@.text)",
+      "hook": false
+    }
+  ],
   "rules": [
     {
       "name": "model description",

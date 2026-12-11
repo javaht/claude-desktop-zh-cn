@@ -3980,5 +3980,10 @@
   "puqpNkfOgi": "用户从这些值中选择。未设置时，用户可输入任意文本。",
   "szYWVcJOtV": "允许使用实时 Artifact",
   "yPkmwVGoa4": "托管项目",
-  "ywxme8/3Ou": "对私有 IP 地址应用网站规则，并拒绝所需组织中未经 Anthropic 签名的网站响应。未设置：关闭。"
+  "ywxme8/3Ou": "对私有 IP 地址应用网站规则，并拒绝所需组织中未经 Anthropic 签名的网站响应。未设置：关闭。",
+  "OKPOO0UufQ": "你想梳理什么？",
+  "dYlenA3UP7": "OpenTelemetry 诊断数据",
+  "jLPicqWvEC": "允许成员在终端和 IDE 中通过 Claude Code 登录。这些会话会使用你的设置，也可以将遥测数据导出到你的采集器。",
+  "s51wC4KUIX": "时间与专注",
+  "xxqpmKFiMC": "这个仪表盘应该展示什么？"
 }

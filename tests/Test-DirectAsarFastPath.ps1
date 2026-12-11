@@ -32,6 +32,7 @@ $ErrorActionPreference = 'Stop'
     'Assert-ClaudeExeIntegrityMarkers',
     'Sync-ClaudeExeAsarIntegrity',
     'Merge-LocaleJson',
+    'Get-FrontendDefaultMessageGuard',
     'Test-FileReplaceable',
     'Assert-AsarReplaceable',
     'Move-FileWithRetry',
@@ -41,6 +42,7 @@ $ErrorActionPreference = 'Stop'
     'Get-FrontendHardcodedReplacements',
     'Test-ReleaseNotesBundle',
     'Get-FrontendLocalePatchConfig',
+    'Get-FrontendConfigHelp',
     'Get-FrontendLocaleOverlays',
     'Get-SlashCommandGlossConfig',
     'Convert-SlashCommandMenuText',
@@ -86,7 +88,14 @@ try {
     New-Item -ItemType Directory -Path $resources -Force | Out-Null
 
     $jsWhitelist = "const langs=[$BaseLanguageList];"
-    $jsHardcoded = 'const a="Settings",b="Copy",c="not-a-match",d={case:"Settings"};'
+    $jsHardcoded = 'const a="Settings",b="Copy",c="not-a-match",d={case:"Settings"};' +
+        'const protectedLabel={defaultMessage:"Appearance",id:"TranslatedLabel"};' +
+        'const protectedRaw={defaultMessage:"Test connection",id:"TranslatedRaw"};' +
+        'const englishOnly={defaultMessage:"Appearance",id:"EnglishOnly"};'
+    $helpFixture = 'function HelpPanel(context){let $=memo(12),{help:details,onClose:close,className:css}=context,intl=readIntl(),label=intl.formatMessage({defaultMessage:"Close details",id:"fhfSHcFtZ1"});return render({markdown:details.text})}'
+    [IO.File]::WriteAllText((Join-Path $assets 'config-help.js'), $helpFixture, $utf8NoBom)
+    $ambiguousHelp = $helpFixture + $helpFixture.Replace('HelpPanel', 'AnotherHelpPanel')
+    [IO.File]::WriteAllText((Join-Path $assets 'ambiguous-help.js'), $ambiguousHelp, $utf8NoBom)
     $jsDisplay = 'const dn=new Intl.DisplayNames(["en"],{type:"language"});'
     [IO.File]::WriteAllText((Join-Path $assets 'index-main.js'), $jsWhitelist + "`n" + $jsHardcoded, $utf8NoBom)
     [IO.File]::WriteAllText((Join-Path $assets 'chunk-intl.js'), $jsDisplay, $utf8NoBom)
@@ -105,7 +114,11 @@ try {
     $zhFile = ([char]0x6587) + ([char]0x4EF6)
     $frontendPack = Join-Path $packDir 'frontend-zh-CN.json'
     $statsigPack = Join-Path $packDir 'statsig-zh-CN.json'
-    [IO.File]::WriteAllText($frontendPack, ('{"EfdnINFnIz":"' + $zhFile + '","artifactKey":"Artifact","AddedKey":"Added"}'), $utf8NoBom)
+    $frontendFixture = @{
+        EfdnINFnIz = $zhFile; artifactKey = 'Artifact'; AddedKey = 'Added'
+        TranslatedLabel = $zhFile; TranslatedRaw = $zhFile; EnglishOnly = 'Appearance'
+    }
+    [IO.File]::WriteAllText($frontendPack, ($frontendFixture | ConvertTo-Json -Compress), $utf8NoBom)
     [IO.File]::WriteAllText($statsigPack, '{"flag":"ok"}', $utf8NoBom)
     $pack = @{
         Frontend = $frontendPack
@@ -137,6 +150,12 @@ try {
     if ($patchedMain -notmatch '"zh-CN"') {
         throw 'Whitelist was not patched by Patch-AsarFrontendDirect.'
     }
+    $appearance = [string][char]0x5916 + [char]0x89C2
+    if (-not $patchedMain.Contains('defaultMessage:"Appearance",id:"TranslatedLabel"') -or
+        -not $patchedMain.Contains('defaultMessage:"Test connection",id:"TranslatedRaw"') -or
+        -not $patchedMain.Contains(('defaultMessage:"{0}",id:"EnglishOnly"' -f $appearance))) {
+        throw 'Protect only the original defaults that have Chinese catalog messages.'
+    }
     $patchedIntl = [IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $verifyDir 'assets') 'v1') 'chunk-intl.js'), [Text.Encoding]::UTF8)
     if (-not $patchedIntl.Contains('__claudeZhLabelPatch')) {
         throw 'Intl.DisplayNames patch was not applied by Patch-AsarFrontendDirect.'
@@ -147,6 +166,33 @@ try {
         -not $model.Contains('description=visible?claudeZhModelDescription(option.description,claudeZhModelLocale):void 0') -or
         -not (Test-Path -LiteralPath (Join-Path $verifyAssets 'claude-zh-runtime.js') -PathType Leaf)) {
         throw 'Dynamic model locale patch was not bundled for the renamed frontend fixture.'
+    }
+    $patchedHelp = [IO.File]::ReadAllText((Join-Path $verifyAssets 'config-help.js'))
+    if (-not $patchedHelp.Contains('markdown:claudeZhConfigHelp(intl.locale,details.text)')) {
+        throw 'Configuration help must select its text using the renderer locale.'
+    }
+    if ([IO.File]::ReadAllText((Join-Path $verifyAssets 'ambiguous-help.js')) -cne $ambiguousHelp) {
+        throw 'The configuration help rule must skip ambiguous renderers.'
+    }
+    $targetHelp = Get-FrontendConfigHelp 'zh-CN'
+    $helpPair = @($targetHelp.GetEnumerator() | Where-Object { $_.Value.StartsWith('While off, a built-in check') })
+    if ($helpPair.Count -ne 1) { throw 'Expected one reversible config help entry.' }
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if ($node) {
+        $runtime = [IO.File]::ReadAllText((Join-Path $verifyAssets 'claude-zh-runtime.js'))
+        $english = ConvertTo-Json -InputObject $helpPair[0].Value -Compress
+        $chinese = ConvertTo-Json -InputObject $helpPair[0].Key -Compress
+        $assertions = @"
+import assert from 'node:assert/strict';
+assert.equal(claudeZhConfigHelp('zh-CN', $chinese), $chinese);
+assert.equal(claudeZhConfigHelp('en-US', $chinese), $english);
+assert.equal(claudeZhConfigHelp('zh-CN', $chinese), $chinese);
+assert.equal(claudeZhConfigHelp('en-US', 'custom text'), 'custom text');
+"@
+        $runtimeTest = Join-Path $temp 'config-help-test.mjs'
+        [IO.File]::WriteAllText($runtimeTest, ($runtime + "`n" + $assertions), $utf8NoBom)
+        & $node.Source $runtimeTest
+        if ($LASTEXITCODE -ne 0) { throw 'Configuration help locale round trip failed.' }
     }
     $patchedIndexHtml = [IO.File]::ReadAllText((Join-Path $verifyDir 'index.html'), [Text.Encoding]::UTF8)
     if ($patchedIndexHtml -notmatch '"zh-CN"' -or -not $patchedIndexHtml.Contains('__claudeZhDefaultLocaleStart')) {

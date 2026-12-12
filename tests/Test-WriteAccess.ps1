@@ -1,5 +1,8 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Load-InstallerFunctions.ps1') -FunctionNames @(
+    'Initialize-InstallerModules',
+    'Get-BackupRoot',
+    'New-BackupSet',
     'Test-WriteAccess',
     'Confirm-TakeOwnership',
     'Take-OwnershipAndGrant',
@@ -8,6 +11,14 @@ $ErrorActionPreference = 'Stop'
     'Assert-WriteAccess',
     'Get-ClaudeAppPathFromResources'
 )
+
+Initialize-InstallerModules
+foreach ($name in @('Microsoft.PowerShell.Security', 'Microsoft.PowerShell.Utility')) {
+    $module = Get-Module $name
+    if (-not $module.Path.StartsWith($PSHOME, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Installer loaded a foreign host module: $($module.Path)"
+    }
+}
 
 # Everything here runs against a throwaway temp directory. The point is to prove that
 # permission handling is driven by an actual write probe rather than by reading the
@@ -95,10 +106,95 @@ try {
         }
     }
 
+    # --- Parent-only FullControl must not pass the inheritance probe ---
+    if ($onWindows) {
+        $parentOnly = Join-Path $temp 'parent-only'
+        New-Item -ItemType Directory -Path $parentOnly | Out-Null
+        $acl = [Security.AccessControl.DirectorySecurity]::new()
+        $acl.SetAccessRuleProtection($true, $false)
+        $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                $identity, 'FullControl', 'None', 'None', 'Allow'))
+        $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                $identity, 'ReadAndExecute', 'ContainerInherit,ObjectInherit', 'InheritOnly', 'Allow'))
+        Set-Acl -LiteralPath $parentOnly -AclObject $acl
+        if (Test-WriteAccess $parentOnly) {
+            throw 'Parent-only FullControl must not pass the child write probe.'
+        }
+        if (-not (Grant-WriteAccess $parentOnly)) {
+            throw 'Grant-WriteAccess should repair missing child inheritance.'
+        }
+        $leftovers = @(Get-ChildItem -LiteralPath $parentOnly -Force)
+        if ($leftovers.Count) { throw 'Failed inheritance probe left artifacts.' }
+    }
+
+    # Stub native commands: never execute takeown/icacls against the real install.
+    & {
+        function Confirm-TakeOwnership { return $true }
+        function Test-WriteAccess { return $true }
+        function takeown.exe { $global:LASTEXITCODE = 0 }
+        function icacls.exe {
+            $script:CapturedGrant = $args[2]
+            $global:LASTEXITCODE = 0
+        }
+        if (-not (Take-OwnershipAndGrant $temp)) { throw 'Directory fallback failed.' }
+        if ($script:CapturedGrant -ne '*S-1-5-32-544:(OI)(CI)F') {
+            throw 'Directory fallback must grant inheritable access.'
+        }
+        if (-not (Take-OwnershipAndGrant $file)) { throw 'File fallback failed.' }
+        if ($script:CapturedGrant -ne '*S-1-5-32-544:F') {
+            throw 'File fallback must not include inheritance flags.'
+        }
+        function icacls.exe { $global:LASTEXITCODE = 5 }
+        if (Take-OwnershipAndGrant $temp) { throw 'icacls failure must not report success.' }
+        function takeown.exe { $global:LASTEXITCODE = 5 }
+        function icacls.exe { throw 'icacls must not run after takeown failure.' }
+        if (Take-OwnershipAndGrant $temp) { throw 'takeown failure must not report success.' }
+    }
+
     # --- Assert-WriteAccess: silent when everything is writable ---
     $resources = Join-Path $temp 'app\resources'
     New-Item -ItemType Directory -Path $resources -Force | Out-Null
+    $localeFile = $null
+    if ($onWindows) {
+        $localeFile = Join-Path $resources 'zh-CN.json'
+        [IO.File]::WriteAllText($localeFile, '{}')
+        $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $localeAcl = Get-Acl -LiteralPath $localeFile
+        $localeAcl.AddAccessRule([System.Security.AccessControl.FileSystemAccessRule]::new(
+                $identity, 'Write', 'None', 'None', 'Deny'))
+        Set-Acl -LiteralPath $localeFile -AclObject $localeAcl
+        if (Test-WriteAccess $localeFile) {
+            throw 'Test-WriteAccess should report a deny-write locale file as not writable.'
+        }
+    }
     Assert-WriteAccess $resources 'install'
+    if ($onWindows -and -not (Test-WriteAccess $localeFile)) {
+        throw 'Assert-WriteAccess should restore write access to existing locale files.'
+    }
+
+    # --- Backup preflight: both a leftover root and an existing set are repaired ---
+    $backupRoot = Get-BackupRoot $resources
+    New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+    if ($onWindows) {
+        $acl = Get-Acl -LiteralPath $backupRoot
+        $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                $identity, 'Write', 'None', 'None', 'Deny'))
+        Set-Acl -LiteralPath $backupRoot -AclObject $acl
+    }
+    $script:CurrentBackupSetPath = $null
+    $backupSet = New-BackupSet $resources
+    if (-not (Test-WriteAccess $backupSet)) { throw 'New backup set must be writable.' }
+    foreach ($cached in @($false, $true)) {
+        if ($onWindows) {
+            $acl = Get-Acl -LiteralPath $backupSet
+            $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
+                    $identity, 'Write', 'None', 'None', 'Deny'))
+            Set-Acl -LiteralPath $backupSet -AclObject $acl
+        }
+        $script:CurrentBackupSetPath = if ($cached) { $backupSet } else { $null }
+        if ((New-BackupSet $resources) -ne $backupSet) { throw 'Must reuse oldest backup set.' }
+        if (-not (Test-WriteAccess $backupSet)) { throw 'Reused backup set must be writable.' }
+    }
 
     # --- Confirm-TakeOwnership: non-interactive runs must not take ownership silently ---
     # No -Interactive, no -AllowTakeOwnership, no env var -> decline, and stay declined

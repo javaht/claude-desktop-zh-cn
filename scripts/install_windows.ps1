@@ -27,6 +27,19 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+function Initialize-InstallerModules {
+    # powershell.exe 5.1 may inherit PowerShell 7's PSModulePath. -NoProfile
+    # does not clear it; load this host's built-ins before command auto-loading.
+    $moduleRoot = Join-Path $PSHOME "Modules"
+    $env:PSModulePath = $moduleRoot + [IO.Path]::PathSeparator + $env:PSModulePath
+    foreach ($name in @("Microsoft.PowerShell.Security", "Microsoft.PowerShell.Utility")) {
+        $manifest = Join-Path $moduleRoot "$name\$name.psd1"
+        Import-Module -Name $manifest -Global -ErrorAction Stop
+    }
+}
+
+Initialize-InstallerModules
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 $Utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $BaseLanguageList = '["en-US","de-DE","fr-FR","ko-KR","ja-JP","es-419","es-ES","it-IT","hi-IN","pt-BR","id-ID"'
@@ -658,8 +671,25 @@ function Test-WriteAccess {
     try {
         if (Test-Path -LiteralPath $Path -PathType Container) {
             $probe = Join-Path $Path (".zh-cn-write-test-" + [guid]::NewGuid().ToString("N"))
-            [IO.Directory]::CreateDirectory($probe) | Out-Null
-            [IO.Directory]::Delete($probe)
+            $probeFile = $probe + ".tmp"
+            try {
+                # Creating a child alone does not prove that children inherit write
+                # access. Reopen a new file and write inside a new subdirectory too.
+                [IO.File]::WriteAllText($probeFile, "probe")
+                [IO.File]::WriteAllText($probeFile, "rewrite")
+                [IO.Directory]::CreateDirectory($probe) | Out-Null
+                $nested = Join-Path $probe "probe.tmp"
+                [IO.File]::WriteAllText($nested, "probe")
+                [IO.File]::WriteAllText($nested, "rewrite")
+                [IO.File]::Delete($nested)
+                [IO.Directory]::Delete($probe)
+                [IO.File]::Delete($probeFile)
+            }
+            finally {
+                # Best effort cleanup also on a failed inheritance probe.
+                try { if ([IO.File]::Exists($probeFile)) { [IO.File]::Delete($probeFile) } } catch {}
+                try { if ([IO.Directory]::Exists($probe)) { [IO.Directory]::Delete($probe, $true) } } catch {}
+            }
         }
         else {
             $stream = [IO.File]::Open($Path, "Open", "ReadWrite", "Read")
@@ -736,7 +766,15 @@ function Take-OwnershipAndGrant {
 
     try {
         & takeown.exe /f $Path /a 2>&1 | Out-Null
-        & icacls.exe $Path /grant "*S-1-5-32-544:F" /C 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { return $false }
+        $grant = if (Test-Path -LiteralPath $Path -PathType Container) {
+            "*S-1-5-32-544:(OI)(CI)F"
+        }
+        else {
+            "*S-1-5-32-544:F"
+        }
+        & icacls.exe $Path /grant $grant /C 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) { return $false }
         return (Test-WriteAccess $Path)
     }
     catch {
@@ -834,14 +872,26 @@ function New-BackupSet {
     param([string]$ResourcesPath)
 
     if ($script:CurrentBackupSetPath -and (Test-Path $script:CurrentBackupSetPath)) {
+        if (-not (Grant-WriteAccess $script:CurrentBackupSetPath)) {
+            throw "备份目录无法写入: $script:CurrentBackupSetPath"
+        }
         return $script:CurrentBackupSetPath
     }
 
     $root = Get-BackupRoot $ResourcesPath
-    $existing = Get-ChildItem $root -Directory -ErrorAction SilentlyContinue |
+    if (-not (Test-Path -LiteralPath $root)) {
+        New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+    }
+    if (-not (Grant-WriteAccess $root)) {
+        throw "备份根目录无法写入: $root"
+    }
+    $existing = Get-ChildItem $root -Directory -ErrorAction Stop |
         Sort-Object Name |
         Select-Object -First 1
     if ($existing) {
+        if (-not (Grant-WriteAccess $existing.FullName)) {
+            throw "备份目录无法写入: $($existing.FullName)"
+        }
         $script:CurrentBackupSetPath = $existing.FullName
         Write-Host "  backup set already exists, reusing oldest: $($existing.FullName)" -ForegroundColor DarkGray
         return $script:CurrentBackupSetPath
@@ -856,6 +906,9 @@ function New-BackupSet {
     }
 
     New-Item -ItemType Directory -Path $path -Force | Out-Null
+    if (-not (Grant-WriteAccess $path)) {
+        throw "备份目录无法写入: $path"
+    }
     $script:CurrentBackupSetPath = $path
     Write-Host "  backup set: $path" -ForegroundColor DarkGray
     return $path
@@ -1242,6 +1295,7 @@ function Enable-WriteAccess {
         $ResourcesPath,
         (Join-Path $ResourcesPath "app.asar"),
         (Join-Path $ResourcesPath "ion-dist.asar"),
+        (Join-Path $ResourcesPath ".zh-cn-backups"),
         (Join-Path $ResourcesPath "ion-dist"),
         (Join-Path $ResourcesPath "ion-dist\i18n"),
         (Join-Path $ResourcesPath "ion-dist\i18n\statsig"),
@@ -1251,6 +1305,15 @@ function Enable-WriteAccess {
     )
     if ($appPath) {
         $paths += (Join-Path $appPath "Claude.exe")
+    }
+    foreach ($localeFile in @(
+        (Join-Path $ResourcesPath "zh-CN.json"),
+        (Join-Path $ResourcesPath "zh-TW.json"),
+        (Join-Path $ResourcesPath "zh-HK.json")
+    )) {
+        if (Test-Path -LiteralPath $localeFile -PathType Leaf) {
+            $paths += $localeFile
+        }
     }
     $coworkSvc = Join-Path $ResourcesPath "cowork-svc.exe"
     if (Test-Path -LiteralPath $coworkSvc) {
@@ -1480,15 +1543,19 @@ function Install-LanguageFiles {
     $desktopExtra = Join-Path (Split-Path -Parent $scriptDir) "resources\desktop-extra-$Lang.json"
     if (Test-Path -LiteralPath $desktopExtra -PathType Leaf) {
         $desktopTarget = Join-Path $ResourcesPath "$Lang.json"
+        # Keep I/O errors fatal instead of reporting them as malformed JSON.
+        $desktopText = [IO.File]::ReadAllText($desktopTarget, [Text.Encoding]::UTF8)
+        $extraText = [IO.File]::ReadAllText($desktopExtra, [Text.Encoding]::UTF8)
+        $extraMerged = $null
         try {
-            $extraMerged = Merge-LocaleJson ([IO.File]::ReadAllText($desktopTarget, [Text.Encoding]::UTF8)) ([IO.File]::ReadAllText($desktopExtra, [Text.Encoding]::UTF8))
-            if ($extraMerged.Changed -gt 0) {
-                [IO.File]::WriteAllText($desktopTarget, $extraMerged.Json, (New-Object System.Text.UTF8Encoding($false)))
-                Write-Host "  merged desktop-extra-$Lang.json into resources/$Lang.json ($($extraMerged.Changed) entries)" -ForegroundColor Green
-            }
+            $extraMerged = Merge-LocaleJson $desktopText $extraText
         }
         catch {
-            Write-Host "  [提示] 独立窗口词库不是有效 JSON，跳过合并: $($_.Exception.Message)" -ForegroundColor DarkYellow
+            Write-Host "  [提示] 独立窗口词库合并失败，跳过合并: $($_.Exception.Message)" -ForegroundColor DarkYellow
+        }
+        if ($extraMerged -and $extraMerged.Changed -gt 0) {
+            [IO.File]::WriteAllText($desktopTarget, $extraMerged.Json, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "  merged desktop-extra-$Lang.json into resources/$Lang.json ($($extraMerged.Changed) entries)" -ForegroundColor Green
         }
     }
 
@@ -8315,6 +8382,9 @@ function Install-WindowsLanguagePack {
         foreach ($asarPath in @((Join-Path $resourcesPath "app.asar"), (Join-Path $resourcesPath "ion-dist.asar"))) {
             Assert-AsarReplaceable -Path $asarPath
         }
+        # Fail before installing language files or scanning/rebuilding ASARs if
+        # the backup destination (including children) cannot actually be written.
+        $null = New-BackupSet $resourcesPath
         Remove-LegacyAppxForkArtifacts
 
         $bundleMode = Get-FrontendBundleMode $resourcesPath

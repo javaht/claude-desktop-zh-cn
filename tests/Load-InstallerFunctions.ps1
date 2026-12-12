@@ -1,5 +1,12 @@
 param([Parameter(Mandatory = $true)][string[]]$FunctionNames)
 
+# Backup creation now verifies/repairs its destination using the write-access helpers.
+if ($FunctionNames -contains 'New-BackupSet') {
+    $FunctionNames = @($FunctionNames + @(
+        'Test-WriteAccess', 'Grant-WriteAccess', 'Take-OwnershipAndGrant', 'Confirm-TakeOwnership'
+    ) | Select-Object -Unique)
+}
+
 # Extract only named functions and the C# string. Never execute the installer entry point.
 $script:InstallerScriptRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts'
 $installerPath = Join-Path $script:InstallerScriptRoot 'install_windows.ps1'

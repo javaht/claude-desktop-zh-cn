@@ -1,10 +1,11 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Load-InstallerFunctions.ps1') -FunctionNames @(
     'Require-File', 'Get-FrontendHardcodedReplacements', 'Test-PlainUiTextReplacement',
     'Test-StructuralJsReplacement', 'Test-StructuralJsLiteralContext',
     'Test-QuotedPropertyKey', 'Test-QuotedLookupOperand', 'Test-ReleaseNotesBundle',
     'Replace-FrontendHardcodedText', 'Patch-HardcodedFrontendStrings', 'Get-FrontendDefaultMessageGuard',
+    'Restore-ReverseLocaleTail',
     'Invoke-FrontendHardcodedRules'
 )
 $protected = @('Search', 'Add', 'Copy', 'Check', 'Tasks', 'Settings', 'Command', 'Cancel',
@@ -65,6 +66,25 @@ try {
     [IO.File]::WriteAllText($fixture, $inputText, $Utf8NoBom)
     Patch-HardcodedFrontendStrings $temp 'zh-CN' $guard 6>&1 | Out-Null
     if ([IO.File]::ReadAllText($fixture) -cne $expected) { throw 'C# default message protection failed.' }
+
+    # 预生成的反向还原层必须原样保留：硬编码替换不能二次汉化映射里作为键的
+    # 英文源串，否则重复安装会破坏注入内容且归档每次都变。
+    $begin = '// __claudeZhReverseLocale:BEGIN__'
+    $end = '// __claudeZhReverseLocale:END__'
+    $script:FixturePair = @('Appearance', $translation)
+    $tail = $begin + "`n" + 'const reverseMap={"Appearance":"' + $translation + '"};' + "`n" + $end + "`n"
+    $inputText = 'const label="Appearance";' + "`n" + $tail
+    [IO.File]::WriteAllText($fixture, $inputText, $Utf8NoBom)
+    $script:BackupCount = 0
+    Patch-HardcodedFrontendStrings $temp 'zh-CN' 6>&1 | Out-Null
+    $once = [IO.File]::ReadAllText($fixture, [Text.Encoding]::UTF8)
+    if (-not $once.StartsWith('const label="' + $translation + '";') -or -not $once.EndsWith($tail)) {
+        throw 'Hardcoded replacement must patch UI text but keep the reverse layer tail intact.'
+    }
+    Patch-HardcodedFrontendStrings $temp 'zh-CN' 6>&1 | Out-Null
+    if ([IO.File]::ReadAllText($fixture, [Text.Encoding]::UTF8) -cne $once) {
+        throw 'Second hardcoded patch run changed the reverse layer.'
+    }
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force
 }

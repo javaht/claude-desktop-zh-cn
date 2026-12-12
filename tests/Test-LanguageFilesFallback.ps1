@@ -8,7 +8,11 @@
     'Convert-FrameShellHtml',
     'Get-FrontendMessageCatalogPath',
     'Get-FrontendDefaultMessageGuard',
-    'Install-LanguageFiles'
+    'Require-File',
+    'Resolve-FrontendAssetsDir',
+    'Get-FrontendJsFilesContaining',
+    'Install-LanguageFiles',
+    'Install-ReverseLocaleLayer'
 )
 
 $Utf8NoBom = [Text.UTF8Encoding]::new($false)
@@ -35,6 +39,10 @@ try {
     [IO.File]::WriteAllText($frameCatalog, '{"title":"标题"}', $Utf8NoBom)
     $frameHtmlPath = Join-Path $ion 'frame-shell.html'
     [IO.File]::WriteAllText($frameHtmlPath, '<html><head><meta name="frame-shell-i18n" data-shipped="en-US" data-catalogs="en-US:deadbeef"></head></html>', $Utf8NoBom)
+    $assets = Join-Path $ion 'assets\v1'
+    New-Item -ItemType Directory -Path $assets -Force | Out-Null
+    $sharedChunk = Join-Path $assets 'shared-0-test.js'
+    [IO.File]::WriteAllText($sharedChunk, 'const sharedChunk="shared";', $Utf8NoBom)
 
     $pack = @{
         Frontend = $frontendPack
@@ -86,6 +94,21 @@ try {
     Install-LanguageFiles $resources $pack 'zh-CN'
     if ([IO.File]::ReadAllText($frameHtmlPath, [Text.Encoding]::UTF8) -cne $frameHtml) {
         throw 'Second Install-LanguageFiles run changed frame-shell.html.'
+    }
+
+    # 目录／回退路径同样要注入英文反向还原层，且重复安装不重复追加。
+    Install-ReverseLocaleLayer $resources 'zh-CN'
+    $reverseText = [IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8)
+    if (-not $reverseText.StartsWith('const sharedChunk="shared";') -or
+        -not $reverseText.Contains('g.__claudeZhReverseLocaleLayer=1')) {
+        throw 'Install-ReverseLocaleLayer did not append the reverse layer to shared-0.'
+    }
+    if ($reverseText.IndexOf('g.__claudeZhReverseLocaleLayer=1') -ne $reverseText.LastIndexOf('g.__claudeZhReverseLocaleLayer=1')) {
+        throw 'Install-ReverseLocaleLayer must append the reverse layer exactly once.'
+    }
+    Install-ReverseLocaleLayer $resources 'zh-CN'
+    if ([IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8) -cne $reverseText) {
+        throw 'Second Install-ReverseLocaleLayer run changed the shared-0 chunk.'
     }
 
     # A write failure after merging must propagate, not become a JSON warning.

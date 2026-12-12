@@ -128,27 +128,34 @@ try {
     }
 
     # Stub native commands: never execute takeown/icacls against the real install.
-    & {
-        function Confirm-TakeOwnership { return $true }
-        function Test-WriteAccess { return $true }
-        function takeown.exe { $global:LASTEXITCODE = 0 }
-        function icacls.exe {
-            $script:CapturedGrant = $args[2]
-            $global:LASTEXITCODE = 0
+    # Reset global LASTEXITCODE in finally so simulated native failures do not leak
+    # into subsequent scripts running in the same PowerShell session.
+    try {
+        & {
+            function Confirm-TakeOwnership { return $true }
+            function Test-WriteAccess { return $true }
+            function takeown.exe { $global:LASTEXITCODE = 0 }
+            function icacls.exe {
+                $script:CapturedGrant = $args[2]
+                $global:LASTEXITCODE = 0
+            }
+            if (-not (Take-OwnershipAndGrant $temp)) { throw 'Directory fallback failed.' }
+            if ($script:CapturedGrant -ne '*S-1-5-32-544:(OI)(CI)F') {
+                throw 'Directory fallback must grant inheritable access.'
+            }
+            if (-not (Take-OwnershipAndGrant $file)) { throw 'File fallback failed.' }
+            if ($script:CapturedGrant -ne '*S-1-5-32-544:F') {
+                throw 'File fallback must not include inheritance flags.'
+            }
+            function icacls.exe { $global:LASTEXITCODE = 5 }
+            if (Take-OwnershipAndGrant $temp) { throw 'icacls failure must not report success.' }
+            function takeown.exe { $global:LASTEXITCODE = 5 }
+            function icacls.exe { throw 'icacls must not run after takeown failure.' }
+            if (Take-OwnershipAndGrant $temp) { throw 'takeown failure must not report success.' }
         }
-        if (-not (Take-OwnershipAndGrant $temp)) { throw 'Directory fallback failed.' }
-        if ($script:CapturedGrant -ne '*S-1-5-32-544:(OI)(CI)F') {
-            throw 'Directory fallback must grant inheritable access.'
-        }
-        if (-not (Take-OwnershipAndGrant $file)) { throw 'File fallback failed.' }
-        if ($script:CapturedGrant -ne '*S-1-5-32-544:F') {
-            throw 'File fallback must not include inheritance flags.'
-        }
-        function icacls.exe { $global:LASTEXITCODE = 5 }
-        if (Take-OwnershipAndGrant $temp) { throw 'icacls failure must not report success.' }
-        function takeown.exe { $global:LASTEXITCODE = 5 }
-        function icacls.exe { throw 'icacls must not run after takeown failure.' }
-        if (Take-OwnershipAndGrant $temp) { throw 'takeown failure must not report success.' }
+    }
+    finally {
+        $global:LASTEXITCODE = 0
     }
 
     # --- Assert-WriteAccess: silent when everything is writable ---

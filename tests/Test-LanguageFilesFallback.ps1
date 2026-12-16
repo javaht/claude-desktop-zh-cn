@@ -12,7 +12,8 @@
     'Resolve-FrontendAssetsDir',
     'Get-FrontendJsFilesContaining',
     'Install-LanguageFiles',
-    'Install-ReverseLocaleLayer'
+    'Install-ReverseLocaleLayer',
+    'Install-DynamicLocaleLayer'
 )
 
 $Utf8NoBom = [Text.UTF8Encoding]::new($false)
@@ -109,6 +110,21 @@ try {
     Install-ReverseLocaleLayer $resources 'zh-CN'
     if ([IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8) -cne $reverseText) {
         throw 'Second Install-ReverseLocaleLayer run changed the shared-0 chunk.'
+    }
+
+    # 目录／回退路径也要注入运行时动态补译层，且重复安装不重复追加。
+    Install-DynamicLocaleLayer $resources 'zh-CN'
+    $dynamicText = [IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8)
+    if (-not $dynamicText.StartsWith($reverseText) -or
+        -not $dynamicText.Contains('g.__claudeZhDynamicLayer=1')) {
+        throw 'Install-DynamicLocaleLayer did not append the dynamic layer after the reverse layer.'
+    }
+    if ($dynamicText.IndexOf('g.__claudeZhDynamicLayer=1') -ne $dynamicText.LastIndexOf('g.__claudeZhDynamicLayer=1')) {
+        throw 'Install-DynamicLocaleLayer must append the dynamic layer exactly once.'
+    }
+    Install-DynamicLocaleLayer $resources 'zh-CN'
+    if ([IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8) -cne $dynamicText) {
+        throw 'Second Install-DynamicLocaleLayer run changed the shared-0 chunk.'
     }
 
     # A write failure after merging must propagate, not become a JSON warning.

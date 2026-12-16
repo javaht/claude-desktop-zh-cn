@@ -1277,6 +1277,9 @@ function Get-LanguageResources {
         # 预生成的英文反向还原层：Windows 安装器是纯 PowerShell，不能在安装时
         # 复用 Python 的映射构建逻辑，改由 scripts/build_reverse_layer.py 生成。
         Reverse = Join-Path $resourcesDir "reverse-$Lang.js"
+        # 预生成的运行时动态补译层（context window、CLI 通知正文等），由
+        # scripts/build_dynamic_layer.py 生成，两条安装路径都注入 shared-0 chunk。
+        Dynamic = Join-Path $resourcesDir "dynamic-$Lang.js"
     }
 
     foreach ($path in $resources.Values) {
@@ -2527,6 +2530,10 @@ function Patch-AsarFrontendDirect {
     if (-not $reverseText.Contains('g.__claudeZhReverseLocaleLayer=1')) {
         throw "反向还原层资源无效（缺少注入标记）: $($Pack["Reverse"])"
     }
+    $dynamicText = [IO.File]::ReadAllText($Pack["Dynamic"], [Text.Encoding]::UTF8)
+    if (-not $dynamicText.Contains('g.__claudeZhDynamicLayer=1')) {
+        throw "运行时动态补译层资源无效（缺少注入标记）: $($Pack["Dynamic"])"
+    }
     $reverseChunkPattern = '^shared-0-.*\.js$'
     $displayMarker = "__claudeZhLabelPatch"
     $displayPatch = ';(()=>{const e=Intl.DisplayNames&&Intl.DisplayNames.prototype;if(!e||e.__claudeZhLabelPatch)return;const n=e.of;e.of=function(e){const t=String(e);return t==="zh-CN"||t==="zh-Hans"?"简体中文":t==="zh-HK"?"繁體中文（香港）":t==="zh-TW"?"繁體中文（台灣）":t==="zh-Hant"?"繁體中文":n.call(this,e)},Object.defineProperty(e,"__claudeZhLabelPatch",{value:!0})})();'
@@ -2547,7 +2554,8 @@ function Patch-AsarFrontendDirect {
         $defaultMessages.Pattern,
         $defaultMessages.Ids,
         $reverseChunkPattern,
-        $reverseText
+        $reverseText,
+        $dynamicText
     )
 
     if (-not $scan.AssetsDir -or $scan.TotalJsFiles -eq 0) {
@@ -2577,6 +2585,15 @@ function Patch-AsarFrontendDirect {
     }
     else {
         Write-Host "  [提示] 未找到前端 shared-0 chunk，跳过英文反向还原层。" -ForegroundColor DarkYellow
+    }
+    if ($scan.DynamicChunkName) {
+        Write-Host "  injected runtime dynamic localization layer: $($scan.DynamicChunkName)" -ForegroundColor Green
+    }
+    elseif ($scan.DynamicChunkAlreadyName) {
+        Write-Host "  runtime dynamic localization layer already installed: $($scan.DynamicChunkAlreadyName)" -ForegroundColor DarkGray
+    }
+    else {
+        Write-Host "  [提示] 未找到前端 shared-0 chunk，跳过运行时动态补译层。" -ForegroundColor DarkYellow
     }
 
     if ($scan.SlashCandidatePaths.Length -ne 1) {
@@ -4988,6 +5005,8 @@ namespace ClaudeZhPatch
         public Dictionary<string, string> RuntimeCandidates;
         public string ReverseChunkName;
         public string ReverseChunkAlreadyName;
+        public string DynamicChunkName;
+        public string DynamicChunkAlreadyName;
         public string[] DisplayNameTargetPaths;
         public string[] DisplayNameAlreadyPaths;
         public Dictionary<string, string> ModifiedTexts;
@@ -5801,7 +5820,8 @@ namespace ClaudeZhPatch
             Regex defaultMessagePattern,
             HashSet<string> translatedIds,
             string reverseChunkPattern,
-            string reverseChunkText)
+            string reverseChunkText,
+            string dynamicChunkText)
         {
             int headerSize;
             long dataStart;
@@ -5921,6 +5941,7 @@ namespace ClaudeZhPatch
             Regex reverseRe = string.IsNullOrEmpty(reverseChunkPattern) ? null : new Regex(reverseChunkPattern, RegexOptions.Compiled);
             const string reverseMarker = "g.__claudeZhReverseLocaleLayer=1";
             const string reverseBeginMarker = "// __claudeZhReverseLocale:BEGIN__";
+            const string dynamicMarker = "g.__claudeZhDynamicLayer=1";
             int total = jsEntries.Count;
             bool[] wlMatched = new bool[total];
             bool[] wlChanged = new bool[total];
@@ -5933,6 +5954,8 @@ namespace ClaudeZhPatch
             string[] slashTextOut = new string[total];
             string[] reverseNameOut = new string[total];
             string[] reverseAlreadyOut = new string[total];
+            string[] dynamicNameOut = new string[total];
+            string[] dynamicAlreadyOut = new string[total];
             string[] runtimeTextOut = new string[total];
 
             int workers = total < 16 ? 1 : Math.Max(1, Math.Min(maxWorkers, 12));
@@ -6041,6 +6064,21 @@ namespace ClaudeZhPatch
                                 }
                             }
 
+                            // 6. Runtime dynamic localization layer: append once after the reverse layer.
+                            if (reverseRe != null && !string.IsNullOrEmpty(dynamicChunkText) && reverseRe.IsMatch(entry.FileName))
+                            {
+                                if (cur.IndexOf(dynamicMarker, StringComparison.Ordinal) >= 0)
+                                {
+                                    dynamicAlreadyOut[i] = entry.FileName;
+                                }
+                                else
+                                {
+                                    cur = cur.TrimEnd() + "\n" + dynamicChunkText;
+                                    dirty = true;
+                                    dynamicNameOut[i] = entry.FileName;
+                                }
+                            }
+
                             if (dirty)
                             {
                                 modifiedOut[i] = cur;
@@ -6094,6 +6132,8 @@ namespace ClaudeZhPatch
                 if (runtimeTextOut[i] != null) res.RuntimeCandidates[name] = runtimeTextOut[i];
                 if (reverseNameOut[i] != null) res.ReverseChunkName = reverseNameOut[i];
                 if (reverseAlreadyOut[i] != null) res.ReverseChunkAlreadyName = reverseAlreadyOut[i];
+                if (dynamicNameOut[i] != null) res.DynamicChunkName = dynamicNameOut[i];
+                if (dynamicAlreadyOut[i] != null) res.DynamicChunkAlreadyName = dynamicAlreadyOut[i];
                 if (dnTarget[i]) dnTargets.Add(path);
                 if (dnAlready[i]) dnAlreadys.Add(path);
                 if (modifiedOut[i] != null)
@@ -6756,6 +6796,43 @@ function Install-ReverseLocaleLayer {
     Backup-ModifiedFile $ResourcesPath $chunk.FullName
     [IO.File]::WriteAllText($chunk.FullName, $patched, $Utf8NoBom)
     Write-Host "  injected English reverse locale layer: $($chunk.Name)" -ForegroundColor Green
+}
+
+function Install-DynamicLocaleLayer {
+    param(
+        [string]$ResourcesPath,
+        [string]$Language
+    )
+
+    # 目录／回退路径直接改解包后的文件；直写 asar 路径在 ScanFrontendAsar 内完成。
+    $scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+    $dynamicPath = Join-Path (Split-Path -Parent $scriptDir) "resources\dynamic-$Language.js"
+    Require-File $dynamicPath
+    $payload = [IO.File]::ReadAllText($dynamicPath, [Text.Encoding]::UTF8)
+    if (-not $payload.Contains('g.__claudeZhDynamicLayer=1')) {
+        throw "运行时动态补译层资源无效（缺少注入标记）: $dynamicPath"
+    }
+
+    $assetsDir = Resolve-FrontendAssetsDir $ResourcesPath
+    if (-not $assetsDir) {
+        throw "未找到前端 JS bundle: $(Join-Path $ResourcesPath 'ion-dist')"
+    }
+    $chunks = @(Get-ChildItem (Join-Path $assetsDir "shared-0-*.js") -File -ErrorAction SilentlyContinue |
+        Sort-Object Name)
+    if ($chunks.Count -eq 0) {
+        Write-Host "  [提示] 未找到前端 shared-0 chunk，跳过运行时动态补译层。" -ForegroundColor DarkYellow
+        return
+    }
+    $chunk = $chunks[0]
+    $text = [IO.File]::ReadAllText($chunk.FullName, [Text.Encoding]::UTF8)
+    if ($text.Contains('g.__claudeZhDynamicLayer=1')) {
+        Write-Host "  runtime dynamic localization layer already installed: $($chunk.Name)" -ForegroundColor DarkGray
+        return
+    }
+    $patched = $text.TrimEnd() + "`n" + $payload
+    Backup-ModifiedFile $ResourcesPath $chunk.FullName
+    [IO.File]::WriteAllText($chunk.FullName, $patched, $Utf8NoBom)
+    Write-Host "  injected runtime dynamic localization layer: $($chunk.Name)" -ForegroundColor Green
 }
 
 
@@ -8433,6 +8510,7 @@ function Install-WindowsLanguagePack {
             $defaultMessages = Get-FrontendDefaultMessageGuard $pack["Frontend"] (Get-FrontendMessageCatalogPath $pack $LanguageCode)
             Patch-HardcodedFrontendStrings $resourcesPath $LanguageCode $defaultMessages
             Install-ReverseLocaleLayer $resourcesPath $LanguageCode
+            Install-DynamicLocaleLayer $resourcesPath $LanguageCode
             Patch-SlashCommandMenu $resourcesPath $LanguageCode
             Patch-FrontendLocaleRuntime $resourcesPath $LanguageCode
             Patch-LanguageDisplayNames $resourcesPath

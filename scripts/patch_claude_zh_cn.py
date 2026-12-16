@@ -754,7 +754,7 @@ def _patch_frontend_file(path_str: str) -> tuple[bool, int]:
     return False, 0
 
 
-def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
+def patch_hardcoded_frontend_strings(app: Path, lang_code: str, install_dynamic: bool = True) -> None:
     start = time.perf_counter()
     assets_dir = find_frontend_assets_dir(app)
     if assets_dir is None:
@@ -847,7 +847,138 @@ def patch_hardcoded_frontend_strings(app: Path, lang_code: str) -> None:
         "Patched hardcoded frontend strings: "
         f"{patched_strings} replacements in {patched_files} files ({elapsed_since(start)})"
     )
-    patch_frontend_runtime(assets_dir, lang_code)
+    patch_frontend_runtime(assets_dir, lang_code, install_dynamic=install_dynamic)
+
+
+DYNAMIC_UI_SCRIPT = r"""
+;(function(){
+if(typeof document==="undefined"||!document.documentElement)return;
+var g=globalThis;
+if(g.__claudeZhDynamicLayer)return;
+g.__claudeZhDynamicLayer=1;
+var L=__CLAUDE_ZH_WINDOW_LABEL__;
+var M=__CLAUDE_ZH_DYNAMIC_MESSAGES__;
+var R={},K;
+for(K in M)if(Object.prototype.hasOwnProperty.call(M,K))R[M[K]]=K;
+var EN=/(\d+(?:\.\d+)?\s*[KMG])\s+context window/i;
+var ZH=/(\d+(?:\.\d+)?\s*[KMG])\s+(?:上下文窗口|上下文視窗)/;
+var initialZh=null;
+function isZh(){
+  try{var s=localStorage.getItem("spa:locale");if(s)return /^zh/i.test(s)}catch(e){}
+  var l=document.documentElement.lang;
+  if(l)return /^zh/i.test(l);
+  return initialZh===true;
+}
+function norm(t){return t.replace(/[\u2018\u2019]/g,"'").replace(/\u00a0/g," ")}
+function has(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
+function skip(el){
+  if(!el)return false;
+  if(el.isContentEditable)return true;
+  if(!el.closest)return false;
+  return !!el.closest('textarea,input,script,style,noscript,pre,code,[data-testid*="message"],[data-testid*="conversation"]');
+}
+function one(n){
+  if(!n||n.nodeType!==3||!n.nodeValue)return;
+  var s=n.nodeValue,t=s.trim();
+  if(!t)return;
+  var r;
+  if(isZh()){
+    if(t.toLowerCase().indexOf("context window")>=0&&EN.test(t)){r=t.replace(EN,"$1 "+L);}
+    else{var k=norm(t);if(has(M,k))r=M[k];}
+  }else{
+    if((t.indexOf("上下文窗口")>=0||t.indexOf("上下文視窗")>=0)&&ZH.test(t)){r=t.replace(ZH,"$1 context window");}
+    else if(has(R,t)){r=R[t];}
+  }
+  if(r===undefined||r===t)return;
+  var i=s.indexOf(t);
+  if(i>=0)n.nodeValue=s.slice(0,i)+r+s.slice(i+t.length);
+}
+function walk(root){
+  if(!root)return;
+  if(root.nodeType===3){if(!skip(root.parentElement))one(root);return}
+  if(root.nodeType!==1||skip(root))return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
+  while((n=w.nextNode())){if(!skip(n.parentElement))one(n)}
+}
+function rescan(){walk(document.body||document.documentElement)}
+new MutationObserver(function(ms){
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];
+    if(m.type==="characterData"){if(!skip(m.target.parentElement))one(m.target)}
+    else{for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)walk(n)}}
+  }
+}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+new MutationObserver(rescan).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")rescan()});
+var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
+function boot(){rescan()}
+if(api&&api.getInitialLocale){
+  try{api.getInitialLocale().then(function(r){
+    var l=r&&(r.locale||r.language);
+    if(l)initialZh=/^zh/i.test(String(l));
+    boot();
+  },boot)}catch(e){boot()}
+}else boot();
+})();
+"""
+
+DYNAMIC_UI_MARKER = "g.__claudeZhDynamicLayer=1"
+DYNAMIC_WINDOW_LABELS = {
+    "zh-CN": "上下文窗口",
+    "zh-TW": "上下文視窗",
+    "zh-HK": "上下文視窗",
+}
+
+
+def dynamic_messages(lang_code: str, resources: Path | None = None) -> dict[str, str]:
+    """运行时下发、无法静态替换的固定文案（如 CLI 通知正文）的三地映射。"""
+    catalog = load_json((resources or RESOURCES) / "frontend-runtime-zh.json")
+    messages = catalog.get(lang_code, {}).get("dynamicMessages", {})
+    if not isinstance(messages, dict) or not all(
+        isinstance(key, str) and key and isinstance(value, str) and value
+        for key, value in messages.items()
+    ):
+        raise SystemExit(f"运行时动态文案词表格式不受支持: {lang_code}")
+    return messages
+
+
+def build_dynamic_payload(lang_code: str, resources: Path | None = None) -> str:
+    label = DYNAMIC_WINDOW_LABELS.get(lang_code)
+    if label is None:
+        return ""
+    encode = lambda value: json.dumps(value, ensure_ascii=False).replace(  # noqa: E731
+        "\u2028", "\\u2028"
+    ).replace("\u2029", "\\u2029")
+    return DYNAMIC_UI_SCRIPT.replace(
+        "__CLAUDE_ZH_WINDOW_LABEL__", json.dumps(label, ensure_ascii=False)
+    ).replace(
+        "__CLAUDE_ZH_DYNAMIC_MESSAGES__", encode(dynamic_messages(lang_code, resources))
+    )
+
+
+def install_dynamic_ui_layer_in_assets(
+    assets_dir: Path, lang_code: str, resources: Path | None = None
+) -> tuple[str, str, int]:
+    """向前端 shared-0 chunk 注入运行时动态补译层。
+
+    与 Linux/Windows 使用同一载荷；返回 (状态, chunk 名, 运行时文案条数)，
+    状态为 injected / already / missing / unsupported。
+    """
+    label = DYNAMIC_WINDOW_LABELS.get(lang_code)
+    if label is None:
+        return ("unsupported", "", 0)
+    messages = dynamic_messages(lang_code, resources)
+    count = len(messages)
+    candidates = sorted(assets_dir.glob("shared-0-*.js"))
+    if not candidates:
+        return ("missing", "", count)
+    path = candidates[0]
+    text = path.read_text(encoding="utf-8")
+    if DYNAMIC_UI_MARKER in text:
+        return ("already", path.name, count)
+    payload = build_dynamic_payload(lang_code, resources)
+    path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
+    return ("injected", path.name, count)
 
 
 FRONTEND_RUNTIME_FILE = "claude-zh-runtime.js"
@@ -940,7 +1071,7 @@ def frontend_locale_overlays(bundles: dict[str, str], profile: dict, lang_code: 
     return overlays
 
 
-def patch_frontend_runtime(assets_dir: Path, lang_code: str) -> None:
+def patch_frontend_runtime(assets_dir: Path, lang_code: str, install_dynamic: bool = True) -> None:
     profile = load_json(ROOT / "scripts" / "frontend-locale-patches.json")
     anchors = tuple(spec["anchor"] for spec in profile["hooks"] + profile["rules"]) + (FRONTEND_RUNTIME_IMPORT,)
     bundles = {}
@@ -952,6 +1083,16 @@ def patch_frontend_runtime(assets_dir: Path, lang_code: str) -> None:
     for name, text in overlays.items():
         (assets_dir / name).write_text(text, encoding="utf-8")
     log(f"Dynamic frontend localization: {len(overlays)} JS files updated")
+    if not install_dynamic:
+        return
+    status, chunk, count = install_dynamic_ui_layer_in_assets(assets_dir, lang_code)
+    if status == "injected":
+        log(
+            f"Injected runtime dynamic localization layer: {chunk} "
+            f"({count} runtime messages)"
+        )
+    elif status == "already":
+        log(f"Runtime dynamic localization layer already installed: {chunk}")
 
 
 def load_slash_command_gloss_config(lang_code: str) -> tuple[dict[str, Any], dict[str, str]]:

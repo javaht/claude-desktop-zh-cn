@@ -1203,5 +1203,6 @@
   "KWmT+sHQrn": "以“{login}”身份登录 {host}",
   "QoBk0vsDtW": "登录 {host}",
   "0JHh2hcen9": "将你在 {site} 的登录信息复制到 {name} 的浏览器",
-  "hJWBsyF96x": "Claude 会将你在 {site} 的登录信息复制到 {name} 的浏览器。"
+  "hJWBsyF96x": "Claude 会将你在 {site} 的登录信息复制到 {name} 的浏览器。",
+  "ICWNrwklBY": "列出你在 {browser} 中已登录的站点，以便将它们带入此云会话的浏览器"
 }

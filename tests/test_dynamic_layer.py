@@ -200,6 +200,7 @@ console.log("ok");
                         env={**os.environ, "LOCALE": locale},
                         capture_output=True,
                         text=True,
+                        encoding="utf-8",
                     )
                     if result.returncode != 0:
                         self.fail((result.stderr or result.stdout)[-2000:])

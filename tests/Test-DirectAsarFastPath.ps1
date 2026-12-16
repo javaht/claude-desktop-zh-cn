@@ -126,6 +126,7 @@ try {
         Frontend = $frontendPack
         Statsig = $statsigPack
         Reverse = Join-Path (Split-Path -Parent $PSScriptRoot) 'resources\reverse-zh-CN.js'
+        Dynamic = Join-Path (Split-Path -Parent $PSScriptRoot) 'resources\dynamic-zh-CN.js'
     }
 
     # Create an unmarked placeholder ion-dist directory without JS files (like Claude 18.x)
@@ -172,6 +173,15 @@ try {
     if ($patchedShared.IndexOf('g.__claudeZhReverseLocaleLayer=1') -ne $patchedShared.LastIndexOf('g.__claudeZhReverseLocaleLayer=1')) {
         throw 'English reverse locale layer must be appended exactly once.'
     }
+    if (-not $patchedShared.Contains('g.__claudeZhDynamicLayer=1')) {
+        throw 'Runtime dynamic localization layer was not appended to the shared-0 chunk.'
+    }
+    if ($patchedShared.IndexOf('g.__claudeZhDynamicLayer=1') -ne $patchedShared.LastIndexOf('g.__claudeZhDynamicLayer=1')) {
+        throw 'Runtime dynamic localization layer must be appended exactly once.'
+    }
+    if ($patchedShared.IndexOf('g.__claudeZhReverseLocaleLayer=1') -gt $patchedShared.IndexOf('g.__claudeZhDynamicLayer=1')) {
+        throw 'Runtime dynamic localization layer must follow the reverse locale layer tail.'
+    }
     $model = [IO.File]::ReadAllText((Join-Path $verifyAssets 'model-menu-renamed.js'))
     if (-not $model.Contains('import {localeBridge as claudeZhUpstreamLocale} from "./locale-adapter.js";') -or
         -not $model.Contains('description=visible?claudeZhModelDescription(option.description,claudeZhModelLocale):void 0') -or
@@ -186,7 +196,7 @@ try {
         throw 'The configuration help rule must skip ambiguous renderers.'
     }
     $targetHelp = Get-FrontendConfigHelp 'zh-CN'
-    $helpPair = @($targetHelp.GetEnumerator() | Where-Object { $_.Value.StartsWith('While off, a built-in check') })
+    $helpPair = @($targetHelp.GetEnumerator() | Where-Object { $_.Value.StartsWith('While off, a built-in check') } | Select-Object -First 1)
     if ($helpPair.Count -ne 1) { throw 'Expected one reversible config help entry.' }
     $node = Get-Command node -ErrorAction SilentlyContinue
     if ($node) {

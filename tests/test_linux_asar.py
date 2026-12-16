@@ -3,7 +3,10 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -202,6 +205,129 @@ class LinuxAsarPatcherTests(unittest.TestCase):
         self.assertIn("[data-testid=\"sidebar-recents\"]", script)
         self.assertIn("[data-testid=\"session-title-split\"]", script)
         self.assertIn("p,li,dd,dt,blockquote,td,th,strong,em,a,code,pre", script)
+
+    def test_dynamic_layer_is_appended_after_reverse_layer(self):
+        """Linux 与 Windows 一样先追加反向层，再追加动态补译层，重复构建顺序稳定。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            resources = tmp / "resources"
+            source = tmp / "source"
+            resources.mkdir()
+            make_frontend(source)
+            v1 = source / "assets" / "v1"
+            v1.mkdir()
+            for child in list((source / "assets").iterdir()):
+                if child != v1:
+                    child.rename(v1 / child.name)
+            (v1 / "shared-0-test.js").write_text(
+                WHITELIST_JS + 'const sharedChunk="shared";', encoding="utf-8"
+            )
+            patcher.build_asar(source, resources / "ion-dist.asar")
+            output = tmp / "patched.asar"
+            run_patch(resources, "zh-CN", output)
+            data = output.read_bytes()
+            header_size, _header_string, header = patcher.read_asar_header(data, output)
+            shared = patcher.read_asar_entry(
+                data, header_size, header, "assets/v1/shared-0-test.js"
+            ).decode("utf-8")
+            reverse_at = shared.find("g.__claudeZhReverseLocaleLayer=1")
+            dynamic_at = shared.find("g.__claudeZhDynamicLayer=1")
+            self.assertGreaterEqual(reverse_at, 0)
+            self.assertGreaterEqual(dynamic_at, 0)
+            self.assertLess(reverse_at, dynamic_at)
+            self.assertEqual(shared.count("g.__claudeZhReverseLocaleLayer=1"), 1)
+            self.assertEqual(shared.count("g.__claudeZhDynamicLayer=1"), 1)
+
+    @unittest.skipUnless(shutil.which("node"), "Node is required to run the dynamic layer")
+    def test_dynamic_layer_translates_runtime_notice_and_reverses(self):
+        """运行时通知正文走与 context window 相同的动态补译层，并可切回英文。"""
+        catalog = patcher.load_json(patcher.RESOURCES / "frontend-runtime-zh.json")
+        messages = {code: catalog[code]["dynamicMessages"] for code in ("zh-CN", "zh-TW", "zh-HK")}
+        keys = {code: set(entries) for code, entries in messages.items()}
+        self.assertEqual(keys["zh-CN"], keys["zh-TW"])
+        self.assertEqual(keys["zh-CN"], keys["zh-HK"])
+        source = next(key for key in keys["zh-CN"] if "built-in safety check" in key)
+        for code, lang in (("zh-CN", "zh-Hans"), ("zh-TW", "zh-Hant"), ("zh-HK", "zh-Hant")):
+            payload = linux_patcher.build_dynamic_payload(code)
+            self.assertIn("g.__claudeZhDynamicLayer=1", payload)
+            self.assertNotIn("__CLAUDE_ZH_", payload)
+            self.assertIn(json.dumps(messages[code][source], ensure_ascii=False), payload)
+        translated = messages["zh-CN"][source]
+        payload = linux_patcher.build_dynamic_payload("zh-CN")
+        harness = r"""
+const EN = __SOURCE__;
+const ZH = __TRANSLATED__;
+const LOCALE = process.env.LOCALE;
+const payload = __PAYLOAD__;
+const store = {"spa:locale": LOCALE};
+globalThis.localStorage = {getItem: (key) => (key in store ? store[key] : null)};
+globalThis.NodeFilter = {SHOW_TEXT: 4};
+globalThis.MutationObserver = class { observe() {} };
+const nodes = [];
+function makeLeaf(tag, text, skipped) {
+  const el = {
+    nodeType: 1, tagName: tag.toUpperCase(), isContentEditable: false,
+    closest() { return skipped ? {} : null; }, querySelectorAll() { return []; },
+    getAttribute() { return null; }, setAttribute() {},
+  };
+  if (text !== undefined) {
+    const node = {nodeType: 3, nodeValue: text, parentElement: el};
+    nodes.push(node);
+    el.text = node;
+  }
+  return el;
+}
+const zh = LOCALE.startsWith("zh");
+const body = makeLeaf("body");
+const notice = makeLeaf("div", "  " + (zh ? EN : ZH) + " ");
+const curly = makeLeaf("div", zh ? EN.replace(/'/g, "’") : EN);
+const windowNode = makeLeaf("span", zh ? "500K context window" : "500K 上下文窗口");
+const skippedCode = makeLeaf("code", zh ? EN : ZH, true);
+const skippedMessage = makeLeaf("div", zh ? EN : ZH, true);
+globalThis.document = {
+  documentElement: {
+    lang: LOCALE, nodeType: 1, closest() { return null; }, querySelectorAll() { return []; },
+  },
+  body,
+  createTreeWalker() {
+    let index = 0;
+    return {nextNode() { return index < nodes.length ? nodes[index++] : null; }};
+  },
+};
+globalThis.window = globalThis;
+globalThis.addEventListener = () => {};
+globalThis.setTimeout = () => 1;
+globalThis.setInterval = () => 1;
+new Function(payload)();
+const expectNotice = zh ? ZH : EN;
+const expectWindow = zh ? "500K 上下文窗口" : "500K context window";
+if (notice.text.nodeValue !== "  " + expectNotice + " ")
+  throw new Error("notice not translated: " + JSON.stringify(notice.text.nodeValue));
+if (zh && curly.text.nodeValue !== ZH)
+  throw new Error("curly apostrophe notice not translated: " + JSON.stringify(curly.text.nodeValue));
+if (!zh && curly.text.nodeValue !== EN)
+  throw new Error("English notice changed: " + JSON.stringify(curly.text.nodeValue));
+if (windowNode.text.nodeValue !== expectWindow)
+  throw new Error("context window mismatch: " + windowNode.text.nodeValue);
+if (skippedCode.text.nodeValue !== (zh ? EN : ZH))
+  throw new Error("code node was changed");
+if (skippedMessage.text.nodeValue !== (zh ? EN : ZH))
+  throw new Error("message node was changed");
+console.log("ok");
+"""
+        harness = (
+            harness.replace("__SOURCE__", json.dumps(source, ensure_ascii=False))
+            .replace("__TRANSLATED__", json.dumps(translated, ensure_ascii=False))
+            .replace("__PAYLOAD__", json.dumps(payload, ensure_ascii=False))
+        )
+        for locale in ("zh-Hans", "en-US"):
+            with self.subTest(locale=locale):
+                result = subprocess.run(
+                    ["node"], input=harness, env={**os.environ, "LOCALE": locale},
+                    capture_output=True, text=True, encoding="utf-8",
+                )
+                if result.returncode != 0:
+                    self.fail((result.stderr or result.stdout)[-2000:])
 
     def test_patch_in_place_uses_staging_file(self):
         with tempfile.TemporaryDirectory() as tmp:

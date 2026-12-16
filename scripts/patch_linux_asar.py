@@ -689,6 +689,10 @@ def _reverse_map_for(
     def add_regex(target: str, source: str) -> None:
         if len(target) > 300 or "\n" in target:
             return
+        # JS 模板插值 ``${expr}`` 不是 ICU 占位符：渲染时美元符号和花括号都会消失，
+        # 按 ``{name}`` 生成正则只会得到永远匹配不上的规则。
+        if "${" in target or "${" in source:
+            return
         names = re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", target)
         if not names or names != re.findall(r"\{([A-Za-z_][A-Za-z0-9_]*)\}", source):
             return
@@ -745,100 +749,25 @@ def _reverse_map_for(
         _align_long_doc(add, decoded_source, decoded_target)
     return mapping, fragments, regex_rules
 
-_DYNAMIC_SCRIPT = r"""
-;(function(){
-if(typeof document==="undefined"||!document.documentElement)return;
-var g=globalThis;
-if(g.__claudeZhDynamicLayer)return;
-g.__claudeZhDynamicLayer=1;
-var L=__CLAUDE_ZH_WINDOW_LABEL__;
-var EN=/(\d+(?:\.\d+)?\s*[KMG])\s+context window/i;
-var ZH=/(\d+(?:\.\d+)?\s*[KMG])\s+(?:上下文窗口|上下文視窗)/;
-var initialZh=null;
-function isZh(){
-  try{var s=localStorage.getItem("spa:locale");if(s)return /^zh/i.test(s)}catch(e){}
-  var l=document.documentElement.lang;
-  if(l)return /^zh/i.test(l);
-  return initialZh===true;
-}
-function skip(el){
-  if(!el)return false;
-  if(el.isContentEditable)return true;
-  if(!el.closest)return false;
-  return !!el.closest('textarea,input,script,style,noscript,pre,code,[data-testid*="message"],[data-testid*="conversation"]');
-}
-function one(n){
-  if(!n||n.nodeType!==3||!n.nodeValue)return;
-  var s=n.nodeValue,t=s.trim();
-  if(!t)return;
-  var r;
-  if(isZh()){
-    if(t.toLowerCase().indexOf("context window")<0||!EN.test(t))return;
-    r=t.replace(EN,"$1 "+L);
-  }else{
-    if(t.indexOf("上下文窗口")<0&&t.indexOf("上下文視窗")<0)return;
-    if(!ZH.test(t))return;
-    r=t.replace(ZH,"$1 context window");
-  }
-  if(r===t)return;
-  var i=s.indexOf(t);
-  if(i>=0)n.nodeValue=s.slice(0,i)+r+s.slice(i+t.length);
-}
-function walk(root){
-  if(!root)return;
-  if(root.nodeType===3){if(!skip(root.parentElement))one(root);return}
-  if(root.nodeType!==1||skip(root))return;
-  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n;
-  while((n=w.nextNode())){if(!skip(n.parentElement))one(n)}
-}
-function rescan(){walk(document.body||document.documentElement)}
-new MutationObserver(function(ms){
-  for(var i=0;i<ms.length;i++){
-    var m=ms[i];
-    if(m.type==="characterData"){if(!skip(m.target.parentElement))one(m.target)}
-    else{for(var j=0;j<m.addedNodes.length;j++){var n=m.addedNodes[j];if(n.nodeType===1||n.nodeType===3)walk(n)}}
-  }
-}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
-new MutationObserver(rescan).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")rescan()});
-var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
-function boot(){rescan()}
-if(api&&api.getInitialLocale){
-  try{api.getInitialLocale().then(function(r){
-    var l=r&&(r.locale||r.language);
-    if(l)initialZh=/^zh/i.test(String(l));
-    boot();
-  },boot)}catch(e){boot()}
-}else boot();
-})();
-"""
-
-_WINDOW_LABELS = {
-    "zh-CN": "上下文窗口",
-    "zh-TW": "上下文視窗",
-    "zh-HK": "上下文視窗",
-}
+_DYNAMIC_SCRIPT = patcher.DYNAMIC_UI_SCRIPT
+_WINDOW_LABELS = patcher.DYNAMIC_WINDOW_LABELS
+dynamic_messages = patcher.dynamic_messages
+build_dynamic_payload = patcher.build_dynamic_payload
 
 
 def install_dynamic_ui_layer(work: Path, lang_code: str) -> None:
-    """中文界面下补译服务端下发的动态文案（如 “500K context window”）。"""
+    """中文界面下补译服务端/运行时下发的动态文案（上下文窗口、CLI 通知正文等）。"""
     label = _WINDOW_LABELS.get(lang_code)
     if label is None:
         return
-    assets = work / "assets" / "v1"
-    candidates = sorted(assets.glob("shared-0-*.js"))
-    if not candidates:
-        return
-    path = candidates[0]
-    text = path.read_text(encoding="utf-8")
-    if "g.__claudeZhDynamicLayer=1" in text:
-        return
-    payload = _DYNAMIC_SCRIPT.replace(
-        "__CLAUDE_ZH_WINDOW_LABEL__",
-        json.dumps(label, ensure_ascii=False),
+    status, name, count = patcher.install_dynamic_ui_layer_in_assets(
+        work / "assets" / "v1", lang_code
     )
-    path.write_text(text.rstrip() + "\n" + payload, encoding="utf-8")
-    log(f"已注入动态文案补译层: {path.name}（context window → {label}）")
+    if status == "injected":
+        log(
+            f"已注入动态文案补译层: {name}"
+            f"（context window → {label}，运行时文案 {count} 条）"
+        )
 
 
 REVERSE_LAYER_MARKER = "g.__claudeZhReverseLocaleLayer=1"
@@ -963,7 +892,9 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
 
         merged_frontend = patcher.load_json(work / "i18n" / f"{target_code}.json")
         install_overrides(work, target_code, merged_frontend)
-        patcher.patch_hardcoded_frontend_strings(fake_app, source_code)
+        patcher.patch_hardcoded_frontend_strings(
+            fake_app, source_code, install_dynamic=False
+        )
         install_reverse_locale_layer(work, source_code)
         install_dynamic_ui_layer(work, source_code)
 

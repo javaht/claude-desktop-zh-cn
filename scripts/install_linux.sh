@@ -389,7 +389,9 @@ capture_claude_argv() {
   # 记录主进程的开关参数（如 --disable-features=...），重启时原样回放；深链等
   # URL 参数不再回放：带 URL 退出时应用会写下 reopen 标记，下次启动直接加载该
   # URL，Code 页面只把会话设为焦点、不预热 CLI，被中断的任务不会继续，只能再
-  # 手动退出重开。顺便记录 --user-data-dir，重启前清掉那枚一次性标记。
+  # 手动退出重开。--startup 是登录自启动用的后台标志，会隐藏主窗口；安装后的
+  # 重启要像手动打开一样显示前台窗口，不能回放。顺便记录 --user-data-dir，
+  # 重启前清掉那枚一次性标记。
   local proc exe arg found=1
   local -a argv
   for proc in /proc/[0-9]*; do
@@ -411,7 +413,9 @@ capture_claude_argv() {
     case " ${argv[*]} " in *" --type="*) continue ;; esac
     CLAUDE_LAUNCH_ARGS=()
     for arg in "${argv[@]:1}"; do
-      case "$arg" in claude://*|http://*|https://*) continue ;; esac
+      case "$arg" in
+        claude://*|http://*|https://*|--startup) continue ;;
+      esac
       CLAUDE_LAUNCH_ARGS+=("$arg")
     done
     found=0

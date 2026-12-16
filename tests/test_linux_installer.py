@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -240,6 +241,56 @@ else:
 
         self.assertFalse(reopen.exists(), "带 reopenAfterQuit 的标记应被删除")
         self.assertTrue(plain.exists(), "普通导航标记应保留")
+
+    def test_relaunch_drops_background_startup_flag(self):
+        """登录自启动的 --startup 不能回放到安装器重启，否则主窗口隐藏于后台。"""
+        self.env.pop("CLAUDE_ZH_NO_LAUNCH", None)
+        binary = self.app / "claude-desktop"
+        if not binary.exists():
+            shutil.copy2(Path(sys.executable).resolve(), binary)
+        marker = self.root / "startup-probe.marker"
+        probe = self.root / "startup-probe.json"
+        source = """
+import json, pathlib, signal, sys
+role, marker, *extra = sys.argv[1:]
+marker = pathlib.Path(marker)
+if marker.exists():
+    pathlib.Path(str(marker)[:-len(".marker")] + ".json").write_text(
+        json.dumps(sys.argv), encoding="utf-8"
+    )
+    raise SystemExit(0)
+marker.touch()
+def on_term(*_):
+    raise SystemExit(0)
+signal.signal(signal.SIGTERM, on_term)
+print("ready", flush=True)
+while True:
+    signal.pause()
+"""
+        process = subprocess.Popen(
+            [
+                str(binary), "-c", source, "main", str(marker),
+                "--startup", "--disable-features=TestFeature",
+            ],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+        def cleanup():
+            if process.poll() is None:
+                process.kill()
+            process.communicate(timeout=5)
+
+        self.addCleanup(cleanup)
+        self.assertEqual(process.stdout.readline().strip(), "ready")
+        result = self.run_installer("install")
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        deadline = time.monotonic() + 5
+        while not probe.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(probe.exists(), "安装后应重新启动 Claude Desktop")
+        relaunch = json.loads(probe.read_text(encoding="utf-8"))
+        self.assertNotIn("--startup", relaunch)
+        self.assertIn("--disable-features=TestFeature", relaunch)
 
     def test_repeat_install_keeps_original_locale(self):
         """同一版本重复安装后卸载，locale 必须回到安装前的值。"""

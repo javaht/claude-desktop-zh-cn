@@ -52,6 +52,17 @@ assert.equal(claudeZhModelDescription(model, 'en-US'), model);
 assert.equal(claudeZhModelDescription('Custom 500K context window', 'zh-Hans'), 'Custom 500K context window');
 const id = 'secret:18dg44a';
 assert.equal(claudeZhBootstrapMessage('zh-Hans', id, 'Personal instructions'), '个人指令');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1pb9r1z', 'Filter your plugins'), '筛选你的插件');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1skbg5n', 'By {publisher}'), '发布者：{publisher}');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:uze0t6', 'Show side panel'), '显示侧面板');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1rjgnrv', '{count, plural, one {# new reply} other {# new replies}}'), '{count, plural, one {# 条新回复} other {# 条新回复}}');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:hkc1yt', 'Auto-compact at'), '自动压缩阈值');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:yxn71i', 'Lower uses fewer tokens. Claude summarizes older messages sooner.'), '数值越低，消耗的 token 越少。Claude 会更早总结较早的消息。');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1bfqde1', 'Auto'), '自动');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1be72mz', 'Switch branch'), '切换分支');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:1al7lyp', 'Asks Claude'), '由 Claude 处理');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:8i5ffp', 'Switch `{slug}` to the branch `{branch}`.'), '将 `{slug}` 切换到分支 `{branch}`。');
+assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:f4pn6e', 'Filter, or ? to search'), '筛选，或按 ? 搜索');
 assert.equal(claudeZhBootstrapMessage('en-US', id, 'Personal instructions'), 'Personal instructions');
 assert.equal(claudeZhBootstrapMessage('zh-Hans', 'secret:unknown', 'Original'), 'Original');
 for (const value of [undefined, '', null, {preparsed:true}]) {
@@ -59,6 +70,107 @@ for (const value of [undefined, '', null, {preparsed:true}]) {
 }
 """
         subprocess.run(["node", "--input-type=module"], input=runtime + assertions, encoding="utf-8", check=True)
+
+    def test_desktop_secret_messages_include_plugin_and_panel_strings(self):
+        """插件页、上下文面板与新回复提示的 gated secret 消息三地必须齐全。"""
+        catalog = patcher.load_json(ROOT / "resources/frontend-runtime-zh.json")
+        key_sets = {
+            code: {key for key in messages["desktopMessages"] if key.startswith("secret:")}
+            for code, messages in catalog.items()
+        }
+        self.assertEqual(key_sets["zh-CN"], key_sets["zh-TW"])
+        self.assertEqual(key_sets["zh-CN"], key_sets["zh-HK"])
+        expected = {
+            "zh-CN": {
+                "secret:1pb9r1z": "筛选你的插件",
+                "secret:1x6fuum": "由你创建的",
+                "secret:1skbg5n": "发布者：{publisher}",
+                "secret:1t9365p": "其他插件",
+                "secret:1thg3j6": "{count, plural, one {本地 MCP 服务器} other {本地 MCP 服务器}}",
+                "secret:uze0t6": "显示侧面板",
+                "secret:f4pn6e": "筛选，或按 ? 搜索",
+                "secret:1rjgnrv": "{count, plural, one {# 条新回复} other {# 条新回复}}",
+                "secret:hkc1yt": "自动压缩阈值",
+                "secret:yxn71i": "数值越低，消耗的 token 越少。Claude 会更早总结较早的消息。",
+                "secret:1bfqde1": "自动",
+                "secret:1xc8vsj": "自动（{tokens}）",
+                "secret:kx937l": "推荐",
+                "secret:z8lhaf": "会立即压缩",
+                "secret:4mk6lh": "无法更改自动压缩设置。请重试。",
+                "secret:1e4zspj": "本次会话中已提高到 {tokens}，以容纳每次请求都会加载的内容。",
+                "secret:1be72mz": "切换分支",
+                "secret:1al7lyp": "由 Claude 处理",
+                "secret:1c7n2my": "无法加载分支。",
+                "secret:8i5ffp": "将 `{slug}` 切换到分支 `{branch}`。",
+                "secret:10rmt28": "切换到分支 `{branch}`。",
+                "secret:1lm4n1f": "消息框中有草稿时无法切换分支。你可以先发送或清除草稿。",
+                "secret:1sa58jb": "无法从此处切换到该分支。你可以在消息框中请 Claude 切换。",
+                "secret:1clki9j": "消息框就绪前无法切换分支。请稍后重试。",
+            },
+            "zh-TW": {
+                "secret:1pb9r1z": "篩選你的外掛",
+                "secret:1x6fuum": "由你建立的",
+                "secret:1t9365p": "其他外掛",
+                "secret:uze0t6": "顯示側面板",
+                "secret:f4pn6e": "篩選，或按 ? 搜尋",
+                "secret:1rjgnrv": "{count, plural, one {# 條新回覆} other {# 條新回覆}}",
+                "secret:hkc1yt": "自動壓縮閾值",
+                "secret:yxn71i": "數值越低，消耗的 token 越少。Claude 會更早總結較早的訊息。",
+                "secret:1bfqde1": "自動",
+                "secret:1xc8vsj": "自動（{tokens}）",
+                "secret:kx937l": "推薦",
+                "secret:z8lhaf": "會立即壓縮",
+                "secret:4mk6lh": "無法更改自動壓縮設定。請重試。",
+                "secret:1e4zspj": "本次會話中已提高到 {tokens}，以容納每次請求都會載入的內容。",
+                "secret:1be72mz": "切換分支",
+                "secret:1al7lyp": "由 Claude 處理",
+                "secret:1c7n2my": "無法載入分支。",
+                "secret:8i5ffp": "將 `{slug}` 切換到分支 `{branch}`。",
+                "secret:10rmt28": "切換到分支 `{branch}`。",
+                "secret:1lm4n1f": "訊息框中有草稿時無法切換分支。你可以先傳送或清除草稿。",
+                "secret:1sa58jb": "無法從此處切換到該分支。你可以在訊息框中請 Claude 切換。",
+                "secret:1clki9j": "訊息框就緒前無法切換分支。請稍後重試。",
+            },
+            "zh-HK": {
+                "secret:1pb9r1z": "篩選你的插件",
+                "secret:1x6fuum": "由你創建的",
+                "secret:1t9365p": "其他插件",
+                "secret:uze0t6": "顯示側面板",
+                "secret:f4pn6e": "篩選，或按 ? 搜尋",
+                "secret:1rjgnrv": "{count, plural, one {# 條新回覆} other {# 條新回覆}}",
+                "secret:hkc1yt": "自動壓縮閾值",
+                "secret:yxn71i": "數值越低，消耗的 token 越少。Claude 會更早總結較早的消息。",
+                "secret:1bfqde1": "自動",
+                "secret:1xc8vsj": "自動（{tokens}）",
+                "secret:kx937l": "推薦",
+                "secret:z8lhaf": "會立即壓縮",
+                "secret:4mk6lh": "無法更改自動壓縮設定。請重試。",
+                "secret:1e4zspj": "本次會話中已提高到 {tokens}，以容納每次請求都會加載的內容。",
+                "secret:1be72mz": "切換分支",
+                "secret:1al7lyp": "由 Claude 處理",
+                "secret:1c7n2my": "無法加載分支。",
+                "secret:8i5ffp": "將 `{slug}` 切換到分支 `{branch}`。",
+                "secret:10rmt28": "切換到分支 `{branch}`。",
+                "secret:1lm4n1f": "訊息框中有草稿時無法切換分支。你可以先傳送或清除草稿。",
+                "secret:1sa58jb": "無法從此處切換到該分支。你可以在訊息框中請 Claude 切換。",
+                "secret:1clki9j": "訊息框就緒前無法切換分支。請稍後重試。",
+            },
+        }
+        for code, entries in expected.items():
+            for key, value in entries.items():
+                self.assertEqual(catalog[code]["desktopMessages"].get(key), value, f"{code} {key}")
+
+    def test_interface_names_and_terminal_cursor_labels(self):
+        for lang in ("CN", "TW", "HK"):
+            catalog = patcher.load_json(ROOT / "resources" / f"frontend-zh-{lang}.json")
+            self.assertEqual(catalog.get("WTrOy36sdu"), "Chat", lang)
+            self.assertEqual(catalog.get("zWKH/n/y/g"), "Tasks", lang)
+            self.assertEqual(catalog.get("9SUDUxrxDf"), "Code", lang)
+            self.assertEqual(
+                catalog.get("79P8UWosXQ"),
+                "方块" if lang == "CN" else "方塊",
+                lang,
+            )
 
     def test_windows_config_help_rule_matches_both_message_shapes(self):
         """Windows 配置帮助替换要同时匹配 18.x 的 id: 写法和 19.x 的第三参数写法。"""

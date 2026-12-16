@@ -115,8 +115,9 @@ try {
     # 目录／回退路径也要注入运行时动态补译层，且重复安装不重复追加。
     Install-DynamicLocaleLayer $resources 'zh-CN'
     $dynamicText = [IO.File]::ReadAllText($sharedChunk, [Text.Encoding]::UTF8)
-    if (-not $dynamicText.StartsWith($reverseText) -or
-        -not $dynamicText.Contains('g.__claudeZhDynamicLayer=1')) {
+    if (-not $dynamicText.StartsWith($reverseText.TrimEnd(), [StringComparison]::Ordinal) -or
+        -not $dynamicText.Contains('g.__claudeZhDynamicLayer=1') -or
+        $dynamicText.IndexOf('g.__claudeZhDynamicLayer=1') -le $dynamicText.IndexOf('g.__claudeZhReverseLocaleLayer=1')) {
         throw 'Install-DynamicLocaleLayer did not append the dynamic layer after the reverse layer.'
     }
     if ($dynamicText.IndexOf('g.__claudeZhDynamicLayer=1') -ne $dynamicText.LastIndexOf('g.__claudeZhDynamicLayer=1')) {

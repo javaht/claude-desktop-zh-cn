@@ -288,5 +288,20 @@
   "q9T6G/Du0F": "複製",
   "YALtnEBTlH": "已複製",
   "+OwAIC8ixE": "複製失敗",
-  "je/IrpfQzV": "已在以下位置啟動伺服器"
+  "je/IrpfQzV": "已在以下位置啟動伺服器",
+  "BmQHDq1vDO": "全選",
+  "FcEgGoEnGm": "邀請",
+  "NafZJ9mXhH": "選擇要邀請的人員",
+  "kMm21BbWAr": "正在傳送邀請…",
+  "+4u2KJ9dYm": "邀請 {channel} 中的人員",
+  "0r1iUDRBQp": "新增主題後傳送",
+  "G0M0qlHCpa": "新增訊息後傳送",
+  "1RDVvrmORn": "無法在此處編輯主題。",
+  "asyumz5fBV": "無法在此處更改發件人。",
+  "VS3/cRgCgf": "無法在此處編輯收件人。請讓 Claude 修改收件人。",
+  "x7UOKpOi+N": "目前無法編輯此草稿。",
+  "5jiqdZuZzk": "他們可能無法開啟此 Artifact。",
+  "USxdLMlpMs": "他們可能無法開啟此 Artifact。如果某位訪客未在列表中，請通過電子郵件邀請對方。",
+  "BkEhKX4KEW": "{count, plural, one {{channel} 中的 # 位 Slack 訪客可能未被邀請} other {{channel} 中的 # 位 Slack 訪客可能未被邀請}}",
+  "YwyNK4Mg74": "{count, plural, one {{channel} 中的 # 位 Slack 訪客未被邀請} other {{channel} 中的 # 位 Slack 訪客未被邀請}}"
 }

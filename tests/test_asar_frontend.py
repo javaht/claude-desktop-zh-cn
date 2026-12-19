@@ -333,10 +333,23 @@ class AsarFrontendTests(unittest.TestCase):
             (app_src / "resources/i18n").mkdir(parents=True)
             (app_src / "node_modules").mkdir(parents=True)
             (app_src / "resources/i18n/en-US.json").write_text(
-                json.dumps({"EfdnINFnIz": "File", "KeepOfficial": "Official"}), encoding="utf-8"
+                json.dumps(
+                    {
+                        "EfdnINFnIz": "File",
+                        "KeepOfficial": "Official",
+                        "NPqkiAP6m1": "Remote Control",
+                    }
+                ),
+                encoding="utf-8",
             )
             (app_src / "resources/i18n/zh-Hans.json").write_text(
-                json.dumps({"KeepOfficial": "官方译文"}), encoding="utf-8"
+                json.dumps(
+                    {
+                        "KeepOfficial": "官方译文",
+                        "NPqkiAP6m1": "Remote Control",
+                    }
+                ),
+                encoding="utf-8",
             )
             (app_src / "node_modules/native.node").write_text("native", encoding="utf-8")
             app_asar = resources / "app.asar"
@@ -376,6 +389,11 @@ class AsarFrontendTests(unittest.TestCase):
             )
             self.assertEqual(zh_hans["KeepOfficial"], "官方译文")
             self.assertEqual(zh_hans["EfdnINFnIz"], "文件")
+            # 官方语言包中与英文 base 相同的占位值应被 overlay 中文替换。
+            self.assertEqual(zh_hans["NPqkiAP6m1"], "远程控制")
+
+            # 再次应用时没有新的改动，保持幂等。
+            self.assertFalse(patcher.patch_desktop_shell_asar(app, "zh-CN", "zh-Hans"))
 
 
 if __name__ == "__main__":

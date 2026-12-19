@@ -177,19 +177,27 @@ def patch_desktop(archive: Path, lang: str, output: Path) -> None:
     extra = patcher.load_json(extra_path) if extra_path.exists() else {}
     if not all(isinstance(catalog, dict) for catalog in (base, native, overlay, extra)):
         raise SystemExit(f"壳层词表格式不受支持: {archive}")
+    def needs_overlay(catalog: dict, key: str, value: object, base_value: object) -> bool:
+        if not isinstance(value, str) or not value.strip() or value == base_value:
+            return False
+        current = catalog.get(key)
+        if not current:
+            return True
+        # 新版官方语言包会把部分条目保留为与 en-US 相同的英文占位值，
+        # 这类占位不能挡住项目 overlay 的中文译文；真实官方中文仍保留。
+        return base_value is not None and current == base_value
+
     additions = {
         key: value
         for key, value in overlay.items()
-        if key in base and not native.get(key)
-        and isinstance(value, str) and value.strip() and value != base[key]
+        if key in base and needs_overlay(native, key, value, base[key])
     }
     # 独立窗口（如第三方推理配置）从前端 chunk 渲染，但文案取自壳层词表。
     # 这些条目在壳层 en-US 词表里没有对应键，直接按消息 id 注入当前语言词表。
     extras = {
         key: value
         for key, value in extra.items()
-        if not native.get(key)
-        and isinstance(value, str) and value.strip() and value != base.get(key)
+        if needs_overlay(native, key, value, base.get(key))
     }
     if not additions and not extras:
         log(f"官方 {locale} 壳层词表没有可补全的条目。")

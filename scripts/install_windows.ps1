@@ -3038,9 +3038,14 @@ function Patch-DesktopShellLocale {
             foreach ($prop in $overlayObj.PSObject.Properties) {
                 if ($prop.Value -isnot [string] -or -not $prop.Value.Trim()) { continue }
                 $existingNative = $nativeObj.PSObject.Properties[$prop.Name]
-                if ($null -ne $existingNative -and $existingNative.Value -is [string] -and $existingNative.Value.Trim()) { continue }
                 $baseProp = $baseObj.PSObject.Properties[$prop.Name]
-                if ($null -ne $baseProp -and [string]$baseProp.Value -ceq [string]$prop.Value) { continue }
+                $baseValue = if ($null -ne $baseProp) { [string]$baseProp.Value } else { $null }
+                if ($null -ne $existingNative -and $existingNative.Value -is [string] -and $existingNative.Value.Trim()) {
+                    # 新版官方语言包会把部分条目留成与 en-US 相同的英文占位值；
+                    # 仅覆盖这类占位，真实官方中文保持不动。
+                    if ($null -eq $baseProp -or [string]$existingNative.Value -cne $baseValue) { continue }
+                }
+                if ($null -ne $baseProp -and $baseValue -ceq [string]$prop.Value) { continue }
                 Add-Member -InputObject $additionsObj -NotePropertyName $prop.Name -NotePropertyValue $prop.Value
                 $addCount++
             }

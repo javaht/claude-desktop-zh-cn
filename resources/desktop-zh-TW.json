@@ -1204,5 +1204,6 @@
   "QoBk0vsDtW": "登入 {host}",
   "0JHh2hcen9": "將你在 {site} 的登入資訊複製到 {name} 的瀏覽器",
   "hJWBsyF96x": "Claude 會將你在 {site} 的登入資訊複製到 {name} 的瀏覽器。",
-  "ICWNrwklBY": "列出你在 {browser} 中已登入的網站，以便將它們帶入此雲端工作階段的瀏覽器"
+  "ICWNrwklBY": "列出你在 {browser} 中已登入的網站，以便將它們帶入此雲端工作階段的瀏覽器",
+  "cRVVOOCDhw": "遠端控制"
 }

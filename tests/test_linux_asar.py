@@ -406,6 +406,53 @@ console.log("ok");
             self.assertEqual(catalog[key], hk[key])
 
 
+    def test_patch_desktop_overrides_english_placeholders_only(self):
+        """官方中文占位英文应被 overlay 覆盖，真实官方中文保持不动。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            resources = tmp / "resources"
+            resources.mkdir()
+            app_src = tmp / "app-src"
+            (app_src / "resources/i18n").mkdir(parents=True)
+            (app_src / "resources/i18n/en-US.json").write_text(
+                json.dumps(
+                    {
+                        "EfdnINFnIz": "File",
+                        "KeepOfficial": "Official",
+                        "cRVVOOCDhw": "Remote Control",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (app_src / "resources/i18n/zh-Hans.json").write_text(
+                json.dumps(
+                    {
+                        "KeepOfficial": "官方译文",
+                        "cRVVOOCDhw": "Remote Control",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (app_src / "placeholder.txt").write_text("keep", encoding="utf-8")
+            source_asar = resources / "app.asar"
+            patcher.build_asar(app_src, source_asar)
+            output = tmp / "app-patched.asar"
+            with contextlib.redirect_stdout(io.StringIO()):
+                linux_patcher.patch_desktop(source_asar, "zh-CN", output)
+            data = output.read_bytes()
+            header_size, _string, header = patcher.read_asar_header(data, output)
+            catalog = json.loads(
+                patcher.read_asar_entry(data, header_size, header, "resources/i18n/zh-Hans.json")
+            )
+            self.assertEqual(catalog["KeepOfficial"], "官方译文")
+            self.assertEqual(catalog["EfdnINFnIz"], "文件")
+            self.assertEqual(catalog["cRVVOOCDhw"], "远程控制")
+            self.assertEqual(
+                patcher.read_asar_entry(data, header_size, header, "placeholder.txt"),
+                b"keep",
+            )
+
+
 class DesktopExtraCatalogTests(unittest.TestCase):
     """独立窗口词库（desktop-extra-*）必须与前端词表逐条一致。"""
 

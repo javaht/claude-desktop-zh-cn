@@ -18410,5 +18410,349 @@
   [
     "This thread has reached its comment limit, so this comment was not posted.",
     "此討論串已達到評論上限，因此未發佈此評論。"
+  ],
+  [
+    "- `available` (default): users add plugins in Claude Desktop.\\n- `auto_install`: installs the marketplace\\u2019s plugins, also later ones. A plugin that a user removes stays removed.\\n- `required`: reinstalls at every sync, so a plugin cannot stay removed.\\n\\nOn a public host, both need a pin: a full commit SHA in `ref`, or `manifestSha256` for `url`. Private repositories with a credential need none, nor do four that Anthropic curates, with no `ref`.",
+    "- `available`（預設）：使用者在 Claude Desktop 中新增外掛。\\n- `auto_install`：安裝外掛市場的外掛，以及之後新增的外掛。使用者移除的外掛會保持移除狀態。\\n- `required`：每次同步時重新安裝，因此外掛無法保持移除狀態。\\n\\n在公共主機上，兩者都需要固定版本：在 `ref` 中填寫完整的提交 SHA，或為 `url` 提供 `manifestSha256`。帶憑據的私有倉庫不需要，Anthropic 精選的四個倉庫也不需要（且不帶 `ref`）。"
+  ],
+  [
+    "A request without the tag keeps the value that `inferenceCustomHeaders` gives the header. Code sessions that a launcher starts never send the tag in it.",
+    "不帶該標籤的請求會保留 `inferenceCustomHeaders` 為該請求頭指定的值。由啟動器啟動的 Code 會話絕不會在其中傳送該標籤。"
+  ],
+  [
+    "The host offers these tags, puts their values on its telemetry, and adds a tag's header to the session's model requests",
+    "主機會提供這些標籤，將其值加入其遙測資料，並把標籤的請求頭新增到會話的模型請求中"
+  ],
+  [
+    "https://github.example.com/*\\`:** offers each user their own repositories on that server. Needs relay 0.0.25 or later.\n- **Unset or empty:** no repository is offered, and a session starts in the environment's own workspace.\n- **Sessions on the device or over SSH:** the key has no effect.",
+    "https://github.example.com/*\\`:** 為每個使用者提供其在該伺服器上的個人倉庫。需要中繼 0.0.25 或更高版本。\n- **未設定或為空：** 不提供任何倉庫，會話會在環境自身的工作區中啟動。\n- **裝置上的會話或通過 SSH 進行的會話：** 此鍵不起作用。"
+  ],
+  [
+    "If false, MCP approvals end with the session, and artifact pages ask at each write. Not set acts as true",
+    "設為 false 時，MCP 批准會隨會話結束而失效，Artifact 頁面會在每次寫入時詢問。未設定時視為 true"
+  ],
+  [
+    "If false, a saved Always allow doesn't count for MCP tools that can write, and artifact pages ask at each use",
+    "設為 false 時，已儲存的“始終允許”對可寫入的 MCP 工具不生效，Artifact 頁面會在每次使用時詢問"
+  ],
+  [
+    "In scheduled tasks, each remote server in `managedMcpServers` can be `full`, `read-only`, or `blocked`, by name. `*` stands for each one that you do not list. Without it, those are `full`. Plugins\\u2019 servers are not limited. `read-only` allows only the tools that the server marks as read-only.\\n\\nSet it in the session host\\u2019s policy document: Desktop does not apply a value from an MDM profile. An older host ignores it.",
+    "在計劃任務中，`managedMcpServers` 中的每個遠端伺服器都可以按名稱設為 `full`、`read-only` 或 `blocked`。`*` 代表你未列出的每一個伺服器。未提供該項時，這些伺服器為 `full`。外掛的伺服器不受限制。`read-only` 僅允許伺服器標記為只讀的工具。\\n\\n請在會話主機的策略文檔中設定：桌面版不會應用來自 MDM 配置檔案的值。較舊的主機會忽略此項。"
+  ],
+  [
+    "Desktop asks the password manager on the person's Mac, which fills the sign-in in their own Chrome",
+    "桌面版會詢問使用者 Mac 上的密碼管理器，由其在使用者自己的 Chrome 中填充登入資訊"
+  ],
+  [
+    "must not contain invisible characters",
+    "不得包含不可見字元"
+  ],
+  [
+    "must list each group only once",
+    "每個組只能列出一次"
+  ],
+  [
+    "must have at most 100 rules in total",
+    "總共最多只能有 100 條規則"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. It does nothing until the session host is set up to accept the add-in's sign-in.\\n\\nThe add-in keeps its own copy of the conversation on the user's device. The session host's retention and tool rules do not cover that copy.",
+    "除非設為 `true`，否則為關閉狀態。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。在會話主機設定為接受該載入項的登入之前，它不會產生任何效果。\\n\\n該載入項會在使用者裝置上保留一份自己的對話副本。會話主機的保留策略和工具規則不涵蓋該副本。"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. `dictationEnabled` must be on too, and the session host's configuration must name a speech service.\\n\\nThe session host sends what users say, and the text that Claude reads aloud, to its speech service. A call that is open when you turn this off can go on for up to 11 minutes.",
+    "除非設為 `true`，否則關閉。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。還必須開啟 `dictationEnabled`，並在會話主機配置中指定語音服務。\\n\\n會話主機會將使用者說的話以及 Claude 朗讀的文字傳送到其語音服務。關閉此設定時，已在進行的通話最多還會持續 11 分鐘。"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. It also needs `projectsEnabled`, and projects with threads on the host.\\n\\nWhere Auto mode is allowed, check-ins and the morning brief read the user's connectors, even while the user is away. When you turn this off, users can still read and delete their Claude Duet, but cannot send messages in it. Check-ins and the brief stop.",
+    "除非設為 `true`，否則為關閉狀態。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。它還需要 `projectsEnabled`，以及主機上帶有話題的項目。\\n\\n在允許自動模式的地方，簽到和晨間簡報會讀取使用者的連接器，即使使用者不在也一樣。關閉此項後，使用者仍可讀取和刪除其 Claude Duet，但無法在其中傳送訊息。簽到和晨間簡報會停止。"
+  ],
+  [
+    "The host sends a thread's calls to a user's computer only while this is on",
+    "主機僅在開啟此項時，才會將話題中的呼叫傳送到使用者的計算機"
+  ],
+  [
+    "Off unless `true`. Set it in the session host\\u2019s policy document, not by MDM.\\n\\nA thread uses a folder only for 2 hours after the user writes in the project from Claude Desktop on that computer. With `builtinBrowserEnabled` on, the same goes for the app\\u2019s built-in browser. In Auto mode, most sites open without asking. Claude asks before it changes a file. A thread\\u2019s scheduled tasks can\\u2019t use either. Turning this off ends access in about a minute.",
+    "除非設為 `true`，否則關閉。請在會話主機的策略文檔中設定，而不能通過 MDM 設定。\\n\\n只有在使用者於該計算機上的 Claude Desktop 中寫入該項目後的 2 小時內，話題才能使用某個資料夾。開啟 `builtinBrowserEnabled` 時，應用內建瀏覽器也是如此。在自動模式下，大多數網站無需詢問即可開啟。Claude 會在更改檔案前詢問。話題的計劃任務無法使用這兩者中的任何一項。關閉此項後，存取權限會在大約一分鐘後結束。"
+  ],
+  [
+    "`scheduled-tasks` unless set. Set it in the session host's policy document: A value in an MDM profile has no effect. An older host ignores it.\\n\\nWith `off`, scheduled tasks that require a computer wait until you turn it back on. Claude then uses a computer only for 2 hours after the user sends a message from Claude Desktop on it.",
+    "除非另行設定，否則為 `scheduled-tasks`。請在會話主機的策略文檔中設定它：MDM 配置檔案中的值不會生效。較舊的主機會忽略它。\\n\\n設為 `off` 時，需要計算機的計劃任務會一直等待，直到你重新開啟。此後，只有當用戶從該計算機上的 Claude Desktop 傳送訊息後，Claude 才會使用計算機 2 小時。"
+  ],
+  [
+    "`focus` unless set. Set it in the session host's policy document: A value in an MDM profile has no effect. An older host ignores it.\\n\\nWith `focus`, a click or Tab into the message box counts as typing, so replies to short messages start sooner. Set `typing` to start fewer sessions that nobody uses. Each holds a runner for minutes and shows in your audit log and telemetry. A new one also takes a license seat for the user.",
+    "除非另行設定，否則為 `focus`。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。較舊的主機會忽略此項。\\n\\n使用 `focus` 時，點擊或按 Tab 進入訊息框即視為正在輸入，因此對短訊息的回覆會更快開始。設為 `typing` 可以減少無人使用的會話啟動。每個會話會佔用執行器數分鐘，並顯示在審計日誌和遙測中。新會話還會佔用該使用者的一個許可證席位。"
+  ],
+  [
+    "Unless it is `false`, new Code sessions normally start in Auto mode.\\n\\nTo check risky actions, Auto mode sends session details, such as folder paths and a user name, to your provider. [A gateway must forward the check and its result](https://claude.com/docs/third-party/claude-desktop/gateway#auto-mode-checks).\\n\\nOnce Claude Code's built-in check ends, wherever Auto mode is allowed, other modes can send those details too, to check browser actions. In Auto mode, if an action that needs a check then gets no result, Code asks the user or refuses it. The Claude tab and scheduled tasks refuse it. Even if `false`, your provider checks that tab's Manual shell commands, unless a gateway's server-side checks are off.\\n\\nUntil then, the built-in check steps in. Your gateway must accept its model, by default `claude-sonnet-5`.",
+    "除非設為 `false`，否則新的 Code 會話通常以自動模式啟動。\\n\\n為了檢查有風險的操作，自動模式會將資料夾路徑和使用者名稱等會話詳情傳送給你的提供商。[閘道器必須轉發檢查及其結果](https://claude.com/docs/third-party/claude-desktop/gateway#auto-mode-checks)。\\n\\nClaude Code 的內建檢查結束後，在允許自動模式的任何地方，其他模式也可以傳送這些詳情來檢查瀏覽器操作。在自動模式下，如果某項需要檢查的操作未收到結果，Code 會詢問使用者或拒絕該操作。Claude 標籤頁和計劃任務會拒絕該操作。即使設為 `false`，你的提供商也會檢查該標籤頁中的手動 shell 命令，除非閘道器的伺服器端檢查已關閉。\\n\\n在此之前，由內建檢查介入。你的閘道器必須接受其模型，預設是 `claude-sonnet-5`。"
+  ],
+  [
+    "- **File tools** refuse most reads outside the session folder and any `allowedWorkspaceFolders`, in every mode.\\n- **Shell commands:** where Claude Code's sandbox runs (see `allowedWorkspaceFolders`), most reads in user folders are refused. Elsewhere, Claude Code asks when it spots such a read, except in Auto mode on Anthropic's API, where its check decides. It cannot see what a script or program reads.\\n- **Users** can re-open folders, even their home folder, in their Claude Code settings.\\n\\nGit configuration stays readable and can hold credentials.\\n\\nClaude Code managed settings usually win without `parentSettingsBehavior: merge`.",
+    "- **檔案工具** 在任何模式下都會拒絕讀取會話資料夾及任何 `allowedWorkspaceFolders` 之外的大多數內容。\\n- **Shell 命令：** 在 Claude Code 沙箱執行的位置（參見 `allowedWorkspaceFolders`），使用者資料夾中的大多數讀取會被拒絕。在其他位置，Claude Code 識別出此類讀取時會詢問，但在 Anthropic API 上使用自動模式時，由其檢查決定。它無法看到指令碼或程式讀取了什麼。\\n- **使用者** 可以在自己的 Claude Code 設定中重新開啟資料夾，甚至包括其主目錄。\\n\\nGit 配置保持可讀，且可能包含憑據。\\n\\n若未設定 `parentSettingsBehavior: merge`，通常以 Claude Code 的託管設定為準。"
+  ],
+  [
+    "The launcher comes from the device's managed settings, not server-managed settings. SSH to Linux or macOS uses the host's managed-settings files.\\n\\n- **Credentials:** have the launcher supply a credential, such as `ANTHROPIC_AUTH_TOKEN`, and have it keep `ANTHROPIC_BASE_URL` or set your gateway's. Otherwise replies can fail.\\n- **Not used:** for sessions on a Windows device or in WSL, tasks, connection tests, or title generation.\\n\\nTo keep users from changing this key, set it in your MDM profile and on any bootstrap server named there. A profile with more than app-behavior keys also needs `disableDeploymentModeChooser`.",
+    "啟動器來自裝置的託管設定，而非伺服器託管設定。通過 SSH 連線到 Linux 或 macOS 時，使用主機的託管設定檔案。\\n\\n- **憑據：** 讓啟動器提供憑據，例如 `ANTHROPIC_AUTH_TOKEN`，並使其保留 `ANTHROPIC_BASE_URL` 或設定你的閘道器地址。否則回覆可能會失敗。\\n- **不適用：** Windows 裝置上的會話或 WSL 中的會話、任務、連線測試或標題生成。\\n\\n若要防止使用者更改此鍵，請在你的 MDM 配置檔案中以及其中指定的任何引導伺服器上設定此鍵。如果配置檔案除了應用行為鍵之外還包含其他鍵，則還需要設定 `disableDeploymentModeChooser`。"
+  ],
+  [
+    "Managed means that the computer has any Claude Desktop policy. On other computers, set `false` to block quick write. True allows it but does not turn it on.\\n\\nOn Windows, only a machine-wide `true` (`HKLM`) allows it. Machine policy hides per-user policy, so set your other Claude Desktop keys there too.",
+    "“受管”意味著該計算機上存在任何 Claude Desktop 策略。在其他計算機上，設為 `false` 可阻止快速寫作。設為 true 會允許快速寫作，但不會開啟它。\\n\\n在 Windows 上，只有計算機範圍的 `true`（`HKLM`）才允許它。計算機策略會隱藏使用者策略，因此請將你的其他 Claude Desktop 鍵也設定在那裡。"
+  ],
+  [
+    "Expected a plugin written as name@marketplace",
+    "外掛應寫作 name@marketplace 格式"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. Claude's search terms go to the search provider of your inference provider, and can hold what the artifact contains.\\n\\nWhere `disabledBuiltinTools` turns off `WebSearch`, or `builtinToolPolicy` sets it to `ask`, artifacts cannot search either.",
+    "除非設為 `true`，否則為關閉狀態。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。Claude 的搜尋詞會發送給推理提供商所使用的搜尋服務提供商，並可能包含 Artifact 中的內容。\\n\\n在 `disabledBuiltinTools` 關閉 `WebSearch`，或 `builtinToolPolicy` 將其設為 `ask` 的情況下，Artifact 也無法搜尋。"
+  ],
+  [
+    "The host lets an artifact load video players from YouTube, Vimeo, Loom, and Google Drive unless this is false",
+    "除非此項為 false，否則主機會允許 Artifact 載入來自 YouTube、Vimeo、Loom 和 Google Drive 的影片播放器"
+  ],
+  [
+    "Whether a session host lets an artifact load video players. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "會話主機是否允許 Artifact 載入影片播放器。只有主機會依據此項執行操作：應用中的任何內容都不會讀取其值，會話程序啟動時使用的任何內容也不依賴它"
+  ],
+  [
+    "On unless set to `false`. Set it in the session host's policy document: A value in an MDM profile has no effect. Each video's player loads from its site straight to the viewer's computer. When off, a slide links to the video instead. If a firewall limits what people's computers reach, allow `www.youtube-nocookie.com`, `player.vimeo.com`, `www.loom.com`, and `drive.google.com`, and the hosts that these sites load their videos from.",
+    "除非設為 `false`，否則預設開啟。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。每個影片的播放器都會直接從其網站載入到查看者的計算機上。關閉時，幻燈片會改為鏈接到該影片。如果防火牆限制了人們計算機可存取的範圍，請允許存取 `www.youtube-nocookie.com`、`player.vimeo.com`、`www.loom.com` 和 `drive.google.com`，以及這些網站載入影片時使用的主機。"
+  ],
+  [
+    "The host serves certified queries, and the seal on a whole dashboard, only while this is on",
+    "主機僅在開啟此項時，才提供已認證查詢以及整個儀表板上的認證印章"
+  ],
+  [
+    "Whether a session host serves certified queries. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "會話主機是否提供已認證查詢。只有主機會依據此項執行操作：應用中的任何內容都不會讀取其值，會話程序啟動時使用的任何內容也不依賴它"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. To serve certified queries, also set `artifactsCertifiedQueriesPlugin`.",
+    "除非設為 `true`，否則關閉。請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。要提供已認證查詢，還需設定 `artifactsCertifiedQueriesPlugin`。"
+  ],
+  [
+    "The host reads the organization's certified queries from the plugin that this names",
+    "主機會從此項所指定的外掛中讀取組織的已認證查詢"
+  ],
+  [
+    "Which plugin a session host reads certified queries from. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "會話主機從哪個外掛讀取已認證查詢。只有主機會依據此項執行操作：應用中的任何內容都不會讀取其值，會話程序啟動時使用的任何內容也不依賴它"
+  ],
+  [
+    "Set it in the session host's policy document: A value in an MDM profile has no effect. Add the plugin's marketplace to Plugin marketplaces and pin it there, or no query is served. Each query is a `.query.json` file in the plugin's `skills/certified-queries/references` folder.",
+    "請在會話主機的策略文檔中設定：MDM 配置檔案中的值不起作用。將該外掛的外掛市場新增到“外掛市場”並在那裡固定版本，否則不會提供任何查詢。每個查詢都是該外掛 `skills/certified-queries/references` 資料夾中的一個 `.query.json` 檔案。"
+  ],
+  [
+    "Hosts delete idle tasks. With a Code period too, some permanently remove old sign-in records or who is on them",
+    "主機會刪除空閒任務。如果還設定了 Code 期限，部分主機會永久刪除舊的登入記錄或其中的登入者資訊"
+  ],
+  [
+    "Hosts delete idle Code sessions. With a task period too, some permanently remove old sign-in records or who is on them",
+    "主機會刪除空閒的 Code 會話。如果還設定了任務期限，部分主機會永久刪除舊的登入記錄或其中的登入者資訊"
+  ],
+  [
+    "Execute JavaScript code in the context of the current page. The code runs in the page's context and can interact with the DOM, window object, and page variables. Returns the result of the last expression or any thrown errors. HTML, links with several parameters and other strings that could hold a credential can come back as [BLOCKED: ...], so read a page with get_page_text or read_page. If you don't have a valid tab ID, use tabs_context_mcp first to get available tabs.",
+    "在當前頁面的上下文中執行 JavaScript 程式碼。程式碼在頁面的上下文中執行，可與 DOM、window 物件和頁面變數互動。返回最後一個表示式的結果或丟擲的任何錯誤。HTML、帶有多個參數的鏈接以及其他可能包含憑據的字串會以 [BLOCKED: ...] 的形式返回，因此請使用 get_page_text 或 read_page 讀取頁面。如果沒有有效的標籤頁 ID，請先使用 tabs_context_mcp 獲取可用的標籤頁。"
+  ],
+  [
+    "Filter elements: \"interactive\" for only the buttons/links/inputs on screen (with ref_id, also those off screen), \"all\" for all elements including non-visible ones (default: all elements)",
+    "篩選元素：\"interactive\" 僅顯示螢幕上的按鈕/鏈接/輸入框（提供 ref_id 時，也包括螢幕外的元素），\"all\" 顯示所有元素，包括不可見的元素（預設：所有元素）"
+  ],
+  [
+    "The action to perform:\\n* `left_click`: Click the left mouse button at the specified coordinates.\\n* `right_click`: Click the right mouse button at the specified coordinates to open context menus.\\n* `double_click`: Double-click the left mouse button at the specified coordinates.\\n* `triple_click`: Triple-click the left mouse button at the specified coordinates.\\n* `type`: Type a string of text. Each line break in it presses Enter, which can send a message early; use `key` with shift+Enter for a new line in a chat box. A tab is typed as a character; to move to the next field or cell, press Tab with `key`.\\n* `screenshot`: Take a screenshot of the screen.\\n* `wait`: Wait for a specified number of seconds.\\n* `scroll`: Scroll up, down, left, or right at the specified coordinates.\\n* `key`: Press a specific keyboard key.\\n* `left_click_drag`: Drag from start_coordinate to coordinate.\\n* `zoom`: Take a screenshot of a specific region for closer inspection.\\n* `scroll_to`: Scroll an element into view using its element reference ID from read_page or find tools.\\n* `hover`: Move the mouse cursor to the specified coordinates or element without clicking. Useful for revealing tooltips, dropdown menus, or triggering hover states.",
+    "要執行的操作：\\n* `left_click`：在指定座標處單擊滑鼠左鍵。\\n* `right_click`：在指定座標處單擊滑鼠右鍵以開啟上下文選單。\\n* `double_click`：在指定座標處雙擊滑鼠左鍵。\\n* `triple_click`：在指定座標處三擊滑鼠左鍵。\\n* `type`：輸入一串文字。其中的每個換行都會按下 Enter，這可能會提前傳送訊息；要在聊天框中換行，請將 `key` 與 shift+Enter 配合使用。製表符會作為字元輸入；要移動到下一個欄位或單元格，請使用 `key` 按下 Tab。\\n* `screenshot`：擷取螢幕截圖。\\n* `wait`：等待指定的秒數。\\n* `scroll`：在指定座標處向上、向下、向左或向右滾動。\\n* `key`：按下指定的鍵盤按鍵。\\n* `left_click_drag`：從 start_coordinate 拖動到 coordinate。\\n* `zoom`：擷取特定區域的螢幕截圖以更仔細地查看。\\n* `scroll_to`：使用來自 read_page 或 find 工具的元素引用 ID 將元素滾動到視野內。\\n* `hover`：將滑鼠游標移到指定座標或元素上而不點擊。適用於顯示工具提示、下拉選單或觸發懸停狀態。"
+  ],
+  [
+    "(x, y): The x (pixels from the left edge) and y (pixels from the top edge) coordinates. Required for `scroll`. Clicks and `hover` need either this or `ref`, not both. For `left_click_drag`, this is the end position.",
+    "(x, y)：x（距左邊緣的畫素數）和 y（距上邊緣的畫素數）座標。`scroll` 必填。點擊和 `hover` 需要此項或 `ref` 兩者之一，不能同時提供。對於 `left_click_drag`，這是結束位置。"
+  ],
+  [
+    "(x0, y0, x1, y1): The rectangular region to capture for `zoom`. Coordinates define a rectangle from top-left (x0, y0) to bottom-right (x1, y1) in the same pixels as `coordinate`. Required for `zoom` action. Useful for inspecting small UI elements like icons, buttons, or text.",
+    "(x0, y0, x1, y1)：`zoom` 要擷取的矩形區域。座標定義了從左上角 (x0, y0) 到右下角 (x1, y1) 的矩形，使用與 `coordinate` 相同的畫素單位。`zoom` 操作必填。適用於檢查圖示、按鈕或文字等小型 UI 元素。"
+  ],
+  [
+    "Element reference ID from read_page or find tools (e.g., \"ref_38\", \"ref_412877\"). Required for `scroll_to` action. Can be used as alternative to `coordinate` for click actions and `hover`.",
+    "來自 read_page 或 find 工具的元素引用 ID（例如 \"ref_38\"、\"ref_412877\"）。`scroll_to` 操作必填。可在點擊操作和 `hover` 中作為 `coordinate` 的替代項使用。"
+  ],
+  [
+    "Manage GIF recording and export for browser automation sessions. Control when to start/stop recording browser actions (clicks, scrolls, navigation), then export as an animated GIF with visual overlays (click indicators, action labels, progress bar, watermark). All operations are scoped to the tab's group. Each computer or navigate action except a screenshot adds a frame, on pages that Claude may act on; for a first or last frame of the page as it is, use computer's `wait`. For export, set 'download: true' to download the GIF.",
+    "管理瀏覽器自動化會話的 GIF 錄製和匯出。控制何時開始/停止錄製瀏覽器操作（點擊、滾動、導航），然後匯出為帶有視覺疊加層（點擊指示、操作標籤、進度條、水印）的動態 GIF。所有操作都限定在該標籤頁所屬的標籤組內。除截圖外，每個 computer 或 navigate 操作都會在 Claude 可操作的頁面上新增一幀；如需頁面原樣的首幀或末幀，請使用 computer 的 `wait`。匯出時，設定 'download: true' 以下載 GIF。"
+  ],
+  [
+    "Coordinates [x, y] for drag & drop to a visible location, in the coordinate frame of the most recent screenshot (like computer clicks). Use this for drag & drop targets like Google Docs. Provide either ref or coordinate, not both.",
+    "拖放到可見位置所用的座標 [x, y]，採用最近一次截圖的座標系（與 computer 點擊相同）。用於 Google Docs 等拖放目標。請提供 ref 或 coordinate 其中之一，不要同時提供。"
+  ],
+  [
+    "Get context information about the current MCP tab group. Returns all tab IDs inside the group if it exists. Call it when you need a tab ID. Only a navigate on its own, not in browser_batch, needs none, and it can replace a page that is in use in the first tab. Start in a new tab rather than in one the user opened, unless they ask you to use theirs. An empty tab in the group counts as new, except for a sub-agent: it shares the group with other agents, so it creates a tab of its own.",
+    "獲取當前 MCP 標籤組的上下文資訊。如果該標籤組存在，則返回組內的所有標籤頁 ID。當你需要標籤頁 ID 時呼叫此工具。只有單獨執行的 navigate（不在 browser_batch 中）不需要標籤頁 ID，並且它可以替換第一個標籤頁中正在使用的頁面。除非使用者要求使用他們開啟的標籤頁，否則請在新標籤頁中開始。組中的空白標籤頁視為新標籤頁，但子智能體除外：子智能體與其他智能體共享該標籤組，因此會建立自己的標籤頁。"
+  ],
+  [
+    "Creates a tab group with an empty tab (which can be used for this conversation) if none exists. If the session's own group exists but its first tab was closed, this opens a new empty tab in it. Otherwise it has no effect.",
+    "如果不存在標籤組，則建立一個帶空白標籤頁（可供本次對話使用）的標籤組。如果本會話自己的標籤組存在但第一個標籤頁已關閉，則在該組中開啟一個新的空白標籤頁。否則此操作無效。"
+  ],
+  [
+    "Creates another empty tab in the MCP tab group. The group must exist: navigate without a tabId, or tabs_context_mcp with createIfEmpty: true, creates it with a first tab. Tabs you create are yours to clean up: close each one with tabs_close_mcp as soon as you no longer need it, and close any that remain before finishing your task. Leave a tab open only if the user asked to see it or wants it kept open.",
+    "在 MCP 標籤組中再建立一個空白標籤頁。該標籤組必須已存在：不帶 tabId 的 navigate，或 createIfEmpty: true 的 tabs_context_mcp，會建立標籤組及其第一個標籤頁。你建立的標籤頁由你負責清理：不再需要時立即用 tabs_close_mcp 關閉每個標籤頁，並在完成任務前關閉所有剩餘的標籤頁。只有在使用者要求查看或希望保留開啟狀態時，才讓標籤頁保持開啟。"
+  ],
+  [
+    "Read browser console messages (console.log, console.error, console.warn, etc.) from a specific tab. Useful for debugging JavaScript errors, viewing application logs, or understanding what's happening in the browser console. Earlier messages are dropped when the page moves to another domain, or when a script from another one (or with no URL, such as eval) logs or throws. Chrome's own messages, such as failed loads, CORS and CSP errors, are not listed. If you don't have a valid tab ID, use tabs_context_mcp first to get available tabs. IMPORTANT: Always provide a pattern to filter messages - without a pattern, you may get too many irrelevant messages.",
+    "從特定標籤頁讀取瀏覽器控制檯訊息（console.log、console.error、console.warn 等）。適用於除錯 JavaScript 錯誤、查看應用日誌或瞭解瀏覽器控制檯中發生的情況。當頁面跳轉到另一個域時，或當來自另一個域的指令碼（或沒有 URL 的指令碼，如 eval）記錄日誌或丟擲異常時，較早的訊息會被丟棄。Chrome 自身的訊息（如載入失敗、CORS 和 CSP 錯誤）不會列出。如果沒有有效的標籤頁 ID，請先使用 tabs_context_mcp 獲取可用的標籤頁。重要：請始終提供 pattern 來篩選訊息——不提供 pattern 時，你可能會收到過多不相關的訊息。"
+  ],
+  [
+    "Read HTTP network requests (XHR, Fetch, documents, images, etc.) from a specific tab. Useful for debugging API calls, monitoring network activity, or understanding what requests a page is making. Recording starts at the first call on a tab, and pauses soon after the last browser tool call on it. Returns the requests recorded, including cross-origin ones. Requests are cleared when the page navigates to a different domain, and also by a CORS preflight to one, or by a request of a frame or worker from one (or from srcdoc, blob: or data:). If you don't have a valid tab ID, use tabs_context_mcp first to get available tabs.",
+    "從特定標籤頁讀取 HTTP 網路請求（XHR、Fetch、文檔、圖片等）。適用於除錯 API 呼叫、監控網路活動或瞭解頁面正在發出哪些請求。錄製從該標籤頁上的第一次呼叫開始，並在其最後一次瀏覽器工具呼叫後不久暫停。返回已錄製的請求，包括跨域請求。當頁面導航到另一個域時，請求會被清除；向另一個域發出的 CORS 預檢請求，或來自另一個域（或來自 srcdoc、blob: 或 data:）的框架或 worker 請求也會將其清除。如果沒有有效的標籤頁 ID，請先使用 tabs_context_mcp 獲取可用的標籤頁。"
+  ],
+  [
+    "You only have permission to move the end date earlier.",
+    "你只有權限將結束日期提前。"
+  ],
+  [
+    "Outside access ends ${sV(e)}",
+    "外部存取截止時間：${sV(e)}"
+  ],
+  [
+    "Guests invited before the end date lose access then.",
+    "在結束日期之前受邀的訪客屆時將失去存取權限。"
+  ],
+  [
+    "About the end date",
+    "關於結束日期"
+  ],
+  [
+    "About what they can see",
+    "關於他們可以看到的內容"
+  ],
+  [
+    "Send them the link. They sign in to see this.",
+    "將鏈接傳送給他們。他們登入後即可查看此內容。"
+  ],
+  [
+    "Send them the link. They sign in to see this and all comments.",
+    "將鏈接傳送給他們。他們登入後即可查看此內容及所有評論。"
+  ],
+  [
+    "Send them the link. They sign in to see this and its data.",
+    "將鏈接傳送給他們。他們登入後即可查看此內容及其資料。"
+  ],
+  [
+    "Send them the link. They sign in to see this, its data, and all comments.",
+    "將鏈接傳送給他們。他們登入後即可查看此內容、其資料及所有評論。"
+  ],
+  [
+    "They see the shared version. Any data stays live.",
+    "他們看到的是共享版本。任何資料都保持即時更新。"
+  ],
+  [
+    "Sharing might keep viewers on this version.",
+    "分享後，查看者可能會一直停留在此版本。"
+  ],
+  [
+    "On, Claude finds current information and cites its sources, in chat and Cowork. Leave the rest out when the admin asks what this is set to or wants it on. For an admin who wants no searching anywhere: offer to turn built_in_browser_enabled and claude_in_chrome_enabled off if they are on, because Claude can search in both, and say that Claude Code, and Claude Tag if it is on, search on their own. An Owner stops Claude Code's with \"WebSearch\" (and \"WebFetch\", its page tool; its shell can still open pages) in permissions.deny of each configuration under Managed settings (/admin-settings/claude-code#managed-settings-json). Once that page holds anything, Claude Code ignores what IT deploys, and Anthropic-hosted cloud sessions and scheduled tasks read only the page, so see what it holds before saying where the rule goes.",
+    "開啟時，Claude 會在聊天和 Cowork 中查詢當前資訊並引用其來源。當管理員詢問此項設為什麼或想要開啟它時，不用提及其餘內容。對於希望在任何地方都不進行搜尋的管理員：如果 built_in_browser_enabled 和 claude_in_chrome_enabled 處於開啟狀態，可提議將其關閉，因為 Claude 在這兩處都能搜尋；並說明 Claude Code，以及已開啟時的 Claude Tag，會各自獨立搜尋。所有者可在託管設定（/admin-settings/claude-code#managed-settings-json）下各配置的 permissions.deny 中使用 \"WebSearch\"（以及其頁面工具 \"WebFetch\"；其 shell 仍可開啟頁面）來停止 Claude Code 的搜尋。一旦該頁面包含任何內容，Claude Code 就會忽略 IT 部署的設定，而 Anthropic 託管的雲端會話和計劃任務只讀取該頁面，因此在說明規則應放在哪裡之前，請先查看該頁面包含的內容。"
+  ],
+  [
+    "When on, members may choose to approve a connector tool persistently (an Always allow choice) instead of being asked on every use; when off, members lose that choice, but the tools can still run without asking in scheduled tasks and, on a member's computer, in Claude Code or in Cowork's Auto mode.",
+    "開啟時，成員可以選擇持久批准某個連接器工具（即“始終允許”選項），而不必在每次使用時都被詢問；關閉時，成員將失去該選項，但這些工具仍可在計劃任務中，以及在成員的電腦上於 Claude Code 或 Cowork 的自動模式中不經詢問地執行。"
+  ],
+  [
+    "The standalone site closed on December 14, 2026, but the Design page in Claude and any sidebar link to it also need this switch, with Artifacts on. There people start and find designs and, with no promise of how long, move or download old work. On the ${p5.artifacts.name}, new designs need the Design template, and moving design systems needs the Design systems template. Designing in a chat doesn't need this switch. https://support.claude.com/articles/17440474",
+    "獨立站點已於 2026 年 12 月 14 日關閉，但 Claude 中的 Design 頁面以及任何指向它的側邊欄鏈接也同樣需要此開關（且 Artifacts 需已開啟）。在那裡，使用者可以開始和查詢設計，並遷移或下載舊作品，但不保證保留多久。在 ${p5.artifacts.name} 上，新建設計需要使用 Design 模板，遷移設計系統需要使用 Design systems 模板。在聊天中設計不需要此開關。https://support.claude.com/articles/17440474"
+  ],
+  [
+    "read and written as require_self_hosted_compute (the section)",
+    "讀取和寫入為 require_self_hosted_compute（該部分）"
+  ],
+  [
+    "read and written as claude_code_remote_control_default (the section), which knows the default",
+    "讀取和寫入為 claude_code_remote_control_default（該部分），該部分可獲知預設值"
+  ],
+  [
+    "loosens a security control behind a warning that only the page shows",
+    "會放寬某項安全控制，其警告僅在頁面上顯示"
+  ],
+  [
+    "Its name, its id, or the last 4 characters of its value, which two tokens can share",
+    "其名稱、其 id，或值的最後 4 個字元（兩個令牌可能共享相同的最後 4 個字元）"
+  ],
+  [
+    "Each connector's uuid or exact name",
+    "每個連接器的 uuid 或確切名稱"
+  ],
+  [
+    "This chat can't list, approve or dismiss these requests.",
+    "此聊天無法列出、批准或忽略這些請求。"
+  ],
+  [
+    "It can be turned on only while claude_code_default_environment is a runner pool, or a self-hosted environment that is shared with the organization and not archived. It goes on a card of its own.",
+    "只有當 claude_code_default_environment 為執行器池，或為與組織共享且未歸檔的自託管環境時，才能開啟此項。它位於單獨的卡片上。"
+  ],
+  [
+    "The policy that Claude Code enforces for members, such as sign-in restrictions, allowed models, permission rules and modes, and the sandbox. Only a read that names it gives its value. The file is edited on that page. This chat changes only what has a setting of its own here.",
+    "Claude Code 對成員執行的策略，例如登入限制、允許的模型、權限規則和權限模式，以及沙箱。只有明確點名它的讀取才會返回其值。該檔案在那個頁面上編輯。此聊天只會更改在這裡擁有獨立設定的項。"
+  ],
+  [
+    "It is saved in the organization's Managed settings, whose other settings stay as they are.",
+    "它會儲存在組織的託管設定中，其他設定保持不變。"
+  ],
+  [
+    "Email domains to ADD to the organization's allowed-invite list (addresses at these domains can be invited and, except at a personal email domain, can join by the invite link where it is on; an empty list means no domain is allowed: nobody can be invited or join by invite link until one is added). Once a domain is added, anyone with an address at it could be invited (where this organization uses email invitations), not only the people the admin has in mind; at a personal email service such as gmail.com, that is anyone at all. Tell the admin this before adding one. Keep a domain's accents as the admin wrote them, because an xn-- form matches nobody's address. The read tool returns the current list under allowed_invite_domains.",
+    "要新增到組織允許邀請列表的郵箱域名（這些域名下的地址可以被邀請，並且除個人郵箱域名外，在邀請鏈接已開啟處可通過邀請鏈接加入；空列表表示不允許任何域名：在新增一個域名之前，任何人都不能被邀請，也不能通過邀請鏈接加入）。域名一旦新增，任何擁有該域名地址的人都可能被邀請（在該組織使用郵箱邀請的情況下），而不僅是管理員心裡想的那幾個人；對於 gmail.com 這類個人郵箱服務，那就是所有人。在新增域名之前，請先告知管理員這一點。請按管理員輸入的原樣保留域名中的重音字元，因為 xn-- 形式不會匹配任何人的地址。讀取工具會在 allowed_invite_domains 下返回當前列表。"
+  ],
+  [
+    "Email domains to REMOVE from the organization's allowed-invite list. Spell each as the read does. Removing a domain stops anyone at it from being newly invited or joining by invite link; members who already joined stay, and invitations already sent can still be accepted. Removing the last domain is refused, as on the page: to replace it, add the new domain in the same change. A removed domain that is also one of the organization's discoverable domains is taken off those too, as the page does.",
+    "要從組織允許邀請列表中移除的郵箱域名。請按讀取結果中的拼寫填寫每個域名。移除域名後，該域名下的任何人將不能再被新邀請，也不能再通過邀請鏈接加入；已加入的成員會保留，已傳送的邀請仍可被接受。與頁面上一樣，移除最後一個域名會被拒絕：若要替換它，請在同一次更改中新增新域名。被移除的域名如果同時也是組織的可發現域名之一，也會像頁面上那樣將其從可發現域名中移除。"
+  ],
+  [
+    "Email domains to switch ON in the Discoverable column of the Organization page's Domains table: people who sign up for Claude with an email on a discoverable domain can find this organization and join it or ask to (see new_member_approval). Switching the first domain on turns organization discovery on. A domain qualifies only if it is verified for the organization (or is the admin's own email domain) and is not a personal or education email domain; anything else is refused at preview. Keep a domain's accents as the admin wrote them, because an xn-- form matches nobody's address. The read returns the domains currently switched on under discoverable_domains (empty while discovery is off; any it can't show are counted under _discoverable_domains_unlisted; if discovery was set up before, switching it back on also restores the domains from then, which an applied result names under _discoverable_domains_restored.domains, with a count of any it can't show: tell the admin and offer to switch them off). Not available to organizations that use SSO or directory provisioning.",
+    "要在組織頁面的域名錶中“可發現”列開啟的郵箱域名：使用可發現域名下的郵箱註冊 Claude 的人可以找到此組織並加入或申請加入（參見 new_member_approval）。開啟第一個域名會啟用組織發現。只有為該組織驗證過的域名（或管理員自己的郵箱域名），且不是個人或教育郵箱域名，才符合條件；其他任何內容都會在預覽時被拒絕。請按管理員輸入的原樣保留域名中的重音字元，因為 xn-- 形式無法匹配任何人的地址。讀取會在 discoverable_domains 下返回當前已開啟的域名（發現功能關閉時為空；無法顯示的域名會統計在 _discoverable_domains_unlisted 下；如果此前設定過發現功能，重新開啟還會恢復當時的域名，應用後的結果會在 _discoverable_domains_restored.domains 下列出這些域名，並給出無法顯示的數量：請告知管理員並提議將其關閉）。使用 SSO 或目錄配置的組織不可用。"
+  ],
+  [
+    "Email domains to switch OFF in that Discoverable column. Spell each as the read does. Switching the last one off turns organization discovery off (nobody new can find the organization that way; current members are unaffected). Removing a domain with allowed_invite_domains_remove already switches it off here, as the page does, so neither discoverable-domains key can be combined with allowed_invite_domains_remove in one call.",
+    "要在該“可發現”列中關閉的郵箱域名。請按讀取結果中的拼寫填寫每個域名。關閉最後一個域名會關閉組織發現（新使用者無法再通過這種方式找到該組織；當前成員不受影響）。使用 allowed_invite_domains_remove 移除域名時，會像頁面上一樣已經將其在此處關閉，因此兩個 discoverable-domains 鍵都不能與 allowed_invite_domains_remove 在同一次呼叫中同時使用。"
+  ],
+  [
+    "A read of this key gives the tunnels. Send it alone, with at most 5 changes. What it adds is saved first. The admin confirms each removal after Apply. Only a revoked certificate can be added again. A new tunnel needs a certificate and a token to connect.",
+    "讀取此鍵會返回隧道。請單獨傳送此項，最多包含 5 項更改。其中新增的內容會先被儲存。管理員會在點擊“應用”後確認每一次移除。只有已吊銷的證書才能再次新增。新建隧道需要證書和令牌才能連線。"
+  ],
+  [
+    "Each connector has this switch on its own page. While it is off, members get none of the skills that the connector provides, and its tools keep working. A read of the connector's tool policies shows whether it is on. Send it alone.",
+    "每個連接器都在自己的頁面上有此開關。關閉時，成員不會獲得該連接器提供的任何技能，但其工具仍可正常使用。讀取連接器的工具策略可以顯示此開關是否開啟。請單獨傳送此項。"
+  ],
+  [
+    "Before it is turned off, the page warns: \\u201C${p3(Tc.body)}\\u201D On by default. ${kz}",
+    "在關閉前，頁面會警告：\\u201C${p3(Tc.body)}\\u201D 預設開啟。 ${kz}"
+  ],
+  [
+    "Off by default.${Gr} ${kz}",
+    "預設關閉。${Gr} ${kz}"
+  ],
+  [
+    "\\u201CRequire self-hosted compute\\u201D is on for your organization, which turns Anthropic-hosted environments off regardless of this setting.",
+    "\\u201C要求自託管計算\\u201D已為你的組織開啟，因此無論此設定如何，Anthropic 託管的環境都會關閉。"
+  ],
+  [
+    "${Cx} Turn off \\u201CRequire self-hosted compute\\u201D on the ${p5.cloudEnvironments.link} to change this.",
+    "${Cx} 要更改此項，請在 ${p5.cloudEnvironments.link} 上關閉\\u201C要求自託管計算\\u201D。"
+  ],
+  [
+    "Off also turns GitHub analytics off.",
+    "關閉此項也會關閉 GitHub 分析。"
+  ],
+  [
+    "the page warns before it is turned off",
+    "頁面會在關閉前發出警告"
+  ],
+  [
+    "`enabled` of browser_extension_settings",
+    "browser_extension_settings 的 `enabled`"
+  ],
+  [
+    "`enabled` of the code review settings, which have a route of their own",
+    "程式碼審查設定的 `enabled`，這些設定有自己的路由"
+  ],
+  [
+    "the organization's field of the same name",
+    "組織的同名欄位"
   ]
 ]

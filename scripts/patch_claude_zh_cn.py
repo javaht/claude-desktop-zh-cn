@@ -1727,22 +1727,25 @@ def patch_desktop_shell_asar(app: Path, lang_code: str, runtime_locale: str) -> 
     if not all(isinstance(catalog, dict) for catalog in (base, native, overlay, extra)):
         raise SystemExit(f"Unsupported desktop shell catalog JSON shape in {app_asar}")
 
+    def needs_overlay(catalog: dict, key: str, value: object, base_value: object) -> bool:
+        if not isinstance(value, str) or not value.strip() or value == base_value:
+            return False
+        current = catalog.get(key)
+        if not current:
+            return True
+        # 新版官方语言包会把部分条目保留为与 en-US 相同的英文占位值，
+        # 这类占位不能挡住项目 overlay 的中文译文；真实官方中文仍保留。
+        return base_value is not None and current == base_value
+
     additions = {
         key: value
         for key, value in overlay.items()
-        if key in base
-        and not native.get(key)
-        and isinstance(value, str)
-        and value.strip()
-        and value != base[key]
+        if key in base and needs_overlay(native, key, value, base[key])
     }
     extras = {
         key: value
         for key, value in extra.items()
-        if not native.get(key)
-        and isinstance(value, str)
-        and value.strip()
-        and value != base.get(key)
+        if needs_overlay(native, key, value, base.get(key))
     }
     if not additions and not extras:
         print(f"Desktop shell app.asar {runtime_locale} catalog already complete")

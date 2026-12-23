@@ -71,7 +71,39 @@ try {
         throw 'Updated ASAR entry content did not round-trip.'
     }
 
-    Write-Host 'PASS: ion-dist.asar detection and binary-safe archive round-trip.' -ForegroundColor Green
+    # 19.56994+ ships no i18n/en-US.json: the English source strings live in the JS
+    # bundle and only translated catalogs are shipped. Such an archive is valid.
+    $newLayout = Join-Path $temp 'source-new-layout'
+    $newAssets = Join-Path (Join-Path $newLayout 'assets') 'v1'
+    $newI18n = Join-Path $newLayout 'i18n'
+    $newDynamic = Join-Path $newI18n 'dynamic'
+    New-Item -ItemType Directory -Path $newAssets -Force | Out-Null
+    New-Item -ItemType Directory -Path $newDynamic -Force | Out-Null
+    [IO.File]::WriteAllText(
+        (Join-Path $newAssets 'index-newlayout.js'),
+        'const supported=["en-US","de-DE","fr-FR","ko-KR","ja-JP"];',
+        $utf8NoBom
+    )
+    [IO.File]::WriteAllText((Join-Path $newI18n 'ja-JP.json'), '{"hello":"Hello"}', $utf8NoBom)
+    [IO.File]::WriteAllText((Join-Path $newDynamic 'en-US.json'), '{"dynamic":"Dynamic"}', $utf8NoBom)
+    $newLayoutArchive = Join-Path $temp 'ion-dist-newlayout.asar'
+    New-AsarArchive $newLayout $newLayoutArchive
+    if (-not (Test-AsarFrontendArchive $newLayoutArchive)) {
+        throw 'Frontend archive without i18n/en-US.json was rejected.'
+    }
+
+    # An archive with the bundle but no i18n catalog at all is still rejected.
+    $noI18nLayout = Join-Path $temp 'source-no-i18n'
+    $noI18nAssets = Join-Path (Join-Path $noI18nLayout 'assets') 'v1'
+    New-Item -ItemType Directory -Path $noI18nAssets -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $noI18nAssets 'index-fixture.js'), 'const x=1;', $utf8NoBom)
+    $noI18nArchive = Join-Path $temp 'ion-dist-no-i18n.asar'
+    New-AsarArchive $noI18nLayout $noI18nArchive
+    if (Test-AsarFrontendArchive $noI18nArchive) {
+        throw 'Frontend archive without any i18n catalog should be rejected.'
+    }
+
+    Write-Host 'PASS: ion-dist.asar detection (including 19.56994+ layout without en-US.json) and binary-safe archive round-trip.' -ForegroundColor Green
 }
 finally {
     if (Test-Path -LiteralPath $temp) {

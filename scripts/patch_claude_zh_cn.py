@@ -1438,7 +1438,11 @@ def finalize_frontend_target(app: Path, target: dict[str, Any]) -> None:
         data = temporary.read_bytes()
         _header_size, _header_string, header = read_asar_header(data, temporary)
         paths = {relative for relative, _entry in walk_asar_entries(header)}
-        has_i18n = "i18n/en-US.json" in paths
+        # Claude Desktop 19.56994+ 不再随包附带 i18n/en-US.json（英文即源文案，
+        # 包内只发布已翻译语种的词表），只要存在任意一份 i18n 词表即可确认是前端包。
+        has_i18n = any(
+            path.startswith("i18n/") and path.endswith(".json") for path in paths
+        )
         has_bundle = any(re.search(r"(^|/)assets/(?:[^/]+/)?index-[^/]+\.js$", path) for path in paths)
         if not (has_i18n and has_bundle):
             raise SystemExit("重新打包后的 ion-dist.asar 未通过结构校验。")
@@ -1631,25 +1635,37 @@ def merge_frontend_locale(
     config = get_language_config(lang_code)
     source = app / FRONTEND_I18N_REL / "en-US.json"
     target = app / FRONTEND_I18N_REL / f"{target_locale}.json"
-    require_file(source)
     require_file(config["frontend_translation"])
 
-    en = load_json(source)
     zh_pack = load_json(config["frontend_translation"])
-    if not isinstance(en, dict) or not isinstance(zh_pack, dict):
+    if not isinstance(zh_pack, dict):
         raise SystemExit("Unsupported frontend i18n JSON shape.")
 
-    merged: dict[str, Any] = {}
-    translated = 0
-    fallback = 0
-    for key, value in en.items():
-        if key in zh_pack:
-            merged[key] = zh_pack[key]
-            if zh_pack[key] != value:
-                translated += 1
-        else:
-            merged[key] = value
-            fallback += 1
+    if source.is_file():
+        en = load_json(source)
+        if not isinstance(en, dict):
+            raise SystemExit("Unsupported frontend i18n JSON shape.")
+        merged: dict[str, Any] = {}
+        translated = 0
+        fallback = 0
+        for key, value in en.items():
+            if key in zh_pack:
+                merged[key] = zh_pack[key]
+                if zh_pack[key] != value:
+                    translated += 1
+            else:
+                merged[key] = value
+                fallback += 1
+        extra = len(set(zh_pack) - set(en))
+    else:
+        # Claude Desktop 19.56994+ 不再随包附带 i18n/en-US.json：英文就是源码文案，
+        # 包内只发布已翻译语种的词表。此时直接把项目词表作为目标语种词表写入。
+        merged = {
+            key: value for key, value in zh_pack.items() if isinstance(value, str) and value.strip()
+        }
+        translated = len(merged)
+        fallback = 0
+        extra = 0
 
     # 部分消息只以 defaultMessage 出现在 JS bundle 中，en-US 词表里没有对应 id。
     # 它们无法通过上面的按键合并进入词表，需要在合并后单独注入当前语言词表。
@@ -1665,7 +1681,6 @@ def merge_frontend_locale(
         print(f"Injected {js_added} JS-only frontend messages into {target_locale}")
 
     save_json(target, merged)
-    extra = len(set(zh_pack) - set(en))
     print(f"Installed frontend {target_locale}: {translated} translated, {fallback} fallback, {extra} extra old keys ignored")
     return translated, fallback, extra
 

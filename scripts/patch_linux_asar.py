@@ -104,6 +104,23 @@ def merge_catalog(base_path: Path, overlay_path: Path, target_path: Path) -> tup
     return translated, len(base) - translated
 
 
+def install_frontend_catalog(work: Path, source_code: str, target_code: str) -> tuple[int, int]:
+    """Install the frontend catalog: merge into en-US when present, else write the pack as-is."""
+    overlay_path = patcher.RESOURCES / f"frontend-{source_code}.json"
+    target_path = work / "i18n" / f"{target_code}.json"
+    en_us_path = work / "i18n" / "en-US.json"
+    if en_us_path.exists():
+        return merge_catalog(en_us_path, overlay_path, target_path)
+    # Claude Desktop 19.56994+ 不再随包附带 i18n/en-US.json（英文即源文案，
+    # 包内只发布已翻译语种的词表），直接把项目词表作为目标语种词表写入。
+    overlay = patcher.load_json(overlay_path) if overlay_path.exists() else {}
+    if not isinstance(overlay, dict):
+        raise SystemExit(f"词表格式不受支持: {overlay_path}")
+    patcher.save_json(target_path, overlay)
+    translated = sum(1 for value in overlay.values() if isinstance(value, str) and value.strip())
+    return translated, 0
+
+
 def desktop_status(archive: Path, state: Path | None = None) -> tuple[str, str, str]:
     """Return the status, original SHA-256, and SHA-256 of the current archive."""
     data = archive.read_bytes()
@@ -857,11 +874,7 @@ def patch(resources: Path, lang: str, output: Path | None = None) -> None:
         frame_messages = patcher.install_frame_shell_locale_in(work, source_code, target_code)
         if frame_messages:
             log(f"已安装 frame-shell 词表 {target_code}: {frame_messages} 条")
-        translated, fallback = merge_catalog(
-            work / "i18n" / "en-US.json",
-            patcher.RESOURCES / f"frontend-{source_code}.json",
-            work / "i18n" / f"{target_code}.json",
-        )
+        translated, fallback = install_frontend_catalog(work, source_code, target_code)
         log(
             f"已合并前端词表 {target_code}: {translated} 条已翻译，"
             f"{fallback} 条保留英文"

@@ -1737,7 +1737,9 @@ function Test-AsarFrontendArchive {
     try {
         $parsed = Read-AsarHeaderFromFile $AsarPath
         $paths = @(Get-AsarEntryPaths $parsed["Header"])
-        $hasI18n = $paths -contains "i18n/en-US.json"
+        # 19.56994+ 起官方包不再附带 i18n/en-US.json（英文即源文案，只随包发布已翻译语种词表），
+        # 只要包内存在任意一份 i18n 词表，就足以确认这是前端包。
+        $hasI18n = @($paths | Where-Object { $_ -match '^i18n/(?:[^/]+/)?[^/]+\.json$' }).Count -gt 0
         $hasBundle = @($paths | Where-Object { $_ -match '(^|/)assets/(?:[^/]+/)?index-[^/]+\.js$' }).Count -gt 0
         return ($hasI18n -and $hasBundle)
     }
@@ -5029,6 +5031,7 @@ namespace ClaudeZhPatch
     {
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
         private static readonly Regex FrontendIndexRe = new Regex("(^|/)assets/(?:[^/]+/)?index-[^/]+\\.js$", RegexOptions.Compiled);
+        private static readonly Regex FrontendI18nRe = new Regex("^i18n/(?:[^/]+/)?[^/]+\\.json$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static int Align4(int value)
         {
@@ -5158,7 +5161,7 @@ namespace ClaudeZhPatch
                 for (int i = 0; i < paths.Count; i++)
                 {
                     string p = paths[i];
-                    if (!hasI18n && string.Equals(p, "i18n/en-US.json", StringComparison.OrdinalIgnoreCase))
+                    if (!hasI18n && FrontendI18nRe.IsMatch(p))
                     {
                         hasI18n = true;
                     }

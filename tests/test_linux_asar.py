@@ -108,6 +108,28 @@ class LinuxAsarPatcherTests(unittest.TestCase):
             provider_script = patcher.read_asar_entry(data, header_size, header, "assets/shared-1.js").decode()
             self.assertIn('const labels={gateway:"网关"};const provider="gateway";', provider_script)
 
+    def test_install_without_en_us_catalog(self):
+        """19.56994+ ships no i18n/en-US.json; the resource pack becomes the target catalog."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            resources = tmp / "resources"
+            source = tmp / "source"
+            resources.mkdir()
+            make_frontend(source)
+            (source / "i18n" / "en-US.json").unlink()
+            (source / "i18n" / "ja-JP.json").write_text(json.dumps({"hello": "Hello"}), encoding="utf-8")
+            patcher.build_asar(source, resources / "ion-dist.asar")
+
+            output = tmp / "patched.asar"
+            run_patch(resources, "zh-CN", output)
+
+            data = output.read_bytes()
+            header_size, _header_string, header = patcher.read_asar_header(data, output)
+            catalog = json.loads(patcher.read_asar_entry(data, header_size, header, "i18n/zh-Hans.json"))
+            pack = json.loads((patcher.RESOURCES / "frontend-zh-CN.json").read_text(encoding="utf-8"))
+            key = next(iter(pack))
+            self.assertEqual(catalog[key], pack[key])
+
     def test_js_only_messages_and_frame_shell_are_installed(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

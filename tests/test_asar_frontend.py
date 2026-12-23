@@ -15,14 +15,15 @@ spec.loader.exec_module(patcher)
 NEEDLE = '"en-US","de-DE","fr-FR","ko-KR","ja-JP"'
 
 
-def make_frontend_source(root: Path) -> None:
+def make_frontend_source(root: Path, include_en_us: bool = True) -> None:
     assets = root / "assets" / "v1"
     i18n = root / "i18n"
     dynamic = i18n / "dynamic"
     for directory in (assets, dynamic):
         directory.mkdir(parents=True, exist_ok=True)
     (assets / "index-abc.js").write_text(f'const l=[{NEEDLE}];', encoding="utf-8")
-    (i18n / "en-US.json").write_text('{"hello":"Hello"}', encoding="utf-8")
+    if include_en_us:
+        (i18n / "en-US.json").write_text('{"hello":"Hello"}', encoding="utf-8")
     (dynamic / "en-US.json").write_text('{"m":"Model"}', encoding="utf-8")
     (root / "index.html").write_text("<html></html>", encoding="utf-8")
 
@@ -146,6 +147,54 @@ class AsarFrontendTests(unittest.TestCase):
             self.assertEqual(updated["ElectronAsarIntegrity"]["Resources/ion-dist.asar"]["hash"], new_hash)
             self.assertEqual(updated["ElectronAsarIntegrity"]["Resources/app.asar"]["hash"], app_hash)
             patcher.verify_electron_asar_integrity(app)
+
+    def test_prepare_and_finalize_frontend_target_without_en_us_catalog(self):
+        """19.56994+ ships translated catalogs only (no i18n/en-US.json)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            app = tmp / "Claude.app"
+            resources = app / "Contents/Resources"
+            resources.mkdir(parents=True)
+            source = tmp / "source"
+            make_frontend_source(source, include_en_us=False)
+            (source / "i18n" / "ja-JP.json").write_text('{"hello":"Hello"}', encoding="utf-8")
+            patcher.build_asar(source, resources / "ion-dist.asar")
+
+            app_source = tmp / "app-source"
+            app_source.mkdir()
+            (app_source / "main.js").write_text("// main", encoding="utf-8")
+            patcher.build_asar(app_source, resources / "app.asar")
+            info = {"CFBundleIdentifier": "com.example.test"}
+            (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info, fmt=plistlib.FMT_BINARY))
+
+            target = patcher.prepare_frontend_target(app)
+            try:
+                work = target["work"]
+                self.assertFalse((work / "i18n/en-US.json").exists())
+                (work / "i18n/zh-Hans.json").write_text('{"hello":"你好"}', encoding="utf-8")
+                patcher.finalize_frontend_target(app, target)
+            finally:
+                patcher.cleanup_frontend_target(target)
+
+            self.assertEqual(
+                patcher.read_frontend_entry(app, "i18n/zh-Hans.json"),
+                '{"hello":"你好"}'.encode(),
+            )
+
+    def test_merge_frontend_locale_without_en_us_catalog(self):
+        """Without en-US.json the resource pack becomes the target locale catalog."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            app = tmp / "Claude.app"
+            i18n = app / patcher.FRONTEND_I18N_REL
+            i18n.mkdir(parents=True)
+            (i18n / "ja-JP.json").write_text('{"hello":"Hello"}', encoding="utf-8")
+
+            pack = json.loads((ROOT / "resources/frontend-zh-CN.json").read_text(encoding="utf-8"))
+            key = next(iter(pack))
+            patcher.merge_frontend_locale(app, "zh-CN", "zh-Hans")
+            merged = json.loads((i18n / "zh-Hans.json").read_text(encoding="utf-8"))
+            self.assertEqual(merged[key], pack[key])
 
     def test_directory_mode_is_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:

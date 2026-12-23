@@ -19,9 +19,17 @@ macOS 双击 `install-mac.command`；Windows 双击 `install-windows.bat` 后按
 私信客服领取1r体验金，一键上车：<a href="https://tokenmetro.com">https://tokenmetro.com</a></td>
 </tr>
 <tr>
+<td width="250" align="center" valign="middle"><a href="https://aixzs.cc"><img src="docs/images/aixzs.png" alt="AI小助手" width="100%"></a></td>
+<td valign="middle"><strong>AI小助手</strong> - 自建号池-原版纯血Claude Opus5.5。<br>
+相对官方价格：Claude 0.8折、GPT 1折、DeepSeek0.1折。<br>
+注册就送4000万Token，不玩套路，支持任意指纹模型检测。<br>
+领取地址：<a href="https://aixzs.cc">https://aixzs.cc</a>；注册邀请码：EEA888HP</td>
+</tr>
+<tr>
 <td width="250" align="center" valign="middle"><img src="docs/images/sponsor-author.png" alt="微信赞赏支持作者" width="140"></td>
 <td valign="middle"><strong>支持作者</strong> - 如果本项目对你有帮助，欢迎微信扫码赞赏支持作者！<br>
-感谢每一份认可与鼓励，所有赞助都将用于本项目的持续维护、跟进新版本与测试设备支持。☕</td>
+感谢每一份认可与鼓励，所有赞助都将用于本项目的持续维护、<br>
+跟进新版本与测试设备支持。☕</td>
 </tr>
 </table>
 

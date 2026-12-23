@@ -142,8 +142,25 @@ const body = makeLeaf("body");
 const notice = makeLeaf("div", "  " + (zh ? EN : ZH) + " ");
 const curly = makeLeaf("div", zh ? EN.replace(/'/g, "’") : EN);
 const windowNode = makeLeaf("span", zh ? "500K context window" : "500K " + (__ZH_WINDOW__));
+const modelNode = makeLeaf("span", "mythos-magpie-9614455465");
+const model1mNode = makeLeaf("span", "mythos-magpie-9614455465[1m]");
+const claudeModelNode = makeLeaf("span", "claude-sonnet-5");
+const skippedModelNode = makeLeaf("code", "mythos-magpie-9614455465", true);
 const skippedCode = makeLeaf("code", zh ? EN : ZH, true);
 const skippedMessage = makeLeaf("div", zh ? EN : ZH, true);
+globalThis["claude.settings"] = {
+  Custom3pSetup: {
+    bootstrapStateStore: {
+      getStateSync() {
+        return {bootstrapBundle: {modelSelectorConfig: [{
+          id: "code",
+          models: [{id: "mythos-magpie-9614455465", name: "DeepSeek V4.1 Flash · DeepSeek"}],
+        }]}};
+      },
+      onStateChange() {},
+    },
+  },
+};
 globalThis.document = {
   documentElement: {
     lang: LOCALE, nodeType: 1, closest() { return null; }, querySelectorAll() { return []; },
@@ -174,6 +191,14 @@ if (skippedCode.text.nodeValue !== (zh ? EN : ZH))
   throw new Error("code node was changed");
 if (skippedMessage.text.nodeValue !== (zh ? EN : ZH))
   throw new Error("message node was changed");
+if (modelNode.text.nodeValue !== "DeepSeek V4.1 Flash · DeepSeek")
+  throw new Error("model label not mapped: " + JSON.stringify(modelNode.text.nodeValue));
+if (model1mNode.text.nodeValue !== "DeepSeek V4.1 Flash · DeepSeek 1M")
+  throw new Error("1M model label not mapped: " + JSON.stringify(model1mNode.text.nodeValue));
+if (claudeModelNode.text.nodeValue !== "claude-sonnet-5")
+  throw new Error("Claude model id was changed: " + JSON.stringify(claudeModelNode.text.nodeValue));
+if (skippedModelNode.text.nodeValue !== "mythos-magpie-9614455465")
+  throw new Error("skipped model node was changed");
 console.log("ok");
 """
         for code, lang, runtime_locale in (

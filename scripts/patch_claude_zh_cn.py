@@ -862,7 +862,53 @@ var R={},K;
 for(K in M)if(Object.prototype.hasOwnProperty.call(M,K))R[M[K]]=K;
 var EN=/(\d+(?:\.\d+)?\s*[KMG])\s+context window/i;
 var ZH=/(\d+(?:\.\d+)?\s*[KMG])\s+(?:上下文窗口|上下文視窗)/;
+var ML={};
 var initialZh=null;
+function isClaudeId(id){
+  return /^claude-/i.test(id)||/^(?:honly-)?[a-z]+-v\d+/i.test(id);
+}
+function collectModelLabels(state){
+  var b=state&&state.bootstrapBundle,cfg=b&&b.modelSelectorConfig;
+  if(!Array.isArray(cfg))return false;
+  var base={},i,j,models,m,id,name;
+  for(i=0;i<cfg.length;i++){
+    models=cfg[i]&&cfg[i].models;
+    if(!Array.isArray(models))continue;
+    for(j=0;j<models.length;j++){
+      m=models[j];
+      if(!m||typeof m.id!=="string"||typeof m.name!=="string")continue;
+      id=m.id.replace(/\[1m\]$/i,"");
+      name=m.name.trim();
+      if(!id||!name||name===id||isClaudeId(id))continue;
+      if(!has(base,id))base[id]=name;
+    }
+  }
+  var next={},k,nk;
+  for(k in base)if(has(base,k)){
+    next[k]=base[k];
+    nk=k+"[1m]";
+    next[nk]=/1M$/.test(base[k])?base[k]:base[k]+" 1M";
+  }
+  ML=next;
+  return true;
+}
+var mlBound=false;
+function initModelLabels(){
+  if(mlBound)return;
+  try{
+    var api=g["claude.settings"]&&g["claude.settings"].Custom3pSetup;
+    var store=api&&api.bootstrapStateStore;
+    if(!store)return;
+    mlBound=true;
+    var onUpdate=function(state){if(collectModelLabels(state)&&typeof rescan==="function")rescan()};
+    if(store.onStateChange)try{store.onStateChange(onUpdate)}catch(e){}
+    var hadSync=false;
+    if(store.getStateSync)try{hadSync=collectModelLabels(store.getStateSync())}catch(e){}
+    if(store.getState&&store.getState().then)store.getState().then(function(s){
+      if(collectModelLabels(s)&&!hadSync&&typeof rescan==="function")rescan();
+    },function(){});
+  }catch(e){}
+}
 function isZh(){
   try{var s=localStorage.getItem("spa:locale");if(s)return /^zh/i.test(s)}catch(e){}
   var l=document.documentElement.lang;
@@ -882,7 +928,8 @@ function one(n){
   var s=n.nodeValue,t=s.trim();
   if(!t)return;
   var r;
-  if(isZh()){
+  if(has(ML,t)){r=ML[t];}
+  else if(isZh()){
     if(t.toLowerCase().indexOf("context window")>=0&&EN.test(t)){r=t.replace(EN,"$1 "+L);}
     else{var k=norm(t);if(has(M,k))r=M[k];}
   }else{
@@ -911,7 +958,7 @@ new MutationObserver(function(ms){
 new MutationObserver(rescan).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 window.addEventListener("storage",function(e){if(!e.key||e.key==="spa:locale")rescan()});
 var api=g["claude.hybrid"]&&g["claude.hybrid"].DesktopIntl;
-function boot(){rescan()}
+function boot(){initModelLabels();rescan()}
 if(api&&api.getInitialLocale){
   try{api.getInitialLocale().then(function(r){
     var l=r&&(r.locale||r.language);

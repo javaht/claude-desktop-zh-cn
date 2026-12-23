@@ -1205,5 +1205,7 @@
   "0JHh2hcen9": "将你在 {site} 的登录信息复制到 {name} 的浏览器",
   "hJWBsyF96x": "Claude 会将你在 {site} 的登录信息复制到 {name} 的浏览器。",
   "ICWNrwklBY": "列出你在 {browser} 中已登录的站点，以便将它们带入此云会话的浏览器",
-  "cRVVOOCDhw": "远程控制"
+  "cRVVOOCDhw": "远程控制",
+  "H2Nz3JToZB": "更改其某项安全设置",
+  "pjnfqPcSWB": "Claude 将更改其某项安全设置。"
 }

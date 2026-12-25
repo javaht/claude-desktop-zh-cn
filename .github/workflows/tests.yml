@@ -49,6 +49,7 @@ jobs:
           ./tests/Test-ProcessStopRace.ps1
           ./tests/Test-AppxRestartTarget.ps1
           ./tests/Test-CoworkPatch.ps1
+          ./tests/Test-UnpackagedSelection.ps1
       - name: PowerShell 7 跨平台测试
         if: runner.os == 'Linux'
         shell: pwsh

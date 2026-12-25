@@ -285,6 +285,14 @@ function Test-UnpackagedClaudeAppDirectory {
         (Test-Path -LiteralPath (Join-Path $Directory.FullName "resources"))
 }
 
+function Test-UnpackagedClaudeDeadDirectory {
+    param([string]$Path)
+
+    # Squirrel 更新完成后会给旧版本目录写入 .dead 标记并等待清理；这类目录已退出使用，
+    # 不能作为补丁目标，否则补丁会写进即将被删除的目录。
+    return (Test-Path -LiteralPath (Join-Path $Path ".dead"))
+}
+
 function Get-CustomClaudePaths {
     $custom = @()
     if ($script:ExplicitClaudePath) { $custom += $script:ExplicitClaudePath }
@@ -563,15 +571,18 @@ function Get-ClaudeResourcesPath {
     # 后，前几步往空目录里"成功"写入资源，最后在注册语言时才报
     # "未找到前端 JS bundle"。这里要求候选目录真的能定位到前端 JS，否则跳过并
     # 尝试下一个候选；全部无效时回退商店版（AppX）检测。
-    $rejectedHints = @()
     foreach ($candidatePath in $script:DetectedUnpackagedClaudePaths) {
         $candidateResources = Join-Path $candidatePath "resources"
+        if (Test-UnpackagedClaudeDeadDirectory $candidatePath) {
+            Write-Host "  [提示] 跳过 ${candidatePath}（带 .dead 标记，已停用的旧版本目录）" -ForegroundColor Yellow
+            continue
+        }
         if (-not (Test-Path $candidateResources)) {
-            $rejectedHints += "  跳过 ${candidatePath}（缺少 resources 目录）"
+            Write-Host "  [提示] 跳过 ${candidatePath}（缺少 resources 目录）" -ForegroundColor Yellow
             continue
         }
         if (-not (Test-FrontendBundleAvailable $candidateResources)) {
-            $rejectedHints += "  跳过 ${candidatePath}（前端 JS bundle 缺失，版本 $(Get-ClaudeExeProductVersion $candidatePath)，疑似残留旧版本目录）"
+            Write-Host "  [提示] 跳过 ${candidatePath}（未找到可用的前端 JS bundle，版本 $(Get-ClaudeExeProductVersion $candidatePath)）" -ForegroundColor Yellow
             continue
         }
 
@@ -590,17 +601,13 @@ function Get-ClaudeResourcesPath {
     }
 
     if ($script:DetectedUnpackagedClaudePaths.Count -gt 0) {
-        Write-Host "  [警告] 以下本地 app-* 目录无法作为补丁目标：" -ForegroundColor Yellow
-        foreach ($hint in $rejectedHints) {
-            Write-Host $hint -ForegroundColor Yellow
-        }
-        Write-Host "  [提示] 继续尝试商店版（AppX）安装检测。" -ForegroundColor Yellow
+        Write-Host "  [提示] 本地 app-* 目录均未通过前端资源校验，继续尝试商店版（AppX）安装检测。" -ForegroundColor Yellow
     }
 
     $claudePath = Find-ClaudePath
     if (-not $claudePath) {
         if ($script:DetectedUnpackagedClaudePaths.Count -gt 0) {
-            throw "未找到可补丁的 Claude Desktop 安装：本地 app-* 目录均缺前端 bundle，商店版也未检测到。请确认 Claude Desktop 已完整安装（安装后至少启动过一次），或清理旧 app-* 目录后重试。"
+            throw "未找到可补丁的 Claude Desktop 安装：本地 app-* 目录均不可用（原因见上方跳过提示），商店版也未检测到。请确认 Claude Desktop 已完整安装（安装后至少启动过一次），或清理旧 app-* 目录后重试。"
         }
         throw "未找到 Claude Desktop 安装。若使用非标准目录安装（如 Scoop 等），可通过设置环境变量 CLAUDE_PATH 指向安装目录后重试。"
     }
@@ -2987,7 +2994,13 @@ function Merge-LocaleOverride {
     }
 
     if ($merged.Changed -gt 0) {
-        [IO.File]::WriteAllText($targetPath, $merged.Json, (New-Object System.Text.UTF8Encoding($false)))
+        try {
+            [IO.File]::WriteAllText($targetPath, $merged.Json, (New-Object System.Text.UTF8Encoding($false)))
+        }
+        catch {
+            Write-Host "  [提示] 写回 en-US 词库失败，跳过中英合并: $($_.Exception.Message)" -ForegroundColor DarkYellow
+            return 0
+        }
     }
     return $merged.Changed
 }

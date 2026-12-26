@@ -19430,5 +19430,1189 @@
   [
     "Entries use the `allowedEgressHosts` format: `host`, `host:port`, or `*.example.com` for its subdomains only. An IPv6 address goes in brackets, such as `[2001:db8::5]`, and a single-label name such as `intranet` is matched exactly. A bare `*` admits every site. A listed site gets the first matching certificate without asking. If a TLS-inspecting proxy asks for a certificate in a site\\u2019s place, list that site, not the proxy. Unlisted sites get none from these panes, which also make no background requests to a host you declared unless an entry names it. Only machine-wide device management can set it: a value from per-user Windows policy or the local configuration file is shown but not applied. A change applies at the next start.",
     "条目沿用 `allowedEgressHosts` 的格式：`host`、`host:port` 或仅匹配子域名的 `*.example.com`。IPv6 地址需加方括号，例如 `[2001:db8::5]`。像 `intranet` 这样的单标签名称须完全匹配。单独的 `*` 允许所有站点。站点列入列表后，应用会直接使用首个匹配的证书，不另行询问。如果检查 TLS 的代理代替站点请求证书，请将站点加入列表。未列出的站点不会从这些窗格获得证书。这些窗格也不会向你声明的主机发送后台请求，除非有条目列出该主机。只有整机级设备管理才能设置此值。来自单用户 Windows 策略或本地配置文件的值会显示，但不会生效。更改将在下次启动时生效。"
+  ],
+  [
+    "Not covered: web search, models, MCP servers, and EDR.\\n\\n- **Entries:** a host, a wildcard (`*.corp.com`, subdomains only), `$packageManagers` or `*` for all.\\n- **Limited:** `{\"host\": \"*\", \"tools\": [\"WebFetch\"]}` opens public pages to web fetch. With no plain entry, the rest counts as unset, unless you add `none.invalid`. Older apps and terminal Claude Code read an empty list.\\n- **Built-in browser:** limited by any plain entry but `*`, or an empty list.\\n- **Charts:** can load from listed library sites.\\n- **Code:** any list but `*` locks the shell sandbox on. So does an unset one, unless a local file alone configures the app and `blockReadsOutsideWorkingDirectories` is off. Claude Code managed settings usually win without `parentSettingsBehavior: merge`.",
+    "不涵盖：网页搜索、模型、MCP 服务器和 EDR。\\n\\n- **条目：** 主机、通配符（\\`*.corp.com\\`，仅子域名）、\\`$packageManagers\\`，或用 \\`*\\` 表示全部。\\n- **受限：** \\`{\\\"host\\\": \\\"*\\\", \\\"tools\\\": [\\\"WebFetch\\\"]}\\` 向网页抓取开放公开页面。若没有普通条目，其余部分视为未设置，除非添加 \\`none.invalid\\`。旧版应用和终端 Claude Code 将空列表视为未设置。\\n- **内置浏览器：** 受除 \\`*\\` 外的任何普通条目或空列表限制。\\n- **图表：** 可从列出的库站点加载。\\n- **Code：** 除 \\`*\\` 外的任何列表都会锁定 shell 沙箱。未设置也会锁定，除非仅由本地文件配置应用且 \\`blockReadsOutsideWorkingDirectories\\` 已关闭。如果未设置 \\`parentSettingsBehavior: merge\\`，Claude Code 的托管设置通常优先。"
+  ],
+  [
+    "The host serves the model catalog's rows to Desktop, which fetches no catalog itself",
+    "主机把模型目录的条目提供给桌面版，桌面版自身不抓取目录"
+  ],
+  [
+    "Desktop reads it from the device's own profile alone, whichever host runs the sessions",
+    "桌面版只从设备自身的配置文件读取此值，不论哪台主机运行会话"
+  ],
+  [
+    "The host offers the cards and its connectors' widgets only while its policy document sets this to true",
+    "只有当主机策略文档将此值设为 true 时，主机才会提供卡片及其连接器小组件"
+  ],
+  [
+    "The host keeps each user's own choice, and tells Claude what it may save to memory",
+    "主机会保留每位用户自己的选择，并告知 Claude 可以保存哪些内容到记忆"
+  ],
+  [
+    "Whether users of a self-hosted session host may let Claude save sensitive topics to memory. Only the host reads it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "是否允许自托管会话主机的用户让 Claude 将敏感话题保存到记忆。只有主机会读取此值：应用中的任何内容都不会读取它，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "The host turns off what this covers unless the document turns it on, and tells the app",
+    "除非文档将其开启，否则主机会关闭此设置涵盖的内容，并告知应用"
+  ],
+  [
+    "The host tells Desktop and the web app for how many days they may keep copies, and none while this is off",
+    "主机会告知桌面版和 Web 应用可以保留副本的天数，关闭时则不保留任何副本"
+  ],
+  [
+    "Whether the page keeps copies of a self-hosted session host's conversations. The app takes it from that host's answer alone, for the page, and nothing that a session's process starts with depends on it",
+    "页面是否保留自托管会话主机对话的副本。应用仅根据该主机的回答为页面决定，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "The host starts the sessions, so it decides whether a shell command that no safety check reviewed asks first",
+    "由主机启动会话，因此由主机决定未经过安全检查的 shell 命令是否先询问"
+  ],
+  [
+    "Only Code sessions on SSH hosts can have the mode, and only where an admin sets this to false. Left out, it stays off",
+    "只有 SSH 主机上的 Code 会话可以使用此模式，且仅在管理员将此值设为 false 时可用；留空则保持关闭"
+  ],
+  [
+    "The host limits which addresses its sessions' tools reach, and an older one reads a list of objects alone as empty",
+    "主机限制其会话工具可访问的地址，旧版主机单独读取对象列表时会将其视为空"
+  ],
+  [
+    "Beside a host, Desktop puts no security agent in its virtual machine, even where the host runs commands there",
+    "在与主机并行运行时，桌面版不会在其虚拟机中放置安全代理，即使主机在那里运行命令"
+  ],
+  [
+    "Concerns the vendor agent in Desktop's virtual machine, which Desktop does not install beside a host",
+    "涉及桌面版虚拟机中的厂商代理；与主机并行运行时，桌面版不会安装该代理"
+  ],
+  [
+    "Beside a host, Desktop's local virtual machine only runs the commands that the host sends, with default settings",
+    "在与主机并行运行时，桌面版本地虚拟机仅使用默认设置运行主机发送的命令"
+  ],
+  [
+    "Its recorder exists only on installs signed in to claude.ai, which a self-hosted install never is",
+    "其记录器仅存在于登录 claude.ai 的安装中，而自托管安装从不登录 claude.ai"
+  ],
+  [
+    "Beside a host, the mirror serves neither Desktop's updates nor the virtual machine's image",
+    "与主机并行运行时，镜像既不提供桌面版更新，也不提供虚拟机镜像"
+  ],
+  [
+    "The host offers one reserved feature in the artifacts that it keeps unless this reserved setting is false",
+    "除非此保留设置为 false，否则主机在其保留的 Artifact 中提供一个保留功能"
+  ],
+  [
+    "Read each time an artifact's page starts or its shell records. Nothing that a session's process starts with depends on it",
+    "每次 Artifact 页面启动或其 shell 记录时读取。会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "The host lets the artifacts that it keeps ask for the camera, microphone, and motion only while this is true",
+    "只有当此值为 true 时，主机才允许其保留的 Artifact 请求摄像头、麦克风和动作访问权限"
+  ],
+  [
+    "Whether an artifact's page may load video players. It is read at each page that is served, and nothing that a session's process starts with depends on it",
+    "Artifact 页面是否可以加载视频播放器。每次提供页面时读取，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "The host lets an artifact load script libraries and fonts from public sites only while this is on",
+    "只有当此设置开启时，主机才允许 Artifact 从公共站点加载脚本库和字体"
+  ],
+  [
+    "Whether a session host lets an artifact load public libraries and fonts. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "会话主机是否允许 Artifact 加载公共库和字体。只有主机会执行此设置：应用中的任何内容都不会读取它，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "Where Code sessions run on a self-hosted session host, users pick a session's repository from this list and cannot type an address.\n\n- **\\`https://github.example.com/*\\`:** offers each user their own repositories on that server. Needs relay 0.0.25 or later.\n- **Unset or empty:** no repository is offered, and a session starts in the environment's own workspace.\n- **Sessions on the device or over SSH:** the key has no effect.",
+    "当 Code 会话在自托管会话主机上运行时，用户从该列表中选择会话的仓库，无法输入地址。\\n\\n- **\\`https://github.example.com/*\\`：** 为该服务器上的每位用户提供其自己的仓库。需要 relay 0.0.25 或更高版本。\\n- **未设置或为空：** 不提供任何仓库，会话在环境自身的工作区中启动。\\n- **设备上或通过 SSH 的会话：** 此键无效。"
+  ],
+  [
+    "Other apps can read window titles. True lifts no organization\\u2019s data restrictions. On third-party deployments, only pop-outs show names. Not covered: windows that an artifact opens.\n\nMDM profile only, read at launch. An unreadable profile hides names. A first profile blocks WSL (see \\`disableWslSessions\\`).\n\nUpdate Claude Desktop first. Older versions can lose settings, and on Windows turn computer use off if a machine policy holds only this key.",
+    "其他应用可以读取窗口标题。设为 true 不会解除任何组织的数据限制。第三方部署中，只有弹出窗口会显示名称。不涵盖：Artifact 打开的窗口。\\n\\n仅限 MDM 配置文件，启动时读取。无法读取配置文件时会隐藏名称。首个配置文件会阻止 WSL（见 \\`disableWslSessions\\`）。\\n\\n请先更新 Claude Desktop。旧版本可能会丢失设置，且在 Windows 上，如果机器策略只包含此键，请关闭电脑使用。"
+  ],
+  [
+    "With this on:\n\n- Artifacts still render locally, without online videos.\n- Excel files in the Code tab preview only through Claude\\u2019s workspace (the local VM).\n- Spellcheck underlines are off on Linux.\n- The Code tab\\u2019s pull request bar stops updating or adding GitLab merge requests and Gerrit changes. GitHub pull requests still show. Claude Code may still check GitLab or Gerrit unless Block nonessential telemetry is on.\n\nWindows still downloads a dictionary for a language it cannot check natively.",
+    "开启后：\\n\\n- Artifact 仍会在本地渲染，但不加载在线视频。\\n- Code 标签页中的 Excel 文件仅通过 Claude 的工作区（本地虚拟机）预览。\\n- Linux 上拼写检查下划线关闭。\\n- Code 标签页的拉取请求栏停止更新或添加 GitLab 合并请求及 Gerrit 更改。GitHub 拉取请求仍会显示。除非开启“阻止非必要遥测”，否则 Claude Code 仍可能检查 GitLab 或 Gerrit。\\n\\nWindows 仍会为无法原生检查的语言下载词典。"
+  ],
+  [
+    "How well the scan catches unsafe skills depends on your model. A skill judged possibly unsafe becomes usable with a caution. Scan tokens count toward the user's usage and token limit.\n\nThe app does not scan:\n- plugins\n- skills saved before you turn this on\n- skill files changed any other way, such as by a Code session\n- skills loaded from \\`.claude/skills\\` folders\n- a skill's PDFs, lock files, and some image, font, audio, and video types\n- a skill's programs, archives, Office files, and others it can't read, which bring a caution\n\nWith \\`otlpEndpoint\\` set and \\`otlpDesktopLogLevel\\` not \\`off\\`, the app sends your collector one record for each finished scan. It holds the skill's name, a scan id, the verdict and the model's summary, which may quote the skill.",
+    "扫描识别不安全技能的效果取决于你使用的模型。被判为可能不安全的技能会在有警告的情况下使用。扫描令牌会计入用户的用量和令牌限制。\\n\\n应用不会扫描：\\n- 插件\\n- 开启此功能前保存的技能\\n- 以其他方式更改的技能文件，例如通过 Code 会话更改的\\n- 从 \\`.claude/skills\\` 文件夹加载的技能\\n- 技能中的 PDF、锁定文件以及部分图像、字体、音频和视频类型\\n- 技能中的程序、归档、Office 文件及其无法读取的其他内容，这些会带来警告\\n\\n设置 \\`otlpEndpoint\\` 且 \\`otlpDesktopLogLevel\\` 不为 \\`off\\` 时，应用会为每次完成的扫描向你的收集器发送一条记录，包含技能名称、扫描 ID、判定结果和模型摘要，摘要可能会引用技能内容。"
+  ],
+  [
+    "Claude can read and write in each listed folder unless its \\`mode\\` is \\`ro\\`. An empty list allows none.\\n\\n- **Paths:** \\`~\\` and these expand per user: ",
+    "除非其 \\`mode\\` 为 \\`ro\\`，否则 Claude 可以在列出的每个文件夹中读取和写入。空列表不授予任何权限。\\n\\n- **路径：** \\`~\\` 和以下路径会按用户展开："
+  ],
+  [
+    "False also turns off app permissions and full access. Installed apps stay on the computer and work again when this is back on.\\n\\n",
+    "设为 false 也会关闭应用权限和完全访问权限。已安装的应用会保留在电脑上，重新开启后可再次使用。\\n\\n"
+  ],
+  [
+    "Applies to every account. Permissions already given are paused, not removed. Camera, microphone, and location are not covered.\\n\\n",
+    "适用于所有账号。已授予的权限会暂停而非移除。摄像头、麦克风和位置不在此范围内。\\n\\n"
+  ],
+  [
+    "Access already given is paused, not removed. Not covered: local MCP servers, desktop extensions, and programs an app already set to run on their own.\\n\\n",
+    "已授予的访问权限会暂停而非移除。不涵盖：本地 MCP 服务器、桌面扩展以及已允许自行运行的程序。\\n\\n"
+  ],
+  [
+    "Computer use is now turned on on this device.",
+    "此设备上的电脑使用现已开启。"
+  ],
+  [
+    "Claude Code is signed in to a different account or organization",
+    "Claude Code 登录了其他账号或组织"
+  ],
+  [
+    "Cloud provider check timed out",
+    "云提供商检查超时"
+  ],
+  [
+    "Your organization's servers don't let this widget use its tools. You can ask Claude directly.",
+    "你所在组织的服务器不允许此小组件使用其工具。你可以直接询问 Claude。"
+  ],
+  [
+    "The folder was not added to the project",
+    "该文件夹未添加到项目"
+  ],
+  [
+    "The desktop app couldn't list the folder",
+    "桌面应用无法列出该文件夹"
+  ],
+  [
+    "The file was replaced while it was being read",
+    "读取时文件已被替换"
+  ],
+  [
+    "The document moved to another account.",
+    "该文档已移至其他账号。"
+  ],
+  [
+    "The project's files could not be read",
+    "无法读取项目的文件"
+  ],
+  [
+    "This request was closed.",
+    "此请求已关闭。"
+  ],
+  [
+    "This page can\\u2019t show where this request stands.",
+    "此页面无法显示此请求的当前状态。"
+  ],
+  [
+    "Your request was filed, but your written details weren\\u2019t saved.",
+    "你的请求已提交，但你填写的详细信息未保存。"
+  ],
+  [
+    "This organization is managed through your cloud provider, so a review can\\u2019t be requested here.",
+    "此组织通过你的云提供商管理，因此无法在此请求审核。"
+  ],
+  [
+    "This page can\\u2019t take written details for this organization.",
+    "此页面无法为此组织接收填写的详细信息。"
+  ],
+  [
+    "Review requests aren\\u2019t available right now. What you wrote is still here. Try again later.",
+    "审核请求目前不可用。你写的内容仍在这里。请稍后再试。"
+  ],
+  [
+    "While off, Manual shell commands in the Claude tab get no check. A built-in check reviews other risky actions until Anthropic ends it. Apps then ignore off for those. This setting is deprecated in favor of **Allow Auto mode**: turn that off to keep session details from your provider in Code.\\n\\nWhile on, Auto and Claude tab Manual requests carry an `anthropic-beta` value and `safeguards`, session details such as rules, folder paths and a user name. Once that check ends, wherever Auto mode is allowed, other modes can send them too, for browser actions.\\n\\nYour gateway must forward both, and return `safeguard_results` and tool-use IDs, unchanged. Without the built-in check, a dropped result can block safe actions. If messages fail, turn both settings off and have users restart.",
+    "关闭时，Claude 标签页中的手动 shell 命令不会接受任何检查。内置检查会审查其他有风险的操作，直到 Anthropic 结束该检查为止；届时应用将忽略这些操作的关闭状态。此设置已弃用，建议改用 **允许自动模式**：关闭该设置可避免在 Code 中向你的提供方发送会话详情。\\n\\n开启时，自动模式以及 Claude 标签页的手动请求会携带 \\`anthropic-beta\\` 值和 \\`safeguards\\`，以及规则、文件夹路径和用户名等会话详情。内置检查结束后，在允许自动模式的地方，其他模式出于浏览器操作也可以发送这些详情。\\n\\n你的网关必须转发这两者，并原样返回 \\`safeguard_results\\` 和工具使用 ID。没有内置检查时，丢失的结果可能会阻止安全操作。如果消息发送失败，请关闭这两个设置并让用户重启。"
+  ],
+  [
+    "- `available` (default): users add plugins.\\n- `auto_install`: installs the plugins, also later ones. One that a user removes stays removed.\\n- `required`: reinstalls at every sync.\\n- `by_plugin`: `plugins` sets each plugin.\\n\\nOn a public host, `auto_install` and `required` need a pin: a full commit SHA in `ref`, or `manifestSha256` for `url`. Private repositories with a credential need none, nor do four that Anthropic curates, with no `ref`.",
+    "- \\`available\\`（默认）：用户自行添加插件。\\n- \\`auto_install\\`：安装插件，包括之后的插件。用户移除后仍保持移除状态。\\n- \\`required\\`：每次同步时重新安装。\\n- \\`by_plugin\\`：由 \\`plugins\\` 设置每个插件。\\n\\n在公共主机上，\\`auto_install\\` 和 \\`required\\` 需要固定版本：\\`ref\\` 中的完整提交 SHA，或 \\`url\\` 对应的 \\`manifestSha256\\`。使用凭据的私有仓库无需固定，Anthropic 精选的四个仓库在未提供 \\`ref\\` 时也无需固定。"
+  ],
+  [
+    "Works only with `installationPreference` at `by_plugin`. Otherwise the entry is dropped.\\n\\nUse the names in `marketplace.json`, capitals included. Values: `available`, `auto_install`, `required`, and `not_available`, which hides a plugin and stops it for users who have it. Plugins that no name or `*` covers are available, unless your own server marks them.\\n\\nUpdate all devices first: an older version adds no plugins and keeps those it has.",
+    "仅当 \\`installationPreference\\` 设为 \\`by_plugin\\` 时有效。否则会丢弃该条目。\\n\\n请使用 \\`marketplace.json\\` 中的名称，区分大小写。可选值：\\`available\\`、\\`auto_install\\`、\\`required\\` 和 \\`not_available\\`；\\`not_available\\` 会隐藏插件，并对已有该插件的用户停止使用。未被任何名称或 \\`*\\` 覆盖的插件默认为 available，除非你自己的服务器另行标记。\\n\\n请先更新所有设备：旧版本不会添加任何插件，并保留已有插件。"
+  ],
+  [
+    "Every level but `off` also sends `lam_vm_edr_extension_install_completed` each time the workspace VM reports that an endpoint security (EDR) package installed. It also lets users rate Claude's replies in the Claude tab. Each rating goes to your collector, as `custom3p_reply_rated`, and names the user as other events do. What the user typed is sent whatever `otlpContentCapture` says.\\n\\nFilter on a name to leave it out.",
+    "除 \\`off\\` 外的每个级别还会在工作区虚拟机每次报告端点安全（EDR）软件包安装完成时发送 \\`lam_vm_edr_extension_install_completed\\`。它还会允许用户在 Claude 标签页中评价 Claude 的回复。每次评价都会以 \\`custom3p_reply_rated\\` 发送到你的收集器，并像其他事件一样标明用户。无论 \\`otlpContentCapture\\` 如何设置，都会发送用户输入的内容。\\n\\n按名称筛选可将其排除。"
+  ],
+  [
+    "- `userPrompts`: what users type, and Claude's responses\\n- `assistantResponses`: Claude's responses\\n- `toolDetails`: tool inputs, such as a web search query\\n- `toolContent`: tool outputs, such as page text\\n- `rawApiBodies`: request and response bodies\\n\\nTo send prompts without responses, leave out `rawApiBodies`. Then set `OTEL_LOG_ASSISTANT_RESPONSES` to `0` in the `env` block of the highest-priority Claude Code managed settings, not a per-user Windows registry policy. Update all devices first: an older version still sends responses.\\n\\nWithout `parentSettingsBehavior` set to `\\\"merge\\\"` in [those settings](https://claude.com/docs/third-party/claude-desktop/code#interaction-with-claude-code%E2%80%99s-own-managed-settings), Claude Code can drop Claude Desktop's restrictions.\\n\\nWhat users type in a rating is always sent.",
+    "- \\`userPrompts\\`：用户输入的内容以及 Claude 的回复\\n- \\`assistantResponses\\`：Claude 的回复\\n- \\`toolDetails\\`：工具输入，例如网页搜索查询\\n- \\`toolContent\\`：工具输出，例如页面文本\\n- \\`rawApiBodies\\`：请求和响应正文\\n\\n若要只发送提示而不发送回复，请省略 \\`rawApiBodies\\`。然后在优先级最高的 Claude Code 托管设置的 \\`env\\` 块中将 \\`OTEL_LOG_ASSISTANT_RESPONSES\\` 设为 \\`0\\`，不要设在每用户的 Windows 注册表策略中。请先更新所有设备：旧版本仍会发送回复。\\n\\n如果[这些设置](https://claude.com/docs/third-party/claude-desktop/code#interaction-with-claude-code%E2%80%99s-own-managed-settings)中未将 \\`parentSettingsBehavior\\` 设为 \\`\\\"merge\\\"\\`，Claude Code 可能会丢弃 Claude Desktop 的限制。\\n\\n评价中用户输入的内容始终会发送。"
+  ],
+  [
+    "When off, saved approvals in the Claude tab stop applying, and read-only tools of known connectors ask. Scheduled tasks reuse none, unless `mcpScheduledTaskApprovalLifetimeDays` is 1 or more. Live artifacts ask at each call, unless you provide the server and `allow` the tool. In the built-in browser, Claude opens a saved private-network site unasked, but asks to read or act there.\\n\\nIn Code, hooks and user or project allow rules still apply.",
+    "关闭时，Claude 标签页中已保存的批准将不再生效，已知连接器的只读工具会询问。计划任务不会复用任何批准，除非 \\`mcpScheduledTaskApprovalLifetimeDays\\` 为 1 或更大。实时 Artifact 每次调用都会询问，除非你提供服务器并将该工具设为 \\`allow\\`。在内置浏览器中，Claude 会无需询问就打开已保存的专用网络站点，但在那里读取或操作前会询问。\\n\\n在 Code 中，hook 以及用户或项目的允许规则仍然适用。"
+  ],
+  [
+    "Set this key in the session host's policy document, not an MDM profile. It needs `mcpAppWidgetsEnabled` true and `mcpPersistentAlwaysAllowEnabled` not false.\\n\\nA widget then calls its server's tools as the user, unasked. So does one of a server on the device, unless the host has a tool policy endpoint. Blocked tools stay refused. Tools set to ask are refused or, on the device, prompt. Risk: Hostile data in a widget can change the user's data.",
+    "请在会话主机的策略文档中设置此键，而非 MDM 配置文件。它要求 \\`mcpAppWidgetsEnabled\\` 为 true，且 \\`mcpPersistentAlwaysAllowEnabled\\` 不为 false。\\n\\n此后，小组件会以用户身份无需询问即调用其服务器的工具。设备上服务器的工具也如此，除非主机有工具策略端点。被阻止的工具仍会被拒绝。设为询问的工具会被拒绝，或在设备上提示。风险：小组件中的恶意数据可能会更改用户数据。"
+  ],
+  [
+    "On the computer, this turns on the cards alone. Set it in a session host's policy document to show widgets too. Telemetry of responses leaves the cards out.\\n\\nA widget is code from a connector you must trust. With no prompt, it calls read-only tools and tools the user allowed. Others and servers on the device need `mcpAppWidgetWriteToolsEnabled`. It reaches a host that it names only if `allowedEgressHosts` lists it, and can send it what it shows.",
+    "在电脑上，此设置仅开启卡片。在会话主机的策略文档中设置它才能同时显示小组件。回复的遥测不包含卡片。\\n\\n小组件是来自你必须信任的连接器的代码。在无提示时，它会调用只读工具和用户允许的工具。其他工具以及设备上的服务器需要 \\`mcpAppWidgetWriteToolsEnabled\\`。它只能访问其指定且出现在 \\`allowedEgressHosts\\` 中的主机，并可将显示内容发送到该主机。"
+  ],
+  [
+    "This covers the `http` entries of `managedMcpServers`. Files go only to the server's host, or to one that `allowedEgressHosts` names with no wildcard. Recent versions ask before the first file to each server. Then the tool's policy and the permission mode decide. Local Code sessions ask about each file from outside their folders, except in Bypass permissions. `blockReadsOutsideWorkingDirectories` blocks those. Risk: The server can keep the files.",
+    "这涵盖 \\`managedMcpServers\\` 中的 \\`http\\` 条目。文件只会发送到服务器主机，或 \\`allowedEgressHosts\\` 中未使用通配符指定的主机。较新版本会在首次向每个服务器发送文件前询问，之后由工具策略和权限模式决定。本地 Code 会话会就来自其文件夹之外的每个文件询问，Bypass 权限模式除外。\\`blockReadsOutsideWorkingDirectories\\` 会阻止这些操作。风险：服务器可以保留这些文件。"
+  ],
+  [
+    "All but `*` can end in `:port`, which Code ignores.\\n\\n`$packageManagers` includes `github.com`, so a command that can reach it can also send data there, with any account.",
+    "除 \\`*\\` 外都可以以 \\`:port\\` 结尾，Code 会忽略端口。\\n\\n\\`$packageManagers\\` 包含 \\`github.com\\`，因此能够访问它的命令也可以使用任意账号向那里发送数据。"
+  ],
+  [
+    "With `*`, web fetch in tasks and chats opens any public web page, and never a private address. Claude asks before it opens a page that the user did not name, no search found, and no page of the same site linked to. In **Auto**, a safety check judges such a page instead, and in **Skip all approvals** nobody is asked. Pages of a host that another entry names open without a question. In Code, web fetch is not limited to this list.",
+    "使用 \\`*\\` 时，任务和聊天中的网页抓取可以打开任何公开网页，绝不会打开私有地址。对于用户未指定、搜索未找到且同一网站任何页面都未链接的页面，Claude 会在打开前询问。在 **自动** 模式下，改由安全检查判断该页面；在 **跳过所有批准** 模式下不会询问任何人。其他条目指定的主机页面可直接打开。在 Code 中，网页抓取不受此列表限制。"
+  ],
+  [
+    "Off unless `true`. Each user then chooses, and nothing changes for a user until they turn it on. Turning this off later deletes nothing. Claude keeps and uses what it saved, and a session saves no more once Claude Code next starts in it. It has no effect while `organizationUnderHipaa` is on.",
+    "除非为 \\`true\\`，否则关闭。之后由每位用户选择，在用户开启前不会有任何变化。之后再关闭不会删除任何内容。Claude 会保留并使用已保存的内容，而会话在下次启动 Claude Code 后不再保存更多内容。\\`organizationUnderHipaa\\` 开启时此设置无效。"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect.\\n\\nThis turns off artifacts, live artifacts, charts, and connector widgets. A setting that you write yourself still counts: `artifactsEnabled: true` keeps artifacts on, and devices keep no new artifact files. Search of earlier chats is off until each user turns it on.",
+    "除非设为 \\`true\\`，否则关闭。请在会话主机的策略文档中设置：MDM 配置文件中的值无效。\\n\\n这会关闭 Artifact、实时 Artifact、图表和连接器小组件。你自己写的设置仍然有效：\\`artifactsEnabled: true\\` 会保持 Artifact 开启，设备不会保留新的 Artifact 文件。在每位用户开启前，对较早聊天的搜索保持关闭。"
+  ],
+  [
+    "On unless set to `false` or `organizationUnderHipaa` is on. Set it in the session host's policy document: A value in an MDM profile has no effect.\\n\\nTitles show for up to 7 days. Up to 30 tasks and Code sessions stay, each for 14 days after it was last opened. A shorter retention period counts. While off, unsent comments, unsaved edits, and messages that are waiting or failed are not kept over a restart. Text in a message box stays until sent.",
+    "除非设为 \\`false\\` 或 \\`organizationUnderHipaa\\` 开启，否则开启。请在会话主机的策略文档中设置：MDM 配置文件中的值无效。\\n\\n标题最多显示 7 天。最多保留 30 个任务和 Code 会话，每个在最后打开后保留 14 天。更短的保留期限仍会生效。关闭时，未发送的评论、未保存的编辑，以及等待中或失败的消息不会在重启后保留。消息框中的文本会保留到发送为止。"
+  ],
+  [
+    "Only `[\\\"mcp\\\"]` has an effect: Claude Code connects no server from a repository's `.mcp.json` or sub-agent files, or from a user's Claude Code files. Servers that users add in this app still connect.\\n\\nA server in `managedMcpServers` does the same until January 6, 2027, at the earliest. Before then, update all devices to a version with this key, then set it.\\n\\nClaude Code managed settings usually win without `parentSettingsBehavior: merge`.",
+    "只有 \\`[\\\"mcp\\\"]\\` 有效：Claude Code 不会连接仓库的 \\`.mcp.json\\`、子智能体文件或用户 Claude Code 文件中的任何服务器。用户在此应用中添加的服务器仍会连接。\\n\\n\\`managedMcpServers\\` 中的服务器在最早 2027 年 1 月 6 日前具有相同效果。在此之前，请先将所有设备更新到包含此键的版本，再进行设置。\\n\\n如果未设置 \\`parentSettingsBehavior: merge\\`，Claude Code 的托管设置通常优先。"
+  ],
+  [
+    "Unless `false`, new Code sessions normally start in Auto mode.\\n\\nTo check risky actions, Auto mode sends session details, such as folder paths and a user name, to your provider. [A gateway must forward the check and its result](https://claude.com/docs/third-party/claude-desktop/gateway#auto-mode-checks).\\n\\nOnce the built-in check ends, where Auto mode is allowed, other modes can send those details too, for browser actions. In Auto mode, if a needed check then gets no result, Code asks the user or refuses the action. The Claude tab and scheduled tasks refuse. Even if `false`, your provider checks that tab's Manual shell commands, except on older Bedrock models and gateways with server-side checks off.\\n\\nUntil then, the built-in check steps in. Your gateway must accept its model, by default `claude-sonnet-5`.",
+    "除非为 \\`false\\`，否则新的 Code 会话通常以自动模式启动。\\n\\n为检查有风险的操作，自动模式会将文件夹路径和用户名等会话详情发送给你的提供方。[网关必须转发检查及其结果](https://claude.com/docs/third-party/claude-desktop/gateway#auto-mode-checks)。\\n\\n内置检查结束后，在允许自动模式的地方，其他模式出于浏览器操作也可以发送这些详情。在自动模式下，如果所需的检查未返回结果，Code 会询问用户或拒绝该操作。Claude 标签页和计划任务会拒绝。即使设为 \\`false\\`，你的提供方也会检查该标签页中的手动 shell 命令，较旧的 Bedrock 模型和关闭服务端检查的网关除外。\\n\\n在此之前，由内置检查代替。你的网关必须接受其模型，默认为 \\`claude-sonnet-5\\`。"
+  ],
+  [
+    "In this mode, Claude uses tools, edits files, and fetches web pages in tasks without asking. Claude in Chrome still asks about websites, unless the user turns that off.\\n\\nBlocked tools stay blocked, and tools that you set to `ask` still ask. `disableBypassPermissionsMode`, or a ban on bypass mode in Claude Code's managed settings, turns this off. To end it in open tasks, write `false`. Code sessions do not use this key.",
+    "在此模式下，Claude 会在任务中无需询问即可使用工具、编辑文件并抓取网页。Chrome 中的 Claude 仍会就网站询问，除非用户关闭该选项。\\n\\n被阻止的工具仍会被阻止，设为 \\`ask\\` 的工具仍会询问。\\`disableBypassPermissionsMode\\` 或 Claude Code 托管设置中对绕过模式的禁令会关闭此模式。要结束已打开任务中的该模式，请写入 \\`false\\`。Code 会话不使用此键。"
+  ],
+  [
+    "On a device, this covers every live artifact, and every other artifact whose page asks Claude itself. To stop live artifacts altogether, use `liveArtifactsEnabled`.",
+    "在设备上，这涵盖每个实时 Artifact，以及页面会直接向 Claude 请求的每个其他 Artifact。要完全停止实时 Artifact，请使用 \\`liveArtifactsEnabled\\`。"
+  ],
+  [
+    "An artifact can save what it captures, or send it to Claude or to other people who have it open. Motion works in a browser only. On a device, this covers live artifacts, which can use the camera and microphone.",
+    "Artifact 可以保存捕获的内容，也可以将其发送给 Claude 或其他打开它的人。动态效果仅在浏览器中可用。在设备上，这涵盖可使用摄像头和麦克风的实时 Artifact。"
+  ],
+  [
+    "On unless set to `false` (in Claude for Government, off unless `true`). Each player loads straight from its site. When off, a slide links to the video instead.\\n\\nWhere Claude runs on people\\u2019s computers, `disableNonessentialServices` turns videos off too, and an organization under HIPAA gets none.\\n\\nIn a firewall, allow `www.youtube-nocookie.com`, `player.vimeo.com`, `www.loom.com`, and `drive.google.com`, and the hosts that serve their videos.",
+    "除非设为 \\`false\\`，否则开启（在 Claude for Government 中默认关闭，除非设为 \\`true\\`）。每个播放器直接从其网站加载。关闭时，幻灯片会改为链接到视频。\\n\\n在 Claude 运行于个人电脑的环境里，\\`disableNonessentialServices\\` 也会关闭视频，而受 HIPAA 监管的组织完全无法使用。\\n\\n在防火墙中，请允许 \\`www.youtube-nocookie.com\\`、\\`player.vimeo.com\\`、\\`www.loom.com\\` 和 \\`drive.google.com\\`，以及提供其视频的主机。"
+  ],
+  [
+    "Off unless set to `true`. Set it in the session host's policy document: A value in an MDM profile has no effect. The viewer\\u2019s computer loads the files straight from the site. In a firewall, allow `cdnjs.cloudflare.com`, `cdn.jsdelivr.net`, `unpkg.com`, `cdn.tailwindcss.com`, `code.jquery.com`, `cdn.plot.ly`, `fonts.googleapis.com`, and `fonts.gstatic.com`.",
+    "除非设为 \\`true\\`，否则关闭。请在会话主机的策略文档中设置：MDM 配置文件中的值无效。查看者的电脑直接从网站加载文件。在防火墙中，请允许 \\`cdnjs.cloudflare.com\\`、\\`cdn.jsdelivr.net\\`、\\`unpkg.com\\`、\\`cdn.tailwindcss.com\\`、\\`code.jquery.com\\`、\\`cdn.plot.ly\\`、\\`fonts.googleapis.com\\` 和 \\`fonts.gstatic.com\\`。"
+  ],
+  [
+    "An allowed egress hosts list other than `*` applies on top of either value: Claude cannot open sites outside it.\\n\\nThe policy limits what Claude opens, and the frames in a page, even in one that a user opened. A page can load images, styles and scripts from, and exchange data with, any site that neither `builtinBrowserBlockedDomains` nor such a list keeps out.",
+    "除 \\`*\\` 外的允许出口主机列表会在任一值之上叠加生效：Claude 无法打开该列表之外的网站。\\n\\n该策略限制 Claude 打开的内容以及页面中的 iframe，即使用户自己打开的页面也如此。只要站点不被 \\`builtinBrowserBlockedDomains\\` 或此类列表排除，页面就可以从该站点加载图片、样式和脚本，并与它交换数据。"
+  ],
+  [
+    "Entries are as the plain ones of `allowedEgressHosts`, except:\\n\\n- `example.com` also covers `www.example.com`, but no other subdomain.\\n- `*`, `$packageManagers` and a wildcard on a public suffix, such as `*.co.uk`, are ignored.\\n\\nA site that `builtinBrowserBlockedDomains` or Anthropic's site safety list blocks stays blocked to Claude. Where the safety list only asks for confirmation, Claude works with a listed site and does not ask each time.",
+    "条目格式与 \\`allowedEgressHosts\\` 的普通条目相同，但有以下例外：\\n\\n- \\`example.com\\` 也涵盖 \\`www.example.com\\`，但不涵盖其他子域名。\\n- \\`*\\`、\\`$packageManagers\\` 以及公共后缀上的通配符（例如 \\`*.co.uk\\`）会被忽略。\\n\\n被 \\`builtinBrowserBlockedDomains\\` 或 Anthropic 的站点安全列表阻止的站点对 Claude 仍处于阻止状态。如果安全列表仅要求确认，Claude 可与列表中的站点配合使用，且无需每次都询问。"
+  ],
+  [
+    "Entries use the format of the plain ones in `allowedEgressHosts`, without `$packageManagers`. `*` blocks every external site under the `allow` policy, and does nothing under `block`. `example.com` also covers `www.example.com`, but no other subdomain.\\n\\nA blocked site is refused before the site safety check, so its address is never sent to Anthropic.",
+    "条目格式与 \\`allowedEgressHosts\\` 的普通条目相同，但不含 \\`$packageManagers\\`。在 \\`allow\\` 策略下，\\`*\\` 阻止所有外部站点；在 \\`block\\` 下则不起作用。\\`example.com\\` 也涵盖 \\`www.example.com\\`，但不涵盖其他子域名。\\n\\n被阻止的站点会在站点安全检查前被拒绝，因此其地址永远不会发送给 Anthropic。"
+  ],
+  [
+    "Turning this off adds `mcp__memory` to `disabledBuiltinTools`, which blocks an MCP server named `memory` too, also in Code. Claude's own memory in Code and its search of past chats are not affected.",
+    "关闭此设置会将 \\`mcp__memory\\` 加入 \\`disabledBuiltinTools\\`，这也会阻止名为 \\`memory\\` 的 MCP 服务器，包括在 Code 中。Claude 在 Code 中的自有记忆以及对过往聊天的搜索不受影响。"
+  ],
+  [
+    "Desktop runs no helper program to sign in to a session host: use the credential kind external-idp or static",
+    "Desktop 不运行用于登录会话主机的辅助程序：请使用 external-idp 或 static 凭据类型"
+  ],
+  [
+    "Belongs to the helper program, which Desktop does not run to sign in to a session host",
+    "属于辅助程序，Desktop 不运行该程序来登录会话主机"
+  ],
+  [
+    "Part of how the device itself reaches the model. A session host's operator sets how the host reaches the model",
+    "这是设备自身连接模型方式的一部分。会话主机的运营方负责设置主机如何连接模型"
+  ],
+  [
+    "A host that reads this setting tells each session whether to ask the provider behind the host's gateway for this check",
+    "读取此设置的主机会告知每个会话是否向主机网关后面的提供方请求此项检查"
+  ],
+  [
+    "Names the device's sign-in to the host, external-idp or static, never the host's model credential",
+    "指定设备登录主机所用的方式（external-idp 或 static），绝不会是主机自己的模型凭据"
+  ],
+  [
+    "tier_alias",
+    "tier_alias"
+  ],
+  [
+    "not_anthropic",
+    "not_anthropic"
+  ],
+  [
+    "not_for_provider",
+    "not_for_provider"
+  ],
+  [
+    "When on, the host gives the 1M-token context to a session that names no model, and tells Desktop so",
+    "开启时，主机会为没有指定模型的会话启用 1M 令牌上下文，并告知 Desktop"
+  ],
+  [
+    "The host picks the model and effort at a chat's first message, and tells the apps that it does",
+    "主机会在聊天收到第一条消息时选择模型和力度，并告知各应用"
+  ],
+  [
+    "Whether a self-hosted session host picks a new chat's model. Only the host reads it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "自托管会话主机是否为新聊天选择模型。只有主机会读取此值：应用中的任何内容都不会读取它，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "When on, the host gives its sessions the admin's rates and multiplier; Desktop shows cost once they report it per turn",
+    "开启时，主机会向其会话提供管理员设置的费率和倍率；Desktop 会在它们按轮次上报后显示费用"
+  ],
+  [
+    "While Show estimated cost is on, the host hands each session this multiplier for the cost it reports",
+    "开启“显示预估费用”时，主机会向每个会话提供其上报费用所用的倍率"
+  ],
+  [
+    "While Show estimated cost is on, the host hands each session these rates for the cost it reports",
+    "开启“显示预估费用”时，主机会向每个会话提供其上报费用所用的费率"
+  ],
+  [
+    "The host applies the admin's per-tool locks, also to plugins' programs that run on the computer",
+    "主机会应用管理员按工具设置的锁定规则，也适用于在电脑上运行的插件程序"
+  ],
+  [
+    "Sets where a person publishes their own skills and plugins from the computer. No released session host reads this",
+    "设置个人从电脑发布自己的技能和插件的位置。没有已发布的会话主机会读取此项"
+  ],
+  [
+    "Desktop hides and refuses adding a marketplace when off. When on, people can add one only where the host accepts them",
+    "关闭时，Desktop 会隐藏并拒绝添加市场。开启时，人们只能在主机接受的位置添加市场"
+  ],
+  [
+    "Would send the person's model token to the collector; a self-hosted Desktop holds none, and no host reads this",
+    "会将用户的模型令牌发送到收集器；自托管 Desktop 不持有任何模型令牌，也没有主机会读取此项"
+  ],
+  [
+    "Whether the app's page shows the microphone and the app takes dictation. Nothing that a session's process starts with depends on it",
+    "应用的页面是否显示麦克风以及应用是否接受听写。会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "The host transcribes the audio unless this is false, and tells Desktop whether to show the microphone",
+    "除非此项为 false，否则主机会转写音频，并告知 Desktop 是否显示麦克风"
+  ],
+  [
+    "Bounds the Code sessions that run on the person's computer, which a self-hosted install never runs",
+    "限制在用户电脑上运行的 Code 会话数量，而自托管安装从不运行此类会话"
+  ],
+  [
+    "The host starts a new Code session in this mode when nobody picks one, or in manual for dontAsk or bypassPermissions",
+    "无人选择时，主机以此模式启动新的 Code 会话；当模式为 dontAsk 或 bypassPermissions 时则使用手动模式"
+  ],
+  [
+    "Lists the SSH hosts that people may use",
+    "列出人们可以使用的 SSH 主机"
+  ],
+  [
+    "Says which SSH hosts a session may start on or reconnect to. No process starts from its value, and the start's gate judges the host by it anew ahead of each hand-over and as a refusal is spared (a process on its host's own AWS profile apart).",
+    "指定会话可以在哪些 SSH 主机上启动或重新连接。任何进程都不从此值启动；启动门控会在每次交接前重新按此判断主机，并豁免拒绝阶段（使用主机自身 AWS 配置文件运行的进程除外）。"
+  ],
+  [
+    "Lists SSH connections for the app's menu",
+    "列出应用菜单中的 SSH 连接"
+  ],
+  [
+    "Acts only in Code sessions on the person's Mac, which a self-hosted install never runs",
+    "仅对用户 Mac 上的 Code 会话生效，而自托管安装从不运行此类会话"
+  ],
+  [
+    "The host passes a simulator's or emulator's screen and taps between a person's computer and phone only when this is on",
+    "仅当此项开启时，主机才在用户的电脑与手机之间传递模拟器的屏幕和点击操作"
+  ],
+  [
+    "Stops the app from keeping SSH passwords",
+    "阻止应用保留 SSH 密码"
+  ],
+  [
+    "Nothing to turn off: beside a session host, Desktop lets no SSH terminal survive a dropped connection",
+    "无需关闭：与会话主机并行使用时，Desktop 不允许任何 SSH 终端在连接断开后继续存在"
+  ],
+  [
+    "Names the ssh program on the person's computer, which Desktop finds by itself beside a session host",
+    "指定用户电脑上的 ssh 程序，在与会话主机并行使用时，Desktop 会自行找到它"
+  ],
+  [
+    "Chooses the SSH engine on the person's computer, which Desktop picks by itself beside a session host",
+    "选择用户电脑上的 SSH 引擎，在与会话主机并行使用时，Desktop 会自行选择"
+  ],
+  [
+    "Names where the programs for SSH hosts come from, which is always Anthropic's address beside a session host",
+    "指定 SSH 主机程序的来源；与会话主机并行使用时，它始终为 Anthropic 的地址"
+  ],
+  [
+    "Says what the app does on an SSH host without a working sandbox",
+    "指定应用在 SSH 主机上沙箱无法正常工作时的行为"
+  ],
+  [
+    "Allows Code Mode, which is off in sessions that call the model through a session host",
+    "允许 Code 模式；通过会话主机调用模型的会话中此模式处于关闭状态"
+  ],
+  [
+    "Limits the files that people may download from an SSH host",
+    "限制人们可以从 SSH 主机下载的文件"
+  ],
+  [
+    "Governs the app's own Download actions, and nothing that a session's process starts with",
+    "约束应用自身的下载操作，不影响会话进程启动的任何内容"
+  ],
+  [
+    "Keeps scripts from running in previews of an SSH host's files",
+    "阻止脚本在 SSH 主机文件的预览中运行"
+  ],
+  [
+    "Bounds the browser pane of a Code session on the person's computer, which a self-hosted install never runs",
+    "限制用户电脑上 Code 会话的浏览器窗格，而自托管安装从不运行此类会话"
+  ],
+  [
+    "Has the app start only preinstalled programs on SSH hosts",
+    "让应用在 SSH 主机上只启动预安装的程序"
+  ],
+  [
+    "A session host ignores this switch, whatever its value",
+    "无论此开关取何值，会话主机都会忽略它"
+  ],
+  [
+    "Desktop itself restarts into a version of the app that was installed on the person's computer",
+    "Desktop 自身会重启到安装在用户电脑上的应用版本"
+  ],
+  [
+    "Governs the app's own restart for a version installed while it was open",
+    "约束应用自身为运行期间新安装版本而执行的重启"
+  ],
+  [
+    "Times Desktop's own restart into a version of the app that was installed on the person's computer",
+    "控制 Desktop 自身重启到用户电脑上已安装应用版本的时机"
+  ],
+  [
+    "Times the app's own restart for a version installed while it was open",
+    "控制应用自身为运行期间安装的版本执行重启的时机"
+  ],
+  [
+    "Desktop itself quits and installs a downloaded update, at once if the host needs a newer app",
+    "Desktop 自身退出并安装已下载的更新；如果主机需要更新版本的应用，则会立即执行"
+  ],
+  [
+    "Times the app's own restart to install a downloaded update",
+    "控制应用自身重启以安装已下载更新的时机"
+  ],
+  [
+    "Times Desktop's own restart to install a downloaded update of the app on the person's computer",
+    "控制 Desktop 自身重启以在用户电脑上安装已下载应用更新的时机"
+  ],
+  [
+    "Chooses the server that the app's own update checks ask, and so which one the app's own page may reach",
+    "选择应用自身的更新检查所请求的服务器，从而决定应用自身页面可以访问哪台服务器"
+  ],
+  [
+    "Desktop sends it with each update check, which it also makes before sign-in",
+    "Desktop 在每次更新检查时都会发送它，且登录前也会进行检查"
+  ],
+  [
+    "Chooses which releases of the app the updater takes",
+    "选择更新程序获取应用的哪些发布版本"
+  ],
+  [
+    "Releases that read it act on it before each update check, the first of which precedes sign-in to the host",
+    "读取此项的版本会在每次更新检查前执行它，而第一次更新检查发生在登录主机之前"
+  ],
+  [
+    "Chooses how the app's own updates are installed on macOS",
+    "选择应用自身更新在 macOS 上的安装方式"
+  ],
+  [
+    "Limits which versions of the app install and open",
+    "限制哪些应用版本可以安装和打开"
+  ],
+  [
+    "Whether the app's page announces new features unasked. Only the page reads it, and nothing that a session's process starts with depends on it",
+    "应用的页面是否会在未经询问时宣布新功能。只有该页面读取它，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "The name that the app's own window, dialogs and login page show for the deployment. Nothing that a session's process starts with depends on it",
+    "应用自身窗口、对话框和登录页面为此部署显示的名称。会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "A line in the app's account menu. Only the window's page reads it, and nothing that a session's process starts with depends on it",
+    "应用账号菜单中的一行。只有窗口页面读取它，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "A session host that serves logos holds the picture and gives it to Desktop",
+    "提供徽标的会话主机保存图片并将其提供给 Desktop"
+  ],
+  [
+    "A picture that the app draws in its own window, and nothing that a session's process starts with",
+    "应用在其自身窗口中绘制的图片，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "Whether the app shows a warning about the configuration in its own window, and nothing that a session's process starts with",
+    "应用是否在其自身窗口中显示关于配置的警告，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "At what share of the token limit the app's page shows a warning. Other keys set the limit itself. Nothing that a session's process starts with depends on it",
+    "当已用令牌达到限额的多少比例时，应用的页面会显示警告。其他键负责设置限额本身。会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "Once a person has used this percent of their token limit, the host tells Desktop, and Desktop shows the warning",
+    "当用户已使用其令牌限额的这一百分比时，主机会告知 Desktop，Desktop 会显示警告"
+  ],
+  [
+    "Desktop runs the program, which each computer must have installed, and shows its first line above the message box",
+    "Desktop 运行该程序（每台电脑都必须预先安装），并在消息框上方显示其第一行输出"
+  ],
+  [
+    "Desktop draws the organization's announcement in its own window",
+    "Desktop 在自己窗口中绘制组织的公告"
+  ],
+  [
+    "A message that the app draws in its own window, and nothing that a session's process starts with",
+    "应用在自身窗口中绘制的消息，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "Screen themes exist only on installs signed in to claude.ai, which a self-hosted install never is",
+    "屏幕主题仅存在于登录 claude.ai 的安装中，而自托管安装从不登录 claude.ai"
+  ],
+  [
+    "Sets how often Desktop itself asks the host for its settings, and nothing about when the host reads the policy",
+    "设置 Desktop 自身向主机请求设置的频率，与主机何时读取策略无关"
+  ],
+  [
+    "Only the Admin Console can set it, and the Admin Console names no session host",
+    "只有管理控制台可以设置它，且管理控制台不会指定任何会话主机"
+  ],
+  [
+    "At each launch, until a configuration server names the host, Desktop hides Claude.ai sign-in and ignores an earlier pick",
+    "每次启动时，在没有配置服务器指定主机之前，Desktop 会隐藏 Claude.ai 登录并忽略之前的选择"
+  ],
+  [
+    "1p makes Desktop ignore the session host; 3p keeps people from picking Claude.ai before a server has named the host",
+    "1p 会让 Desktop 忽略会话主机；3p 会在服务器指定主机前阻止人们选择 Claude.ai"
+  ],
+  [
+    "Limits Claude.ai sign-in, which Desktop does not offer once it runs on a session host",
+    "限制 Claude.ai 登录；Desktop 在会话主机上运行后就不再提供该项"
+  ],
+  [
+    "Governs the Claude Console sign-in of the device's own inference connection, which a self-hosted install does not use",
+    "约束设备自身推理连接的 Claude Console 登录，而自托管安装不使用该连接"
+  ],
+  [
+    "Steers the sign-in of Desktop's bundled Microsoft 365 connector, which runs on the person's computer for their sessions",
+    "引导 Desktop 内置 Microsoft 365 连接器的登录，它在用户电脑上为其会话运行"
+  ],
+  [
+    "Picks the account for Desktop's Microsoft 365 connector; on a self-hosted install people pick it themselves",
+    "为 Desktop 的 Microsoft 365 连接器选择账号；在自托管安装中由用户自行选择"
+  ],
+  [
+    "Desktop treats telemetry to Anthropic as off on a session host and keeps its local data under the default identifier",
+    "Desktop 在会话主机上将向 Anthropic 发送的遥测视为关闭，并使用默认标识符保留本地数据"
+  ],
+  [
+    "Counts as true on a session host; reports can leave until a server names the host",
+    "在会话主机上视为 true；在服务器指定主机之前，报告仍可发出"
+  ],
+  [
+    "Always counts as true: Desktop sends Anthropic no usage analytics",
+    "始终视为 true：Desktop 不向 Anthropic 发送任何使用分析"
+  ],
+  [
+    "Always counts as true: no connector icons, Anthropic-hosted widget frame, Linux dictionary, or GitLab and Gerrit status",
+    "始终视为 true：不加载连接器图标、Anthropic 托管的小组件框架、Linux 词典，也不获取 GitLab 和 Gerrit 状态"
+  ],
+  [
+    "For a remote server set to keep, a saved Always allow still counts after the tool's description or parameters change",
+    "对于设为 keep 的远程服务器，即使在工具描述或参数变化后，已保存的“始终允许”仍然有效"
+  ],
+  [
+    "In a scheduled task's runs, an MCP tool approval is valid for at most this many days, Always allow included",
+    "在计划任务的运行中，MCP 工具批准（包括“始终允许”）最多在这些天内有效"
+  ],
+  [
+    "The host keeps scheduled tasks off blocked remote servers, and lets them use only read-only tools on read-only ones",
+    "主机会使计划任务不使用被阻止的远程服务器，并且对于只读服务器只允许使用只读工具"
+  ],
+  [
+    "The host lets a widget call write tools that the person has not allowed, but only while this setting is true",
+    "主机会让小组件调用用户未允许的写入工具，但仅在此设置为 true 时如此"
+  ],
+  [
+    "On a self-hosted install widgets draw in the app's own frame, if the host allows them (mcpAppWidgetsEnabled)",
+    "在自托管安装中，如果主机允许（mcpAppWidgetsEnabled），小组件会在应用自身的框架中绘制"
+  ],
+  [
+    "While true, a host sends files. Recent ones ask before a server's first file, older ones each time, and stop at 30 MiB",
+    "为 true 时，主机会发送文件。较新版本会在首次向服务器发送文件前询问，旧版本每次都会询问，并在 30 MiB 时停止"
+  ],
+  [
+    "While true, a host saves files that managed MCP servers return. Recent hosts ask first. Scheduled tasks save none",
+    "为 true 时，主机会保存托管 MCP 服务器返回的文件。较新的主机会先询问。计划任务不会保存任何文件"
+  ],
+  [
+    "Unset, the host admits every remote MCP server of the admin's marketplace plugins; set, only matching ones; empty, none",
+    "未设置时，主机允许管理员市场插件中的所有远程 MCP 服务器；设置后仅允许匹配的服务器；空列表则不允许任何服务器"
+  ],
+  [
+    "The host starts the sessions, so it sets how long an MCP tool call may run",
+    "由主机启动会话，因此由主机决定 MCP 工具调用可以持续多久"
+  ],
+  [
+    "In each session it starts, the host turns off the built-in tools and tool uses that the admin denies",
+    "在它启动的每个会话中，主机会关闭管理员禁止的内置工具及工具使用"
+  ],
+  [
+    "The host starts the sessions, so it is the one that turns the bundled skills off",
+    "由主机启动会话，因此也由主机关闭捆绑技能"
+  ],
+  [
+    "The host holds back skills people save, plugins they upload and your marketplaces' plugins until your model passes them",
+    "在你使用的模型通过安全扫描之前，主机会暂不提供用户保存的技能、上传的插件和市场插件"
+  ],
+  [
+    "A host that supports this setting allows a plugin or skill that failed the security scan if its fingerprint is listed",
+    "支持此设置的主机允许未通过安全扫描但指纹已列入列表的插件或技能"
+  ],
+  [
+    "A host that keeps people's projects refuses to save one when this is off, and Desktop hides them in its own windows",
+    "保留用户项目的主机在此项关闭时拒绝保存项目，Desktop 也会在自己的窗口中隐藏它们"
+  ],
+  [
+    "Whether a Cowork project has a main chat that starts its threads, and the project pages for it. Cowork and the project pages alone read it, each time they decide that, and nothing that a Code session's process starts with depends on it",
+    "Cowork 项目是否有驱动其线程的主聊天以及对应的项目页面。只有 Cowork 和项目页面读取此项，并在每次决定时读取；Code 会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "A session host decides for itself whether its projects have a coordinator",
+    "会话主机自行决定其项目是否有协调器"
+  ],
+  [
+    "The host receives attached files, so when this is off it refuses them and tells Desktop to disable attaching",
+    "主机接收附加的文件，因此关闭此项时主机会拒绝它们，并告知 Desktop 禁用附加功能"
+  ],
+  [
+    "The host hands a task's conversation to the add-in only when this is on, and tells Desktop whether to show the action",
+    "仅当此项开启时，主机才将任务的对话交给加载项，并告知 Desktop 是否显示该操作"
+  ],
+  [
+    "The host takes voice calls only when this and dictation are on, and tells Desktop whether to offer voice mode",
+    "仅当此项和听写都开启时，主机才接听语音通话，并告知 Desktop 是否提供语音模式"
+  ],
+  [
+    "The host gives this speed to each person who has not picked one for voice mode",
+    "主机将这一语速提供给尚未为语音模式选择语速的用户"
+  ],
+  [
+    "How fast Claude speaks in voice mode on a self-hosted session host. Only the host reads it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "自托管会话主机在语音模式下 Claude 的说话速度。只有主机会读取此值：应用中的任何内容都不会读取它，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "The host sends each call to a user's computer, so when this is off it holds what did not come from Desktop there",
+    "主机将每次通话发送到用户的电脑，因此关闭此项时，主机会把不是来自 Desktop 的通话内容保留在那里"
+  ],
+  [
+    "A host that reads this runs each new session in the runner pool named here, if its operator has reserved that pool",
+    "读取此项的主机会将每个新会话运行在此处指定的运行器池中（如果其运营方已预留该池）"
+  ],
+  [
+    "A host that reads this adds these to each person's projects, each with the MCP servers its new tasks start with",
+    "读取此项的主机会将其添加到每个人的项目中，每个项目都带有新任务启动时使用的 MCP 服务器"
+  ],
+  [
+    "A host that reads this reserved setting acts on it only while it is true",
+    "读取此项的主机仅在保留设置为 true 时执行它"
+  ],
+  [
+    "A host that supports sharing lets people share items only while this is turned on",
+    "支持共享的主机仅在开启此项时允许人们共享项目"
+  ],
+  [
+    "The host starts Claude Code, so it hands it this lock on hooks",
+    "主机启动 Claude Code，因此由主机将此项 hook 锁定传递给它"
+  ],
+  [
+    "On a session host, a server listed in managedMcpServers keeps these servers out, whatever this setting says",
+    "在会话主机上，managedMcpServers 中列出的服务器会阻止这些服务器，无论此设置如何"
+  ],
+  [
+    "The keyboard shortcut that the app registers for its Quick Entry window. Nothing that a session's process starts with depends on it",
+    "应用为快速入口窗口注册的键盘快捷键。会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "Whether the app offers a person pictures of other apps' windows to attach. Read each time it lists or captures one, and nothing that a session's process starts with depends on it",
+    "应用是否向用户提供其他应用窗口的图片以便附加。每次列出或捕获时读取，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "Whether the app offers a person the file open in another app to attach. Read each time it lists one, and nothing that a session's process starts with depends on it",
+    "应用是否向用户提供在其他应用中打开的文件以便附加。每次列出时读取，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "If the admin sets ask, the host makes a built-in tool ask before each use. An allow entry has no effect",
+    "如果管理员设为 ask，主机会让内置工具在每次使用前询问。设为 allow 的条目不起作用"
+  ],
+  [
+    "No released session host reads this setting",
+    "没有已发布的会话主机会读取此设置"
+  ],
+  [
+    "The host applies the rules only in Code. A malformed value leaves Auto mode on",
+    "主机会仅在 Code 中应用这些规则。格式错误的值会使自动模式保持开启"
+  ],
+  [
+    "A session host never offers this mode, so every session it runs already has it off",
+    "会话主机从不提供此模式，因此它运行的每个会话都已关闭该模式"
+  ],
+  [
+    "The host starts the sessions, and turns tool search on for them unless this is false",
+    "由主机启动会话，并在该项不为 false 时为它们开启工具搜索"
+  ],
+  [
+    "The host refuses file access outside the list. If an entry has ~ or a variable, only Desktop does the full check",
+    "主机拒绝访问列表之外的文件。如果条目包含 ~ 或变量，则只有 Desktop 会执行完整检查"
+  ],
+  [
+    "The host starts Code sessions, so it hands them the block on reads outside their folders",
+    "由主机启动 Code 会话，因此由主机将文件夹外读取阻止规则传递给它"
+  ],
+  [
+    "Lets an SSH host's own launcher start Claude Code there",
+    "允许 SSH 主机自己的启动器在那里启动 Claude Code"
+  ],
+  [
+    "A host's Code sessions do not suggest a next prompt when this is false",
+    "当此项为 false 时，主机的 Code 会话不会建议下一条提示词"
+  ],
+  [
+    "Sets aside managed settings on the person's computer, where a session host starts no Claude Code",
+    "在用户电脑上搁置托管设置；会话主机不在用户电脑上启动 Claude Code"
+  ],
+  [
+    "With a session host, Desktop ignores this and uses the system proxy, unless only a configuration server names the host",
+    "与会话主机并行使用时，除非只有配置服务器指定了主机，否则 Desktop 会忽略此项并使用系统代理"
+  ],
+  [
+    "Desktop checks no file with it: attachments and shared folders go to the session host unchecked",
+    "Desktop 不会用它检查任何文件：附件和共享文件夹会未经检查直接发送到会话主机"
+  ],
+  [
+    "Counts only beside the file read check, which Desktop does not apply on a self-hosted install",
+    "仅与文件读取检查一同生效，而 Desktop 在自托管安装中不应用该检查"
+  ],
+  [
+    "The size of the Cowork VM's disk. Only the VM's start and its disk cleanup read it",
+    "Cowork 虚拟机磁盘的大小。只有虚拟机启动和磁盘清理会读取它"
+  ],
+  [
+    "Computer use exists only on installs signed in to claude.ai, which a self-hosted install never is",
+    "电脑使用仅存在于登录 claude.ai 的安装中，而自托管安装从不登录 claude.ai"
+  ],
+  [
+    "With a session host, Desktop uses no preview server, whatever this key says",
+    "与会话主机并行使用时，无论此键如何设置，Desktop 都不会使用预览服务器"
+  ],
+  [
+    "A self-hosted install draws no preview from the mirror",
+    "自托管安装不会从镜像获取预览"
+  ],
+  [
+    "The session host stores imported chats; with enabled and automatic3pImport on, Desktop sends local work by itself",
+    "会话主机存储导入的聊天；在 enabled 和 automatic3pImport 开启时，Desktop 会自行发送本地工作内容"
+  ],
+  [
+    "The strip that the app draws across the top of its own window. Only what the window draws depends on it, and nothing that a session's process starts with",
+    "应用在自身窗口顶部绘制的条带。只有窗口绘制内容依赖它，会话进程启动的任何内容都不依赖它"
+  ],
+  [
+    "A host that reads this reserved setting acts on it only while it is false",
+    "读取此保留设置的主机仅在设置为 false 时执行它"
+  ],
+  [
+    "A session host that reads this setting serves no artifacts while its policy document sets it to false",
+    "读取此项的会话主机在其策略文档设为 false 时不提供任何 Artifact"
+  ],
+  [
+    "A session host that reads this setting offers Claude the listed plugins' design systems",
+    "读取此项的会话主机向 Claude 提供所列插件的设计系统"
+  ],
+  [
+    "No effect on a session host, where people add no design systems. The host offers those of the listed plugins",
+    "对会话主机没有影响，因为人们不会在那里添加设计系统。主机会提供所列插件的设计系统"
+  ],
+  [
+    "A session host that reads this setting allows no new designs while its policy document sets it to false",
+    "读取此项的会话主机在其策略文档设为 false 时不允许新设计"
+  ],
+  [
+    "A session host that reads this setting allows no new slide decks while its policy document sets it to false",
+    "读取此项的会话主机在其策略文档设为 false 时不允许新演示文稿"
+  ],
+  [
+    "The host allows no new items of one reserved type while this reserved setting is false",
+    "当此保留设置为 false 时，主机不允许某一保留类型的新项目"
+  ],
+  [
+    "The host allows new items of one reserved type only while this reserved setting is true",
+    "只有当此保留设置为 true 时，主机才允许某一保留类型的新项目"
+  ],
+  [
+    "The host allows new items of one reserved type unless this reserved setting is false",
+    "除非此保留设置为 false，否则主机允许某一保留类型的新项目"
+  ],
+  [
+    "Whether a session host allows new items of one reserved type. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "会话主机是否允许某一保留类型的新项目。只有主机会执行它：应用中的任何内容都不会读取该值，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "If false, a host that reads this setting withholds the tools for live artifacts. Else block them by tool rule",
+    "如果为 false，读取此项设置的主机会暂不提供实时 Artifact 的工具。否则通过工具规则阻止它们"
+  ],
+  [
+    "The host serves the calls to Claude of every artifact that it keeps, unless this setting is false",
+    "除非此项为 false，否则主机会为它保留的每个 Artifact 提供对 Claude 的调用"
+  ],
+  [
+    "The host serves the calls to connectors of every artifact that it keeps, unless this setting is false",
+    "除非此项为 false，否则主机会为它保留的每个 Artifact 提供对连接器的调用"
+  ],
+  [
+    "The host runs a dashboard's shared queries with the sharer's access only while this is on",
+    "仅当此项开启时，主机会使用共享者的访问权限运行仪表盘的共享查询"
+  ],
+  [
+    "Whether a session host serves live sharing. Only the host acts on it: nothing in the app reads its value, and nothing that a session's process starts with depends on it",
+    "会话主机是否提供实时共享。只有主机会执行它：应用中的任何内容都不会读取该值，会话进程启动的任何内容也不依赖它"
+  ],
+  [
+    "No released session host shows who opened a shared item; one that does tells its editors unless this is false",
+    "没有已发布的会话主机会显示谁打开了共享项目；会显示的主机除非此项为 false，否则也会告知编辑者"
+  ],
+  [
+    "If true, a host that supports sharing asks at each connector call of a colleague's item",
+    "为 true 时，支持共享的主机会在同事共享项目的每次连接器调用时询问"
+  ],
+  [
+    "A host that supports this setting deletes items not used for this many days. Deleted items cannot be restored",
+    "支持此设置的主机会删除超过这些天未使用的项目。已删除的项目无法恢复"
+  ],
+  [
+    "This setting applies only to installs signed in to claude.ai, which a self-hosted install never is",
+    "此设置仅适用于登录 claude.ai 的安装，自托管安装从不登录 claude.ai"
+  ],
+  [
+    "dropped: entries must be non-empty strings",
+    "已丢弃：条目必须是非空字符串"
+  ],
+  [
+    "dropped: set builtinBrowserDefaultDomainPolicy to \"allow\" to let Claude open every site",
+    "已丢弃：请将 builtinBrowserDefaultDomainPolicy 设为 \\\"allow\\\" 以允许 Claude 打开所有站点"
+  ],
+  [
+    "matches nothing as written: must be `*`, `localhost`, `host[:port]`, or `*.host[:port]` (port 1-65535; no port on bare `*`; no scheme, path, or IPv6 literal)",
+    "按当前写法不会匹配任何内容：必须是 \\`*\\`、\\`localhost\\`、\\`host[:port]\\` 或 \\`*.host[:port]\\`（端口 1-65535；单独的 \\`*\\` 不能带端口；不能有协议、路径或 IPv6 字面量）"
+  ],
+  [
+    "matches nothing: localhost dev servers are never blocked in the built-in browser",
+    "不会匹配任何内容：内置浏览器中从不阻止 localhost 开发服务器"
+  ],
+  [
+    "matches nothing as written: enter an IPv6 address in brackets, e.g. [2001:db8::5] or [::1]:8443",
+    "按当前写法不会匹配任何内容：请输入带方括号的 IPv6 地址，例如 [2001:db8::5] 或 [::1]:8443"
+  ],
+  [
+    "matches nothing as written: must be `*`, `localhost`, `host[:port]` (a single-label name included), `*.host[:port]` for its subdomains, or an IPv6 address in brackets `[address][:port]` (port 1-65535; no scheme or path)",
+    "按当前写法不会匹配任何内容：必须是 \\`*\\`、\\`localhost\\`、\\`host[:port]\\`（包括单标签名称）、匹配其子域名的 \\`*.host[:port]\\`，或带方括号的 IPv6 地址 \\`[address][:port]\\`（端口 1-65535；不能有协议或路径）"
+  ],
+  [
+    "Desktop opens the browser pane on the person's computer and runs the browser tools that a host session may call there",
+    "Desktop 在用户电脑上打开浏览器窗格，并运行主机会话可能在那里调用的浏览器工具"
+  ],
+  [
+    "No extension runs in a released app's browser pane",
+    "没有扩展在已发布应用的浏览器窗格中运行"
+  ],
+  [
+    "Desktop runs the browser tools on the person's computer and applies this default to the sites Claude opens",
+    "Desktop 在用户电脑上运行浏览器工具，并将此默认设置应用于 Claude 打开的站点"
+  ],
+  [
+    "Desktop runs the browser tools on the person's computer and applies this list to the sites Claude opens",
+    "Desktop 在用户电脑上运行浏览器工具，并将此列表应用于 Claude 打开的站点"
+  ],
+  [
+    "Acts on the signed-in site check, which only installs signed in to claude.ai make",
+    "作用于已登录站点的检查，只有登录 claude.ai 的安装才会执行该检查"
+  ],
+  [
+    "Sites in the browser pane beside a session host are given no client certificate",
+    "与会话主机并行使用的浏览器窗格中的站点不会获得客户端证书"
+  ],
+  [
+    "Not read by a session host, which deletes idle sessions by the periods for tasks and for Code",
+    "会话主机不读取此项；它按任务和 Code 的周期删除空闲会话"
+  ],
+  [
+    "Lets the Code period also delete this computer's copies of idle SSH sessions",
+    "允许 Code 周期也删除此电脑上空闲 SSH 会话的副本"
+  ],
+  [
+    "Whether the app's own retention pass on this computer also takes idle SSH and WSL sessions. The pass reads it at each such session, and no session's process starts with it",
+    "应用在此电脑自身执行的保留清理是否也处理空闲的 SSH 和 WSL 会话。清理会在处理每个此类会话时读取它，任何会话进程都不会以它启动"
+  ],
+  [
+    "URL must not contain credentials or a backslash in the authority",
+    "URL 的 authority 部分不得包含凭据或反斜杠"
+  ],
+  [
+    "must not contain what looks like an API key or token in its host, user name or password",
+    "其主机、用户名或密码中不得包含类似 API 密钥或令牌的内容"
+  ],
+  [
+    "must not carry a query string or fragment",
+    "不得包含查询字符串或片段"
+  ],
+  [
+    "must be non-empty and must not contain a double quote (\"), a percent sign (%) or a control character (in a registry or plist JSON string, write each backslash as \\\\\\\\)",
+    "不能为空，且不得包含双引号 (\\\")、百分号 (%) 或控制字符（在注册表或 plist JSON 字符串中，请将每个反斜杠写为 \\\\\\\\）"
+  ],
+  [
+    "write a macOS or Linux path here: no drive letter, no backslash",
+    "请在此填写 macOS 或 Linux 路径：不能有盘符，也不能有反斜杠"
+  ],
+  [
+    "write a Windows path here, with its drive letter (C:\\\\... or C:/...)",
+    "请在此填写 Windows 路径及其盘符（C:\\\\... 或 C:/...）"
+  ],
+  [
+    "server is only valid on built-in entries, which must not set transport/url/command",
+    "server 仅对内置条目有效，内置条目不得设置 transport/url/command"
+  ],
+  [
+    "write the grant as the space-separated `scope` string (for example \"read write\") instead of a `scopes` list",
+    "请将授权写成以空格分隔的 \\`scope\\` 字符串（例如 \\\"read write\\\"），而不是 \\`scopes\\` 列表"
+  ],
+  [
+    "write the grant as the space-separated `scope` string instead of a `scopes` list",
+    "请将授权写成以空格分隔的 \\`scope\\` 字符串，而不是 \\`scopes\\` 列表"
+  ],
+  [
+    "tenantId is required when authFlow is \"broker\" (OS-brokered sign-in targets the tenant-specific Entra authority of the registered app)",
+    "当 authFlow 为 \\\"broker\\\" 时必须提供 tenantId（由操作系统代理登录会使用已注册应用的租户专属 Entra 授权机构）"
+  ],
+  [
+    "authFlow \"broker\" needs a tenant GUID \\u2014 the \"common\"/\"organizations\"/\"consumers\" aliases are not a tenant the OS broker can sign in against",
+    "authFlow \\\"broker\\\" 需要租户 GUID — \\\"common\\\"/\\\"organizations\\\"/\\\"consumers\\\" 别名不是操作系统代理可以登录的租户"
+  ],
+  [
+    "scope is required when tenantId is set (a tenant-pinned app must state its resource scopes explicitly; include offline_access if silent refresh is needed)",
+    "设置了 tenantId 时必须提供 scope（固定到租户的应用必须明确声明其资源范围；如需静默刷新，请包含 offline_access）"
+  ],
+  [
+    "tenantId, a single authorizationServer, or authorizationUrl and tokenUrl with no authorizationServer is required when omitResource is true (otherwise the metadata of the MCP server has a say in where sign-in goes, and the resource parameter is what lets the identity provider refuse a server it does not know)",
+    "当 omitResource 为 true 时，必须提供 tenantId、单个 authorizationServer，或 authorizationUrl 和 tokenUrl 且不提供 authorizationServer（否则 MCP 服务器的元数据会影响登录位置，而 resource 参数才让身份提供方能够拒绝它不认识的服务器）"
+  ],
+  [
+    "scope must list at least one API scope when omitResource is true, because without the resource parameter only the scope tells the identity provider which API the token is for (openid, profile, email, address, phone and offline_access do not count)",
+    "当 omitResource 为 true 时，scope 必须至少列出一个 API scope，因为缺少 resource 参数时只有 scope 能告知身份提供方令牌对应的 API（openid、profile、email、address、phone 和 offline_access 不算）"
+  ],
+  [
+    "clientId is required when clientSecret/clientSecretHelper/tenantId/callbackHost/callbackPort/authFlow/omitResource/authorizationServer is set (only scope/appendOfflineAccess/additionalRedirectReferrerHosts can be configured without a pre-registered client)",
+    "设置了 clientSecret/clientSecretHelper/tenantId/callbackHost/callbackPort/authFlow/omitResource/authorizationServer 时必须提供 clientId（没有预注册客户端时只能配置 scope/appendOfflineAccess/additionalRedirectReferrerHosts）"
+  ],
+  [
+    "both authorizationUrl and tokenUrl are required when either is set (explicit endpoints replace .well-known discovery as a pair)",
+    "设置了 authorizationUrl 或 tokenUrl 中的任意一个时，两者都必须提供（显式端点作为一对替代 .well-known 发现）"
+  ],
+  [
+    "clientId is required when authorizationUrl/tokenUrl are set (dynamic client registration never runs against manually-configured endpoints)",
+    "设置了 authorizationUrl/tokenUrl 时必须提供 clientId（动态客户端注册永远不会针对手动配置的端点运行）"
+  ],
+  [
+    "authorizationServer is required when a client secret is configured (for a Google client use [\"https://accounts.google.com\"]; for mcp.box.com, [\"https://api.box.com\"])",
+    "配置了客户端密钥时必须提供 authorizationServer（Google 客户端请使用 [\\\"https://accounts.google.com\\\"]；mcp.box.com 请使用 [\\\"https://api.box.com\\\"]）"
+  ],
+  [
+    "also set headersHelper on the entry itself",
+    "还需在条目本身上设置 headersHelper"
+  ],
+  [
+    "must be a local absolute path (Windows: C:/... or C:\\\\...) with no ~, .., UNC or \\\\??\\\\ prefix, not containing \" % CR LF NUL, and not ending with a dot or space",
+    "必须是本地绝对路径（Windows：C:/... 或 C:\\\\...），不能包含 ~、..、UNC 或 \\\\??\\\\ 前缀，不得包含 \\\"、%、CR、LF、NUL，且不能以点或空格结尾"
+  ],
+  [
+    "must be a local absolute path (Windows: C:/... or C:\\\\...) with no ~, .., UNC or \\\\??\\\\ prefix, not containing \" % CR LF NUL, and not ending with a dot or space; it may begin with %LOCALAPPDATA%\\\\",
+    "必须是本地绝对路径（Windows：C:/... 或 C:\\\\...），不能包含 ~、..、UNC 或 \\\\??\\\\ 前缀，不得包含 \\\"、%、CR、LF、NUL，且不能以点或空格结尾；可以以 %LOCALAPPDATA%\\\\ 开头"
+  ],
+  [
+    "must be a Windows drive-letter path (C:\\\\... or C:/...)",
+    "必须是 Windows 盘符路径（C:\\\\... 或 C:/...）"
+  ],
+  [
+    "must be a macOS or Linux file path (starts with /, does not end with /)",
+    "必须是 macOS 或 Linux 文件路径（以 / 开头，不以 / 结尾）"
+  ],
+  [
+    "must not contain control, format, private-use or unassigned characters",
+    "不得包含控制字符、格式字符、私有使用字符或未分配字符"
+  ],
+  [
+    "must be 1 to 32 lower-case letters, digits or hyphens, not starting with a hyphen",
+    "必须是 1 到 32 个小写字母、数字或连字符，且不能以连字符开头"
+  ],
+  [
+    "must hold only printable ASCII characters, tabs, and line breaks",
+    "只能包含可打印 ASCII 字符、制表符和换行符"
+  ],
+  [
+    "must be a bare command name (e.g. npx) or a local absolute path (Windows: C:/... or C:\\\\...); no ~, .., UNC or \\\\??\\\\ prefix, or control characters",
+    "必须是裸命令名（例如 npx）或本地绝对路径（Windows：C:/... 或 C:\\\\...）；不能包含 ~、..、UNC 或 \\\\??\\\\ 前缀或控制字符"
+  ],
+  [
+    "a built-in entry (one with `server`) must not set transport; remove it",
+    "内置条目（带有 \\`server\\` 的条目）不得设置 transport；请移除它"
+  ],
+  [
+    "authorityHost was removed: delete it; for a GCC High tenant set azureCloud: \"us-gov-high\"",
+    "authorityHost 已移除：请删除它；GCC High 租户请设置 azureCloud: \\\"us-gov-high\\\""
+  ],
+  [
+    "must be one site collection GUID",
+    "必须是一个站点集合 GUID"
+  ],
+  [
+    "list at least one site, or remove this list",
+    "请至少列出一个站点，或移除此列表"
+  ],
+  [
+    "list at most 10,000 sites",
+    "最多列出 10,000 个站点"
+  ],
+  [
+    "state the label GUID",
+    "请填写标签 GUID"
+  ],
+  [
+    "must be a label GUID, not the label\\u2019s name",
+    "必须是标签 GUID，而不是标签名称"
+  ],
+  [
+    "state the effect, for example \"block\"",
+    "请填写效果，例如 \\\"block\\\""
+  ],
+  [
+    "must be one word, for example \"block\"",
+    "必须是一个词，例如 \\\"block\\\""
+  ],
+  [
+    "\"allow\" is not an effect: a label that is not listed is already allowed",
+    "\\\"allow\\\" 不是有效效果：未列出的标签本来就已允许"
+  ],
+  [
+    "each row must be {\"labelId\": \"<label GUID>\", \"effect\": \"block\"}, with no other member",
+    "每一行必须是 {\\\"labelId\\\": \\\"<label GUID>\\\", \\\"effect\\\": \\\"block\\\"}，不能包含其他成员"
+  ],
+  [
+    "must be a list of rows, each {\"labelId\": \"<label GUID>\", \"effect\": \"block\"}",
+    "必须是行列表，每一行为 {\\\"labelId\\\": \\\"<label GUID>\\\", \\\"effect\\\": \\\"block\\\"}"
+  ],
+  [
+    "list at least one label, or remove sensitivityLabels to block none",
+    "请至少列出一个标签，或移除 sensitivityLabels 以不阻止任何标签"
+  ],
+  [
+    "list at most 48 rows",
+    "最多列出 48 行"
+  ],
+  [
+    "a label is listed twice with different effects",
+    "同一标签被列出了两次且效果不同"
+  ],
+  [
+    "must be an object with only blockedSiteIds, allowedSiteIds, and blockOneDrive",
+    "必须是仅包含 blockedSiteIds、allowedSiteIds 和 blockOneDrive 的对象"
+  ],
+  [
+    "must be a tenant GUID, not \"common\", \"organizations\" or \"consumers\", while sensitivityLabels is set",
+    "设置了 sensitivityLabels 时必须是租户 GUID，不能是 \\\"common\\\"、\\\"organizations\\\" 或 \\\"consumers\\\""
+  ],
+  [
+    "clientId is required when azureCloud is a US Government cloud",
+    "azureCloud 为美国政府云时必须提供 clientId"
+  ],
+  [
+    "customUrl is required when provider is custom",
+    "provider 为 custom 时必须提供 customUrl"
+  ],
+  [
+    "clientId must be the GitHub app's client ID (letters, digits, or ._- \\u2014 at most 36 characters)",
+    "clientId 必须是 GitHub 应用的客户端 ID（字母、数字或 ._-，最多 36 个字符）"
+  ],
+  [
+    "required, unless platformOverrides gives a command for at least one operating system",
+    "必填，除非 platformOverrides 为至少一个操作系统提供了命令"
+  ],
+  [
+    "with no command of its own, an entry can name only win32, darwin and linux here",
+    "自身没有命令时，此处的条目只能指定 win32、darwin 和 linux"
+  ],
+  [
+    "has values but no command, and the entry has no command of its own. Add a command, or remove the values.",
+    "提供了 values 但没有命令，且条目自身也没有命令。请添加命令或移除 values。"
+  ],
+  [
+    "MCP server names must be unique",
+    "MCP 服务器名称必须唯一"
+  ],
+  [
+    "either issuer, or both authorizationUrl and tokenUrl, required",
+    "必须提供 issuer，或者同时提供 authorizationUrl 和 tokenUrl"
+  ],
+  [
+    "required",
+    "必填"
+  ],
+  [
+    "scopes is required when bearerTokenType is access_token",
+    "bearerTokenType 为 access_token 时必须提供 scopes"
+  ],
+  [
+    "Installation by plugin needs Installation to be by_plugin",
+    "按插件安装要求安装方式为 by_plugin"
+  ],
+  [
+    "must be 1 to 64 letters, digits, dots, hyphens and underscores",
+    "必须是 1 到 64 个字母、数字、点、连字符和下划线"
+  ],
+  [
+    "Must be a path on the device, not a network path or one that starts with \\\\\\\\?\\\\ or \\\\??\\\\",
+    "必须是设备上的路径，不能是网络路径或以 \\\\\\\\?\\\\ 或 \\\\??\\\\ 开头的路径"
+  ],
+  [
+    "expected a UUID, or a JSON array of UUIDs such as [\"<uuid>\",\"<uuid>\"]",
+    "应为 UUID，或 UUID 的 JSON 数组，例如 [\\\"<uuid>\\\",\\\"<uuid>\\\"]"
+  ],
+  [
+    "expected an organization UUID",
+    "应为组织 UUID"
+  ],
+  [
+    "must be 1 to 63 lower-case letters, digits and hyphens, and not start with a hyphen",
+    "必须是 1 到 63 个小写字母、数字或连字符，且不能以连字符开头"
+  ],
+  [
+    "must be at most 16,384 characters of JSON",
+    "JSON 最多 16,384 个字符"
+  ],
+  [
+    "must be a standalone program, not a script (.cmd, .bat, .ps1), a shell or an interpreter",
+    "必须是独立程序，不能是脚本（.cmd、.bat、.ps1）、shell 或解释器"
+  ],
+  [
+    "must not contain control characters (in a registry or plist JSON string, write each backslash as \\\\\\\\)",
+    "不得包含控制字符（在注册表或 plist JSON 字符串中，请将每个反斜杠写为 \\\\\\\\）"
+  ],
+  [
+    "url, oauthIssuer and oauthClientId are required together (an import endpoint is unusable without all three)",
+    "必须同时提供 url、oauthIssuer 和 oauthClientId（缺少任一项都无法使用导入端点）"
   ]
 ]
